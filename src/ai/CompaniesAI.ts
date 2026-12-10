@@ -569,7 +569,7 @@ export class CompaniesPlan extends Plan {
       let mark: Unit | null = null,
         bd = 40 * TILE;
       for (const { u: e, x, z } of this.foeUnits()) {
-        if (e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.5) continue;
+        if (e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.25) continue;
         const d = dhypot(x - u.pos.x, z - u.pos.z);
         if (d < bd) {
           bd = d;

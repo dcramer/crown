@@ -225,7 +225,7 @@ export class RimePlan extends Plan {
       }
     }
     if (p.has('barracks') && this.count('melee') > 6) {
-      const foot = this.seenFoes().filter(({ u }) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.5).length;
+      const foot = this.seenFoes().filter(({ u }) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.25).length;
       if (this.count('sapper') < Math.min(8, 1 + Math.floor(foot / 6) + this.core.pushes)) {
         const r = p.units.find((u) => !u.dead && !u.hidden && u.key === 'melee' && !this.core.committed(u) && !g.swarm.morphing(u));
         if (r && this.core.canSpend(MORPHS.melee!.cost)) g.swarm.morph(r);

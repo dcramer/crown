@@ -12,7 +12,7 @@ import type { Entity } from '../entities/Entity';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Input } from './Input';
-import { PPU } from '../render/Renderer';
+import { PPU, UPU } from '../render/Renderer';
 import { TONES } from '../render/SelectMarks';
 import { BLIP } from '../pixel/strategic';
 
@@ -95,7 +95,7 @@ export class FieldBars {
       // between the brackets' corners (render/SelectMarks.ts: arms of three art pixels, and one clear each side); with
       // none, six art pixels, so a packed army's bars stand apart rather than run into a stripe
       if (blip) w = BLIP;
-      else if (e instanceof Unit) w = Math.min(w, framed ? 6 * g.renderer.scale : Math.max(6, (l.ring.scale.x * PPU - 8) * g.renderer.scale));
+      else if (e instanceof Unit) w = Math.min(w, framed ? 6 * g.renderer.scale : Math.max(6, (l.ring.scale.x * UPU - 8) * ((g.renderer.scale * PPU) / UPU)));
       const bh = crowd ? 2 : 3;
       const bx = Math.round(s.x - w / 2),
         by = Math.round(s.y - bh / 2),

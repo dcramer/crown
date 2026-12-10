@@ -35,7 +35,7 @@ import type { BatchSheet, UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
 import { SelectMarks, type MarkKind } from './SelectMarks';
 import { HeroRings } from './HeroRings';
-import { PPU } from './Renderer';
+import { PPU, UPU } from './Renderer';
 import { coinLook } from './companyLook';
 import { poseStatus } from './statusLook';
 
@@ -139,7 +139,7 @@ export class Looks {
   /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
   private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
 
-  /** At 1× the marks' lines go two art pixels wide (render/GameView.ts sets it each frame). */
+  /** At 2× and under the marks' lines go two of the units' pixels wide (render/GameView.ts sets it each frame). */
   set wide(v: boolean) {
     this.marks.wide = v;
   }
@@ -299,10 +299,10 @@ export class Looks {
       // a flyer's round its shadow on the ground (pixel/sprites.ts), as SC2 draws it: at the flyer's own height the
       // body, drawn over everything, hid it
       const y = s.air ? 0 : p.y - 0.05;
-      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, kind, w);
+      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / UPU, 6 / UPU, kind, w);
       // and the top corners of its box over the head, which a crowd can't hide: the tag's, round its bar
       const r = l.ring;
-      if (box) this.marks.brackets(r.position.x, r.position.y + 0.5 / PPU, r.position.z, r.scale.x / 2, kind, this.g.selection.length > 24);
+      if (box) this.marks.brackets(r.position.x, r.position.y + 0.5 / UPU, r.position.z, r.scale.x / 2, kind, this.g.selection.length > 24);
       return;
     }
     const b = e as Building;
@@ -416,11 +416,11 @@ export class Looks {
       p = l.model.root.position;
     const d = drawnBox(s.sheet, s.row, u.burrowed ? s.col : 0);
     const w = d.x1 - d.x0;
-    const hw = Math.max(Math.max(1.4, u.def.radius * 2.2 + 0.2) / 2, (0.3 * w) / PPU, 7 / PPU) + 1 / PPU;
+    const hw = Math.max(Math.max(0.7, u.def.radius * 2.2 + 0.1) / 2, (0.3 * w) / UPU, 7 / UPU) + 1 / UPU;
     // over the drawn body's middle on a beast or a titan, which can stand well off its anchor; over a man's anchor,
     // which a spear or a bow held out would pull aside
-    const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / PPU : 0;
-    l.ring.position.set(p.x + s.dx + cx, p.y + s.dy + (s.sheet.ay - d.y0 + 1.5) / PPU, p.z + 0.01);
+    const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / UPU : 0;
+    l.ring.position.set(p.x + s.dx + cx, p.y + s.dy + (s.sheet.ay - d.y0 + 1.5) / UPU, p.z + 0.01);
     l.ring.scale.set(2 * hw, 0, 1);
   }
 
@@ -565,17 +565,23 @@ export class Looks {
 
 /**
  * A map feature's state as its look's variant (pixel/hero/neutral.ts `featureHero`): a Watching Stone's holder
- * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1).
+ * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1), a Relic Shrine's holder
+ * as a stone's, plus 16 while its relic is on it.
  */
 function featureLinks(g: Game, b: Building): number {
   if (b.key === 'watchstone') return (g.sites.stones?.holder(b) ?? -1) + 1;
+  if (b.key === 'shrine') {
+    const sh = g.sites.shrines;
+    return (sh?.holder(b) ?? -1) + 1 + (sh?.full(b) ?? true ? 16 : 0);
+  }
   if (b.key === 'rocks') return b.hp > (b.maxHp * 2) / 3 ? 0 : b.hp > b.maxHp / 3 ? 1 : 2;
   if (b.key === 'goldmine') return seamYield(g, b) > 1 ? 1 : 0;
   return 0;
 }
 
-/** A held Watching Stone wears its holder's colour; everything else its own side's. */
-const drawnTeam = (b: Building, links: number) => (b.key === 'watchstone' && links ? ((links - 1) as Team) : b.team);
+/** A held Watching Stone or Relic Shrine wears its holder's colour; everything else its own side's. */
+const drawnTeam = (b: Building, links: number) =>
+  b.key === 'watchstone' && links ? ((links - 1) as Team) : b.key === 'shrine' && links & 15 ? (((links & 15) - 1) as Team) : b.team;
 
 /** An Empire unit's look (pixel/empireUnits.ts `EMPIRE_LOOKS`), from the plain state of its side and itself. */
 export function unitLook(u: Unit): number {

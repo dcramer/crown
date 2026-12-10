@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { Pix, hash2, rng } from './Pix';
-import { PPU } from '../render/Renderer';
+import { UPU } from '../render/Renderer';
 import { QuadBatch } from '../render/QuadBatch';
 import type { UnitSprite } from './unitBatch';
 
@@ -273,7 +273,7 @@ export class StatusMarks {
     if (s.feet) {
       const set = FEET[s.feet][sizeOf(s.sheet.fw)];
       // (a touch in front of its own body, so it stands over the feet and still behind whoever is in front)
-      this.quad(this.feet, set[s.feetF % set.length], x + (s.feet >= Feet.Haste ? s.flip * -0.45 * (s.baseW / PPU) : 0), y - 0.12, z + 0.04, s.flip);
+      this.quad(this.feet, set[s.feetF % set.length], x + (s.feet >= Feet.Haste ? s.flip * -0.45 * (s.baseW / UPU) : 0), y - 0.12, z + 0.04, s.flip);
     }
     if (s.head) {
       const set = HEAD[s.head];
@@ -285,8 +285,8 @@ export class StatusMarks {
     const o = b.next() * 10,
       d = b.d;
     const [cx, cy, cw, ch] = c;
-    d[o] = Math.round((x - (cw % 2) / (2 * PPU)) * PPU) / PPU;
-    d[o + 1] = Math.round(y * PPU) / PPU;
+    d[o] = Math.round((x - (cw % 2) / (2 * UPU)) * UPU) / UPU;
+    d[o + 1] = Math.round(y * UPU) / UPU;
     d[o + 2] = z;
     d[o + 3] = flip < 0 ? -1 : 1;
     // the texture is flipped (canvas rows run down, v runs up): v0 is the cell's bottom edge
@@ -294,7 +294,7 @@ export class StatusMarks {
     d[o + 5] = 1 - (cy + ch) / AH;
     d[o + 6] = (cx + cw) / AW;
     d[o + 7] = 1 - cy / AH;
-    d[o + 8] = cw / PPU;
-    d[o + 9] = ch / PPU;
+    d[o + 8] = cw / UPU;
+    d[o + 9] = ch / UPU;
   }
 }

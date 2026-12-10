@@ -35,7 +35,8 @@ export const relicsAt = (g: Game, b: Building) => states.get(g)?.housed.get(b) ?
 
 /** Two mirrored relics where an Empire side plays, away from every seat and reachable on foot from each. */
 export function seedRelics(g: Game) {
-  if (!g.players.some((p) => p.faction === 'crown')) return;
+  // (a map with Relic Shrines has its two mirrored relics on them already: Shrines.ts)
+  if (!g.players.some((p) => p.faction === 'crown') || g.map.shrines.length) return;
   const m = g.map;
   const seats = g.players.flatMap((p) => p.buildings.filter((b) => !b.dead && b.def.seat));
   // (and a Monk can walk to it from every seat: woods can close off a buildable pocket)

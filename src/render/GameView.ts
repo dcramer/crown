@@ -120,7 +120,7 @@ export class GameView {
     this.fogView.refresh();
     // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
     this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
-    this.looks.wide = this.renderer.scale <= 1;
+    this.looks.wide = this.renderer.scale <= 2;
     this.rig.update(dt, g.state !== 'paused');
     // the ground in view, in tiles (the painting lies flat: its rows are the view's rows), once the rig has placed
     // the camera: before it, a game's first frame painted wherever the camera stood before the rig's jump
@@ -138,7 +138,7 @@ export class GameView {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.sound.update(g, dt);
     g.hud?.update(dt);
-    this.sprites.far = this.looks.far = this.renderer.scale <= 2;
+    this.sprites.far = this.looks.far = this.renderer.scale <= 3;
     this.sprites.blipK = PPU * this.renderer.scale;
     this.sprites.build(this.camera);
     this.renderer.render(dt);

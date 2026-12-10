@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { NEUTRAL } from '../core/defs';
 import { WORLD } from '../world/GameMap';
-import { PPU, type PixelCamera } from '../render/Renderer';
+import { PPU, UPU, type PixelCamera } from '../render/Renderer';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { LIGHT_CYAN, toTeamHue } from './mw';
@@ -88,8 +88,8 @@ export class UnitSprite {
     this.root = root;
     this.base = domain === 'land';
     this.air = domain === 'air';
-    this.ox = (sheet.fw / 2 - sheet.ax) / PPU;
-    this.oy = (sheet.ay - sheet.fh / 2) / PPU;
+    this.ox = (sheet.fw / 2 - sheet.ax) / UPU;
+    this.oy = (sheet.ay - sheet.fh / 2) / UPU;
     // (in step with the frame: sized for the old three-quarter units, the ring hid under the full-size feet)
     // (a flyer's shadow and ring grow with its frame: capped at the infantry's 28, the larger flyers sat over a
     // shadow too small to belong to them)
@@ -506,10 +506,10 @@ attribute vec4 aPos; // root x, y, z; width (world units)
 varying vec2 vUv;
 varying float vW;
 void main() {
-  vec3 wp = aPos.xyz + vec3(0.1, -0.05, -0.01) + vec3(position.x * aPos.w, position.y * ${(6 / PPU).toFixed(4)}, 0.0);
+  vec3 wp = aPos.xyz + vec3(0.1, -0.05, -0.01) + vec3(position.x * aPos.w, position.y * ${(6 / UPU).toFixed(4)}, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vUv = uv;
-  vW = aPos.w * ${PPU.toFixed(1)};
+  vW = aPos.w * ${UPU.toFixed(1)};
 }`;
 
 // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
@@ -616,7 +616,7 @@ export class UnitSprites {
         fragmentShader: FRAG,
         uniforms: {
           map: { value: sh.tex },
-          uSheet: { value: new THREE.Vector4(sh.cols, sh.rows, sh.fw / PPU, sh.fh / PPU) },
+          uSheet: { value: new THREE.Vector4(sh.cols, sh.rows, sh.fw / UPU, sh.fh / UPU) },
           uOff: { value: new THREE.Vector3(s.ox, s.oy, 0) },
           uCanopy: canopyU,
           uLight: lightU,
@@ -712,14 +712,14 @@ export class UnitSprites {
         if (i === j) continue;
         const sj = a[j];
         // (near-full separation: at 0.7 of their widths two flyers still half-covered each other at night)
-        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / PPU) * 0.95,
-          h = ((si.sheet.fh + sj.sheet.fh) / 2 / PPU) * 0.7;
+        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / UPU) * 0.95,
+          h = ((si.sheet.fh + sj.sheet.fh) / 2 / UPU) * 0.7;
         const ddx = si.x - sj.x,
           ddy = si.z - si.y - si.dy - (sj.z - sj.y - sj.dy);
         if (Math.abs(ddy) >= h || Math.abs(ddx) >= w) continue;
         target += ((w - Math.abs(ddx)) / 2) * (ddx > 0 || (ddx === 0 && i > j) ? 1 : -1);
       }
-      const cap = (si.sheet.fw / PPU) * 1.5;
+      const cap = (si.sheet.fw / UPU) * 1.5;
       si.dx += (Math.max(-cap, Math.min(cap, target)) - si.dx) * 0.15;
     }
   }
@@ -768,7 +768,7 @@ export class UnitSprites {
         b.d[o] = s.x;
         b.d[o + 1] = s.y;
         b.d[o + 2] = s.z;
-        b.d[o + 3] = s.baseW / PPU;
+        b.d[o + 3] = s.baseW / UPU;
       }
     }
     for (const b of this.used) b.finish();

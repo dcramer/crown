@@ -244,5 +244,18 @@ Rendering fix found on the way: trees, stumps and boulders took the high-ground 
 last ground pixel of whatever rect was being repainted. So a tree's tone depended on where a repaint ended.
 Props now take none, which is what most of them had.
 
+### The unit scale (2026-12-09)
+
+Units at half the field's scale opened the game at 10× with the frame at density 4 (e368ccd0). It costs
+startup nothing. Smoke's own measure (`SMOKE_ONLY=startup node tools/smoke/smoke.mjs --url …`), main's CPU
+time to the first frame on software GL, 5 runs each, interleaved with the build before it (ed5863b0), load 81–181:
+
+| | before | after |
+|---|---:|---:|
+| title | 3.66 s (3.6–3.8) | 3.50 s (3.2–3.7) |
+| a battle | 4.80 s (4.8 every run) | 4.72 s (4.5–5.0) |
+
+At that load both builds broke the 4.5 s cap for a battle on every run; on a quiet box a battle is 2.35 s.
+
 Not done, the next levers: the map generation (0.5 s, sim code) and the sprite sheets (0.35 s) could move to
 a worker; the backdrop's home-seat buildings are sheeted though the title never shows them.

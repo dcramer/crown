@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { WORLD } from '../world/GameMap';
 import { fowUniforms } from '../render/FogView';
-import { PPU } from '../render/Renderer';
+import { UPU as PPU } from '../render/Renderer';
+// (on the units' grid, UPU: units stand at half the field's scale since 2026-12-09)
 
 /**
  * How a system draws its quads: `glow` adds a soft light in hard steps; `sprite` stamps its texture; `puff` ignores
@@ -52,7 +53,7 @@ const puffVert = (flat: number, lean = 0) => /* glsl */ `
     vCol = iCol;
     // its middle on the art grid and never turned, so its pixels hold still on the particle as it drifts
     vec3 c = floor(iPos * ${PPU.toFixed(1)} + 0.5) / ${PPU.toFixed(1)};
-    float sz = max(iSR.x, ${(1.6 / PPU).toFixed(3)});
+    float sz = max(iSR.x * 0.5, ${(1.6 / PPU).toFixed(3)});
     vec2 p = position.xy * sz * vec2(1.0, ${flat.toFixed(2)});
     vOff = p * ${PPU.toFixed(1)};
     vR = sz * ${(PPU / 2).toFixed(1)};

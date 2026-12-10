@@ -9,6 +9,9 @@ export type Quality = 'high' | 'medium' | 'low';
 
 /** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
 export const PPU = 8;
+/** A unit's art pixels per world unit: units stand at half the field's scale (small men, big buildings: the
+ *  user's call of 2026-12-09, toward SupCom and AoE2), their 2× generated texels one frame texel at density 4. */
+export const UPU = PPU * 2;
 /** The night light map's side: one texel per world unit, so a window's pool is a few texels wide. */
 export const LIGHT_N = N * 2;
 
@@ -51,16 +54,17 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~216 art rows and at least ~384 art columns on screen (5x at 1080p, 4x at
-   *  768p, 7x at 1440p, 10x at 4K). */
-  // (5x at 1080p, the user's call of 2026-12-09: units bigger, the generated 2x art holds up close. It was 4x
-  // after the second review, where at 3x roles blurred together in a melee. The width bound keeps phones and
-  // narrow windows from zooming in past a usable field; the wheel zooms out)
-  // (no cap above: capped, a 4K screen showed far more field than 1080p and every unit at a fraction of the size)
-  scale = Math.max(2, Math.round(Math.min(window.innerHeight / 216, window.innerWidth / 384)));
-  /** The closest the wheel zooms: ~135 art rows on screen (8x at 1080p, 16x at 4K), or the opening zoom where
-   *  that is closer (a phone's width-bound one). */
-  readonly maxScale = Math.max(this.scale, Math.round(window.innerHeight / 135));
+  /** Screen pixels per art pixel: ~108 art rows and at least ~192 art columns on screen (10x at 1080p), so a man,
+   *  at half the field's scale (UPU), stands as tall as he did at 5x. */
+  // (10x at 1080p, the user's call of 2026-12-09: small men, big buildings, toward SupCom; a man as tall on screen
+  // as at the old 5x opening, a building twice the size. Before that 5x, and 4x after the second review, where at 3x
+  // roles blurred together in a melee. The width bound keeps phones and narrow windows from zooming in past a usable
+  // field; the wheel zooms out, to blips from 3x and the war table past 1x)
+  scale = Math.max(4, Math.round(Math.min(window.innerHeight / 108, window.innerWidth / 192)));
+  /** The closest the wheel zooms: ~68 art rows on screen (16x at 1080p), or the opening zoom where that is closer. */
+  readonly maxScale = Math.max(this.scale, Math.round(window.innerHeight / 67.5));
+  /** The wheel's steps: whole frame texels where it can (even scales at density 4), and the opening zoom. */
+  readonly ladder = [...new Set([1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 32, this.scale, this.maxScale])].filter((z) => z <= this.maxScale).sort((a, b) => a - b);
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -68,11 +72,12 @@ export class GameRenderer {
   rtW = 1;
   rtH = 1;
   /**
-   * Low-res frame texels per art pixel: 2 wherever a texel is at least a screen pixel, for the Empire's generated
-   * sheets (pixel/genArt.ts), which carry twice our pixel density; our 1× art covers 2×2 texels, unchanged.
+   * Low-res frame texels per art pixel: the largest power of two at or under the scale, up to 4. A unit stands at
+   * half the field's scale (UPU) in its 2× generated texels (pixel/genArt.ts), so at 4 one of them is one frame
+   * texel; our 1× art covers 4×4. Under 4× units are blips (pixel/strategic.ts).
    */
   get density() {
-    return this.scale >= 2 ? 2 : 1;
+    return this.scale >= 4 ? 4 : this.scale >= 2 ? 2 : 1;
   }
   /**
    * Light on the ground, four bytes per texel (LIGHT_N², interleaved): night light as a colour (rgb, its

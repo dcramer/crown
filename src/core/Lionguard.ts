@@ -91,7 +91,7 @@ export function cleave(u: Unit, t: Entity, dmg: number) {
     if (e === t || e.dead || e.kind !== 'unit' || g.allied(e.team, u.team) || (e.team === NEUTRAL && !g.isMonster(e))) continue;
     const v = e as Unit;
     // infantry only: riders, beasts and engines are too big to be cut through
-    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.5 || v.distTo(t.pos.x, t.pos.z) > TILE) continue;
+    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.25 || v.distTo(t.pos.x, t.pos.z) > TILE) continue;
     v.damage(Math.max(1, Math.round(dmg * 0.4)), u);
   }
 }

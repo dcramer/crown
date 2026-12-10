@@ -79,6 +79,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
+    features: [{ id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) }],
     generate: (map, seed, _sides, layout) => generateVale(map, seed, layout),
   },
   {
@@ -114,7 +115,11 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'wasteland',
-    features: [{ id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) }],
+    features: [
+      { id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) },
+      { id: 'tech', name: 'the Tar Derricks and Field Infirmaries', off: (map) => void (map.tech = false) },
+      { id: 'crates', name: 'the strongboxes twice as often', off: (map) => void (map.crates = 1) },
+    ],
     generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
   },
   {
@@ -144,7 +149,10 @@ export const MAPS: readonly MapInfo[] = [
     max: 4,
     sides: 2,
     theme: 'forest',
-    features: [{ id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) }],
+    features: [
+      { id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) },
+      { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },
   {
@@ -166,7 +174,11 @@ export const MAPS: readonly MapInfo[] = [
     max: 6,
     sides: 2,
     theme: 'swamp',
-    features: [{ id: 'wisps', name: 'the bog lights', off: (map) => void (map.wisps = 0) }],
+    features: [
+      { id: 'wisps', name: 'the bog lights', off: (map) => void (map.wisps = 0) },
+      { id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) },
+      { id: 'pool', name: 'the Still Pools', off: (map) => void (map.pools.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateMirefields(map, seed, layout),
   },
   {
@@ -197,6 +209,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'volcanic',
     ffa: true,
+    features: [{ id: 'seams', name: 'the Bright Seams', off: (map) => void (map.seams.length = 0) }],
     generate: (map, seed, sides, layout) => generateHearthmouth(map, seed, sides, layout),
   },
   {
@@ -207,6 +220,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 6,
     theme: 'wasteland',
     sides: 3,
+    features: [{ id: 'stones', name: 'the Watching Stones', off: (map) => void (map.stones.length = 0) }],
     generate: (map, seed, sides, layout) => generateSherds(map, seed, sides, layout),
   },
 ];

@@ -22,8 +22,12 @@ import { Wisps } from './Wisps';
 import { count, defineUsage } from './usage';
 import { Spill } from './Spill';
 import { Stones } from './Stones';
+import { Shrines } from './Shrines';
+import { mendAtSprings } from './Springs';
 
 const RUIN_TAKEN = defineUsage({ id: 'ruins.taken', about: 'Wellwright ruins taken', after: 12, min: 0.5 });
+const CRATES = defineUsage({ id: 'crates.opened', about: 'strongboxes a side opened on the Cinderwaste', maps: ['waste'], feature: 'crates', after: 12, min: 1 });
+const TECH_HELD = defineUsage({ id: 'tech.held', about: 'seconds a side holds a Tar Derrick or Field Infirmary', maps: ['waste'], feature: 'tech', after: 12, min: 60 });
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -49,6 +53,8 @@ export class Sites {
   spill: Spill | null | undefined;
   /** The Winterfold's Watching Stones (Stones.ts); null on a map without them, undefined until the first tick. */
   stones: Stones | null | undefined;
+  /** The Moot's Relic Shrines (Shrines.ts); null on a map without them, undefined until the first tick. */
+  shrines: Shrines | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
   /** The buildings the once-a-second rules tend (villages, ruins, pickups, bridges), in spawn order: a short
@@ -84,6 +90,7 @@ export class Sites {
     if (this.placed.some((b) => b.removed)) this.placed = this.placed.filter((b) => !b.removed);
     this.tendVillages(step);
     this.mend(step);
+    if (this.g.map.springs.length || this.g.map.pools.length) mendAtSprings(this.g, step);
     this.tendPickups(step);
     this.mendBridges();
     this.pedlar.tick();
@@ -101,6 +108,8 @@ export class Sites {
     this.spill?.tick();
     if (this.stones === undefined) this.stones = this.g.map.stones.length ? new Stones(this.g) : null;
     this.stones?.tick();
+    if (this.shrines === undefined) this.shrines = this.g.map.shrines.length ? new Shrines(this.g) : null;
+    this.shrines?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 
@@ -127,10 +136,12 @@ export class Sites {
       }
       if (who) this.claimPickup(b, who);
     }
-    this.crateT -= step;
+    // (a map may turn up its strongboxes faster, and hold more at once: the Cinderwaste's two, `map.crates`)
+    const k = this.g.map.crates;
+    this.crateT -= step * k;
     if (this.crateT <= 0) {
       this.crateT = 110 + srand() * 40;
-      if (this.placed.filter((b) => b.key === 'crate' && !b.dead).length < 4) this.spawnCratePair();
+      if (this.placed.filter((b) => b.key === 'crate' && !b.dead).length < 4 * k) this.spawnCratePair();
     }
   }
 
@@ -168,6 +179,7 @@ export class Sites {
         if (s) this.g.gift(k, t, s.x, s.z);
       }
     };
+    if (b.def.pickup === 'crate') count(this.g, team, CRATES);
     // a Free Company's finds go to Captain Nell as items (Companies.ts)
     const item = this.g.companies.loot(team, b.def.pickup!);
     if (item) text = item;
@@ -336,17 +348,23 @@ export class Sites {
   private ruinTaken(k: BuildingKey, was: Side, team: Side, by: Team) {
     if (team !== NEUTRAL) count(this.g, team, RUIN_TAKEN);
     const name = BUILDING_NAMES.crown[k];
-    const boon = k === 'pumphouse' ? `+${BUILDINGS.pumphouse.yields?.oil} aether a second` : k === 'watchfire' ? `we see ${BUILDINGS.watchfire.sight} tiles around it` : 'our soldiers heal beside it';
+    const boon =
+      k === 'pumphouse' ? `+${BUILDINGS.pumphouse.yields?.oil} aether a second`
+      : k === 'derrick' ? `+${BUILDINGS.derrick.yields?.gold} gold a second`
+      : k === 'watchfire' ? `we see ${BUILDINGS.watchfire.sight} tiles around it`
+      : 'our soldiers heal beside it';
     if (team === NEUTRAL) this.g.notify(by, `The ${name} is freed from the foe`, 'good');
     else this.g.notify(team, `The ${name} is ours: ${boon}`, 'good');
     if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? `We no longer hold the ${name}` : `The enemy holds the ${name}`, 'bad');
   }
 
-  /** Each Mending House heals its holder's side (and allies) standing near it. */
+  /** Each Mending House (or Field Infirmary) heals its holder's side (and allies) standing near it. */
   private mend(step: number) {
     const g = this.g;
     for (const e of this.placed) {
-      if (e.key !== 'mendinghouse' || e.team === NEUTRAL || e.dead) continue;
+      if (e.team === NEUTRAL || e.dead) continue;
+      if (e.key === 'derrick' || e.key === 'infirmary') count(g, e.team, TECH_HELD, step);
+      if (e.key !== 'mendinghouse' && e.key !== 'infirmary') continue;
       const R = MENDING.reach * TILE + e.size;
       for (const u of g.spatial.query(e.cx, e.cz, R)) {
         if (!(u instanceof Unit) || u.dead || u.hidden || !g.allied(u.team, e.team) || u.hp >= u.maxHp || e.distTo(u.pos.x, u.pos.z) > MENDING.reach * TILE) continue;

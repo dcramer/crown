@@ -574,9 +574,11 @@ test('the Flame Tankard pours fire over the knot round its target, and only from
   const kt = s.site(G, 'keep', h.x + 14, h.z - 14);
   s.building('keep', G, kt.tx, kt.tz);
   assert.equal(pens.queueError('unit', 'tankard'), null);
-  // a knot of four Lionguard spearmen a tile apart, one well off to the side
+  // a knot of four Lionguard spearmen shoulder to shoulder, one well off to the side
   const c = s.land(h.x + 30, h.z + 20);
-  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2), s.spawn('melee', 0, c.x - 1.2, c.z)];
+  // (placed as they are: s.spawn puts each on a tile of its own)
+  const man = (x: number, z: number) => s.game.spawnUnit('melee', 0, s.game.players[0].faction, x, z);
+  const knot = [man(c.x, c.z), man(c.x + 0.9, c.z), man(c.x, c.z + 0.9), man(c.x - 0.9, c.z)];
   const apart = s.spawn('melee', 0, c.x, c.z - 7);
   const tank = s.spawn('tankard', G, c.x + 4, c.z);
   s.order(G, [tank], { type: 'attack', target: knot[0] });
@@ -597,7 +599,8 @@ test('the Great Tusker tramples every foot soldier in its reach in one step, eve
   // a ring of badly hurt foot soldiers in its reach, mobbed, so every blow runs a rout check (which queries the grid mid-trample)
   const line = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * 2 * Math.PI;
-    const v = s.spawn('melee', 0, tusker.pos.x + Math.cos(a) * 2.6, tusker.pos.z + Math.sin(a) * 2.6);
+    // (placed as they are, inside the trample's reach of (ra + rb) * 2: s.spawn would put each on a tile of its own)
+    const v = s.game.spawnUnit('melee', 0, s.game.players[0].faction, tusker.pos.x + Math.cos(a) * 1.3, tusker.pos.z + Math.sin(a) * 1.3);
     v.maxHp = 1000;
     v.hp = 200;
     v.stun(30);

@@ -5,7 +5,8 @@
  * - each side's two halls sit in its corner of the map, the west hall and the south hall, sharing a pocket vein
  *   between them; the far side's two are their 180° mirror;
  * - the Moot Hill stands in the middle of an open field, a ramp toward each hall, with the rich veins on top;
- * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn.
+ * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn;
+ * - two Relic Shrines on the hill (src/core/Shrines.ts), each on the line between the corners.
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
@@ -127,4 +128,7 @@ const MOOT: DuelSpec = {
 
 export function generateMoot(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, MOOT);
+  // the Age of Empires homage (docs/MAP-HOMAGES.md): a Relic Shrine on the hill toward each side, both on the line
+  // between the corners, so a side's two halls walk alike to each; the far one is the near one turned half round
+  map.shrines.push({ tx: 124, tz: 130 }, { tx: M - 1 - 124, tz: M - 1 - 130 });
 }

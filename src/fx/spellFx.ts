@@ -16,7 +16,9 @@ import type { Faction, SpellKey } from '../core/defs';
 import { SPELLS } from '../core/defs';
 import { TILE } from '../world/GameMap';
 import { Pix } from '../pixel/Pix';
-import { PPU } from '../render/Renderer';
+// (on the units' grid, UPU, since they halved on 2026-12-09: areas keep their world radius, their strokes and the marks on
+// a body go to the units' pixel)
+import { UPU as PPU } from '../render/Renderer';
 import { QuadBatch } from '../render/QuadBatch';
 import { AtlasSprites, RAMP, atlasTexture, type Ramp } from './AtlasSprites';
 import { MOON, MOON_HEART } from '../pixel/elms/kit';

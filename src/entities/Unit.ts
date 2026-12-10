@@ -80,7 +80,8 @@ const NO_PATH: readonly PathPoint[] = Object.freeze([]);
 /** What a Petardier picks for itself: a building (Game.canHit). */
 const aBuilding = (e: Entity) => e.kind === 'building';
 const aUnit = (e: Entity) => e.kind === 'unit';
-const AIR_Y = 2.4;
+// (halved with the units' bodies, 2026-12-09)
+const AIR_Y = 1.2;
 /**
  * Room (world units) two land soldiers at rest keep beyond separation's twice-their-radii: a sprite stands taller and
  * wider than its body, so an army stood shoulder to shoulder at a rally read as one blob you couldn't count. Fights
@@ -132,6 +133,8 @@ export class Unit extends Entity {
   private stuckN = 0;
   private lastPos = new Vec3();
   private chaseGoal = new Vec3(1e9, 0, 1e9);
+  /** The one point of a straight charge's path, kept on the foe (engage). */
+  private charge: PathPoint = { x: 0, z: 0 };
   private workT = 0;
   private corpseT = 0;
   private wanderT = srange(2, 6);
@@ -209,7 +212,8 @@ export class Unit extends Entity {
   get seeing() {
     const g = this.game;
     const m = this.team !== NEUTRAL && nightEyed(this) ? 1 : g.sightMul;
-    return this.sight * m;
+    // (a held Relic Shrine's relic: its holder's units nearby see a little farther, Shrines.ts)
+    return this.sight * m * (g.sites.shrines?.sees(this) ?? 1);
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {
@@ -739,7 +743,9 @@ export class Unit extends Entity {
     const r = this.stats.range;
     // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
     // (a Herald slips in at a corner too, where a building's round reach leaves a gap)
-    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
+    // (a wall from the middle of any tile round it, a corner's included, once bodies halved: it was 0.95 past one
+    // twice the size)
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 1.25;
     return r * TILE;
   }
 
@@ -809,14 +815,29 @@ export class Unit extends Entity {
         return true;
       }
     }
+    // a charge in the open keeps its eye on the foe, not where it stood at the last re-aim: walking to that, a footman
+    // trailed a walking wagon just out of a sword's reach once bodies halved (2026-12-09)
+    if (this.path.length === 1 && this.path[0] === this.charge) {
+      this.charge.x = t.pos.x;
+      this.charge.z = t.pos.z;
+    }
     const moved = dhypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
     if (this.repathT <= 0 && (moved > 2 || !this.moving)) {
       this.repathT = 0.7;
       this.chaseGoal.copy(t.pos);
-      if (t instanceof Building && this.domain !== 'air') this.goAdjacent(t, Math.max(1, Math.floor(this.stats.range)));
+      if (t instanceof Building && this.domain !== 'air') {
+        // a tile it can strike from: the ring range tiles out reaches past the range at its corners, where two of three
+        // archers sent at a Rockfall stood for good
+        const m = this.game.map,
+          R = this.reach(t) + this.radius,
+          ring = Math.max(1, Math.floor(this.stats.range));
+        this.goTo(t.cx, t.cz, (tx, tz) => t.adjacentTile(tx, tz, ring) && m.landFree(tx, tz) && t.distTo((tx + 0.5) * TILE, (tz + 0.5) * TILE) <= R);
+      }
       else if (this.domain !== 'air' && this.clearLine(t.pos.x, t.pos.z, 16)) {
         // a foe a few strides away in the open: charge straight at it, no search needed
-        this.path = [{ x: t.pos.x, z: t.pos.z }];
+        this.charge.x = t.pos.x;
+        this.charge.z = t.pos.z;
+        this.path = [this.charge];
         this.pathIdx = 0;
         this.stuckT = 0;
         this.lastPos.copy(this.pos);
@@ -1276,7 +1297,7 @@ export class Unit extends Entity {
       // walled the other two off, and a walker met a walker head-on in the lane (a vein drew 16 a second, not 28)
       if (carries && u.order.type === 'mine' && u.team === this.team) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
-      if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
+      if (this.key === 'tusker' && u.def.radius <= 0.25) continue;
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
       const min = (radius + u.def.radius) * spread + (rest && u.atRest ? rest : 0);
       // clear of us along one axis, past where any stride of ours could bring it in: nothing below can apply

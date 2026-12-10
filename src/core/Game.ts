@@ -21,7 +21,7 @@ import type { Herald } from '../ui/Herald';
 import type { Sound, SoundName } from '../audio/Sound';
 import type { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type Make, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, tableOf, type Side, RUINS, PURSES, START, type Purse } from './defs';
+import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type Make, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, tableOf, type Side, RUINS, TECH, PURSES, START, type Purse } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -324,11 +324,14 @@ export class Game {
     const golds = veinGolds(m);
     m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'neutral', mine.tx, mine.tz, true).gold = golds[i]));
     for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'neutral', v.tx, v.tz, true);
-    for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'neutral', r.tx, r.tz, true);
+    for (const r of m.ruins) this.spawnBuilding((m.tech ? TECH : RUINS)[r.kind], NEUTRAL, 'neutral', r.tx, r.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'neutral', l.tx, l.tz, true);
     // the Winterfold's Watching Stones and Rockfalls (Stones.ts, Rockfall.ts)
     for (const s of m.stones) this.spawnBuilding('watchstone', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const r of m.rocks) this.spawnBuilding('rocks', NEUTRAL, 'neutral', r.tx, r.tz, true);
+    for (const s of m.shrines) this.spawnBuilding('shrine', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    for (const s of m.springs) this.spawnBuilding('spring', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    for (const s of m.pools) this.spawnBuilding('pool', NEUTRAL, 'neutral', s.tx, s.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
     // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met
@@ -775,7 +778,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone')) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool')) return false;
     if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;

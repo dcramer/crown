@@ -120,7 +120,7 @@ export function tuskerTick(u: Unit, dt: number) {
   for (const e of underfoot) {
     if (e === u || e.dead || e.kind !== 'unit') continue;
     const v = e as Unit;
-    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.5 || v.key === 'critter') continue;
+    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.25 || v.key === 'critter') continue;
     if (!wild && (g.allied(v.team, u.team) || (v.team === NEUTRAL && !g.isMonster(v)))) continue;
     if (dhypot(v.pos.x - u.pos.x, v.pos.z - u.pos.z) > (u.radius + v.radius) * 2 + 0.2 || (trampled.get(v) ?? -1) > g.time) continue;
     trampled.set(v, g.time + 1);
