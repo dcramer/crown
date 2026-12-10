@@ -965,7 +965,8 @@ export class Game {
     this.joined(b);
     this.chronicle.built(b);
     if (b.key === 'wonder') wonderStood(b);
-    if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
+    // (a lane from each working building to the hall; a house keeps to its own door yard, or a row of them is all lanes)
+    if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall' && b.size >= 3) {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }

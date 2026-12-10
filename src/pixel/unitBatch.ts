@@ -566,12 +566,19 @@ void main() {
 }`;
 const BLIP_FRAG = /* glsl */ `
 uniform sampler2D map;
+uniform float uFade;
 varying vec2 vUv;
 varying vec3 vFill;
 varying vec3 vEdge;
 void main() {
   vec3 m = texture2D(map, vUv).rgb;
   if (m.r + m.g + m.b < 0.5) discard;
+  // fading in over the body: an ordered dither on the frame's grid, as SupCom's icons fade over its models (the
+  // alpha channel is the grade's tag, not coverage)
+  vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+  vec2 lo = mod(q, 2.0), hi = floor(q / 2.0);
+  float bayer = (4.0 * mod(2.0 * lo.x + 3.0 * lo.y, 4.0) + mod(2.0 * hi.x + 3.0 * hi.y, 4.0) + 0.5) / 16.0;
+  if (bayer >= uFade) discard;
   // (the fill tagged as team paint, the rest as a unit: the screen grade keeps a side's colour whole)
   gl_FragColor = m.b > 0.5 ? vec4(1.0, 0.965, 0.878, 0.0) : m.g > 0.5 ? vec4(vEdge, 0.0) : vec4(vFill, 12.0 / 255.0);
 }`;
@@ -588,8 +595,10 @@ export class UnitSprites {
   private bases = new Map<number, Batch>();
   private used: Batch[] = [];
   private status: StatusMarks;
-  /** At the far zooms the living draw as strategic blips, a screen pixel an icon pixel (`blipK` screen pixels a world unit). */
+  /** At the widest zoom the living draw only as strategic blips, a screen pixel an icon pixel (`blipK` screen
+   *  pixels a world unit); short of it, `icons` (0–1) is how much of each blip is dithered in over the body. */
   far = false;
+  icons = 0;
   blipK = 1;
   private blips: Batch | null = null;
   private blipTeams = new Map<number, number[][]>();
@@ -756,9 +765,9 @@ export class UnitSprites {
       // off screen: the screen's y is height less depth (render/Renderer.ts PixelCamera)
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
-      if (this.far && !dead && s.root) {
+      if (this.icons > 0 && !dead && s.root) {
         this.blip(s);
-        continue;
+        if (this.far) continue;
       }
       this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x + s.dx, s.y, s.z);
       if ((s.feet || s.head) && !dead && s.root) this.status.put(s, s.x + s.dx, s.y, s.z);
@@ -779,7 +788,7 @@ export class UnitSprites {
       const mat = new THREE.ShaderMaterial({
         vertexShader: BLIP_VERT,
         fragmentShader: BLIP_FRAG,
-        uniforms: { map: { value: blipAtlas() }, uK: { value: 1 } },
+        uniforms: { map: { value: blipAtlas() }, uK: { value: 1 }, uFade: { value: 1 } },
         transparent: true,
         blending: THREE.NoBlending,
         depthTest: false,
@@ -795,7 +804,9 @@ export class UnitSprites {
       this.used.push(this.blips);
     }
     const b = this.blips;
-    (b.mesh.material as THREE.ShaderMaterial).uniforms.uK.value = this.blipK;
+    const u = (b.mesh.material as THREE.ShaderMaterial).uniforms;
+    u.uK.value = this.blipK;
+    u.uFade.value = this.icons;
     let tc = this.blipTeams.get(s.team);
     if (!tc) this.blipTeams.set(s.team, (tc = blipColours(s.team)));
     const [fill, edge] = tc;
