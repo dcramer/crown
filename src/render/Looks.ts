@@ -557,6 +557,8 @@ export class Looks {
   private builtStage(b: Building): Stage {
     // a Company camp packing strikes its canvas a stage at a time over the pack
     if (b.packAt >= 0 && strikes(b.faction, b.key)) return STRIKES[Math.min(2, Math.floor(((this.g.time - b.packAt) / PACK.pack) * 3))];
+    // (a Shallow Seam looks thin from the start: it is)
+    if (b.key === 'goldmine' && b.gold > 0 && this.g.map.shallow.some((s) => s.tx === b.tx && s.tz === b.tz)) return 'thin';
     if (b.key === 'goldmine' || (b.key === 'mineworks' && !isCamp(b))) return veinLook(b.gold);
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';

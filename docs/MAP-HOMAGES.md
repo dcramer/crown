@@ -496,3 +496,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/moot-lean.test.ts` (twins on the line over seeds and layouts, two boars each, the switch; a passer-by is let be, a struck boar fights back, and its killer is paid).
 - **Determinism:** the Moot stage sends each side at a boar in its half, and the far side's archer at the other.
 
+### The Long Ice's Shallow Seams (`longice:-shallow`, 2026-12-09)
+
+- **What:** a row of three small veins on each side, 8,000 gold each before the vein scale (6,160 in play, a fifth of a bank vein), worked out in a few minutes. They are ordinary 3×3 veins, so every people's works sit on one as on any vein (Villeins' Mining Camps, Gnash blossoms, Whisps, the Council's Exactors, Frost Pits, the Company's stakes); the plan's "a third of a vein's size" footprint would have meant a second vein shape in every people's gathering, so it waits. The look is the thin vein's from the start: it says, truly, that it won't last.
+- **Where:** `longice.ts`: on each side's own line from its corner to the middle (tx + tz = 252, a 3×3 footprint's own reflection), so the side's two halls walk alike to each; the nearest spots to [92, 161], 7 tiles apart, kept to tx 70–112 so a row stays its side's; spruce under a seam is cut back. The far side's are turned half round.
+- **mapcheck** (4 seats, layouts 100–109, no flags): every seat gains two veins and 12,320 gold within 80 tiles, four veins and 24,640 within 140; `exactors80` +2 (the Council's homage); `vein3` 52.2 → 51.7 on the west seats. The west and south seats differ by what they did on main.
+- **Usage counter:** none new: the veins count as veins.
+- **Test:** `tests/longice-lean.test.ts` (three twins on the line over seeds and layouts, clear of trees, the switch; a seam's vein holds a fifth of the gold).
+- **Determinism:** the Long Ice's thin-ice stage plays with the seams on.
+

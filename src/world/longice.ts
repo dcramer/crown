@@ -5,11 +5,12 @@
  * - the river runs the crease corner to corner, frozen solid: it can be crossed anywhere, but each of its eight
  *   stretches breaks under a crowd (src/core/Shifts.ts `thin`) and freezes again a minute and a half later;
  * - each side's two halls stand on terraces in its half, the west hall and the south hall, a shared vein between;
- * - spruce woods and outcrops split each half into three lanes down to the ice; rich veins on the banks.
+ * - spruce woods and outcrops split each half into three lanes down to the ice; rich veins on the banks;
+ * - a row of Shallow Seams, small veins quick to work out, on each side's line from its corner to the middle.
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
-import type { GameMap } from './GameMap';
+import { N, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
 
 const M = 255;
@@ -114,6 +115,36 @@ const LONG_ICE: DuelSpec = {
   ],
 };
 
+/** A Shallow Seam's gold: a fifth of a bank vein's, worked out in a few minutes. */
+export const SHALLOW = 8000;
+
 export function generateLongIce(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, LONG_ICE);
+  // the Supreme Commander homage (docs/MAP-HOMAGES.md, the mass points): Shallow Seams, a row of three small veins on
+  // each side's own line from its corner to the middle, so its two halls walk alike to each; the far side's turned
+  for (const [tx, tz] of shallowRow(map)) {
+    for (const [x0, z0] of [[tx, tz], [M - 2 - tx, M - 2 - tz]]) for (let z = z0 - 1; z < z0 + 4; z++) for (let x = x0 - 1; x < x0 + 4; x++) map.trees[z * N + x] = 0;
+    map.mines.push({ tx, tz, gold: SHALLOW }, { tx: M - 2 - tx, tz: M - 2 - tz, gold: SHALLOW });
+    map.shallow.push({ tx, tz }, { tx: M - 2 - tx, tz: M - 2 - tz });
+  }
+}
+
+/** Up to three spots on the line tx + tz = M − 2 (a 3×3 footprint's own reflection), each land or wood off the road, one
+ * level, with a tile clear round it and clear of every site, as is its half-turned twin; the nearest to the mark first, 7 tiles apart. */
+function shallowRow(map: GameMap): P[] {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    // (woods are cut back for it: a seam in the spruce is still a seam)
+    for (let z = tz - 1; z < tz + 4; z++) for (let x = tx - 1; x < tx + 4; x++) if (!map.woodFree(x, z) || map.road[z * N + x] || map.level[z * N + x] !== map.level[tz * N + tx]) return false;
+    return sites.every((o) => o.tx >= tx + 6 || o.tx + o.s + 3 <= tx || o.tz >= tz + 6 || o.tz + o.s + 3 <= tz);
+  };
+  const row: P[] = [];
+  // (from the shared vein's side of the field to short of the river: past 112 a seam's twin is in reach of it)
+  for (let d = 0; d < 24 && row.length < 3; d++)
+    for (const tx of d ? [92 + d, 92 - d] : [92]) {
+      if (tx < 70 || tx > 112) continue;
+      const tz = M - 2 - tx;
+      if (row.length < 3 && row.every(([x]) => Math.abs(x - tx) >= 7) && open(tx, tz) && open(M - 2 - tx, M - 2 - tz)) row.push([tx, tz]);
+    }
+  return row;
 }

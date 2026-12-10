@@ -164,7 +164,18 @@ export const MAPS: readonly MapInfo[] = [
     max: 4,
     sides: 2,
     theme: 'winter',
-    features: [{ id: 'thin', name: 'the thin ice', off: (map) => dropShifts(map, 'thin') }],
+    features: [
+      { id: 'thin', name: 'the thin ice', off: (map) => dropShifts(map, 'thin') },
+      {
+        id: 'shallow',
+        name: 'the Shallow Seams',
+        off: (map) => {
+          const gone = (v: { tx: number; tz: number }) => map.shallow.some((s) => s.tx === v.tx && s.tz === v.tz);
+          for (let i = map.mines.length - 1; i >= 0; i--) if (gone(map.mines[i])) map.mines.splice(i, 1);
+          map.shallow.length = 0;
+        },
+      },
+    ],
     generate: (map, seed, _sides, layout) => generateLongIce(map, seed, layout),
   },
   {

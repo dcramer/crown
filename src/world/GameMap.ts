@@ -120,6 +120,8 @@ export class GameMap {
   readonly springs: { tx: number; tz: number }[] = [];
   /** Still Pools (Springs.ts): basins where casters regain aether, anyone's. */
   readonly pools: { tx: number; tz: number }[] = [];
+  /** Shallow Seams (longice.ts): small veins, in `mines` too, drawn thin from the start. */
+  readonly shallow: { tx: number; tz: number }[] = [];
   /** Boar Wallows (Wallows.ts): mud pits with two wild boars each. */
   readonly wallows: { tx: number; tz: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
