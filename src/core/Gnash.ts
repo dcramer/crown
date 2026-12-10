@@ -206,13 +206,23 @@ export class Gnash {
   /**
    * A wild field of Bitterium the map lays at tile (tx,tz) (the maps' side, docs/MAP-HOMAGES.md): nobody's, it stings
    * infantry like any other, and any Gnash side's Hogvesters may strip it. `gold` is all it will ever give, a slow
-   * regrowth into what's stripped; it blooms with a fifth of it. Call it while the map is laid, before the first step.
+   * regrowth into what's stripped; it blooms with a fifth of it, spread thin over the whole field (poured heart first
+   * to the tile's cap, 1500 gold bloomed as one tile and never grew past five). Call it while the map is laid.
    */
   wild(tx: number, tz: number, gold: number) {
     this.active = true;
     const f = this.seed(null, { gold }, -(tz * N + tx) - 1, tx, tz, 1, GNASH.wild.reach);
     f.open = GNASH.wild.reach;
-    f.vein.gold -= this.pour(f, gold / 5);
+    const m = this.game.map,
+      open = f.tiles.filter((t) => !m.occupied[t] && !m.trees[t]);
+    const each = gold / 5 / Math.max(1, open.length);
+    for (const t of open) {
+      const put = Math.min(GNASH.field.cap - this.crystal[t], each);
+      if (put <= 0) continue;
+      this.crystal[t] += put;
+      f.vein.gold -= put;
+    }
+    this.version++;
   }
 
   /** Pour `gold` worth of crystal into the field's open rings, inner tiles first; returns what went down. */
