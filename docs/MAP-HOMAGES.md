@@ -486,3 +486,13 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/mire-lean.test.ts` (twins on open land over seeds and layouts, a spring on one bank and the pool across, the switches; a pool fills both sides' casters, not one out of reach; a spring mends).
 - **Determinism:** the Mirefields' bog-lights stage also brings hurt soldiers and spent casters of both sides to every spring and pool.
 
+### The Moot's Boar Wallows (`moot:-boars`, 2026-12-09)
+
+- **What:** the plan named no map for the huntables; the Moot leans on Age of Empires, where hunting boar is the classic, so they are here. A mud pit with two wild boars (`Wallows.ts`): a boar keeps to its wallow and leaves passers-by alone; struck, it goes for whoever struck it, never more than 8 tiles from its mud, for 10 s after the last blow. Slain, it pays its killer's side 150 gold (on top of a Free Company's bounty: it is a monster). Boars don't come back. Anyone's idle army takes a boar in sight for a monster and hunts it.
+- **Where:** `moot.ts`: one wallow in each side's half of the field, on the line between the corners (so a side's two halls walk alike to it), the open 2×2 nearest [92, 162] clear of sites, and its half-turned twin.
+- **Look:** a new `boar` unit (`monsters.ts`, drawn on the warg's frame and gait kit): a wedge-shaped brown-grey body under a near-black bristle ridge, a long low head, a pale snout and hooked tusks. A step lighter than the warg so the two never read alike. The wallow is churned mud with a puddle and hoof-scuffs. Checked at the 10× opening zoom beside half-size soldiers.
+- **mapcheck** (4 seats, layouts 100–109, no flags): `wallowNear` 76/77.5/76/77.5, `wallowFar` 162.2/160.3/162.2/160.3; every other metric as main's.
+- **Usage counter:** `boars.slain` (floor 0.5), waiting for a `wallows` scenario as the springs' wait for theirs.
+- **Test:** `tests/moot-lean.test.ts` (twins on the line over seeds and layouts, two boars each, the switch; a passer-by is let be, a struck boar fights back, and its killer is paid).
+- **Determinism:** the Moot stage sends each side at a boar in its half, and the far side's archer at the other.
+

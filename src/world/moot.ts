@@ -6,11 +6,12 @@
  *   between them; the far side's two are their 180° mirror;
  * - the Moot Hill stands in the middle of an open field, a ramp toward each hall, with the rich veins on top;
  * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn;
- * - two Relic Shrines on the hill (src/core/Shrines.ts), each on the line between the corners.
+ * - two Relic Shrines on the hill (src/core/Shrines.ts), each on the line between the corners;
+ * - a Boar Wallow in each side's half of the field, on that line too (src/core/Wallows.ts).
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
-import type { GameMap } from './GameMap';
+import { N, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
 
 const M = 255;
@@ -131,4 +132,23 @@ export function generateMoot(map: GameMap, seed: number, layout = 0) {
   // the Age of Empires homage (docs/MAP-HOMAGES.md): a Relic Shrine on the hill toward each side, both on the line
   // between the corners, so a side's two halls walk alike to each; the far one is the near one turned half round
   map.shrines.push({ tx: 124, tz: 130 }, { tx: M - 1 - 124, tz: M - 1 - 130 });
+  // and a Boar Wallow in each side's half of the field, on the same line (Wallows.ts): the open tile nearest the mark
+  const w = wallowAt(map);
+  if (w) map.wallows.push({ tx: w[0], tz: w[1] }, { tx: M - 1 - w[0], tz: M - 1 - w[1] });
+}
+
+/** The 2×2 spot on the line between the corners (tx + tz = M − 1) nearest [92, 162] that is open land off the road
+ * with a tile clear round it and clear of every site, as is its half-turned twin. */
+function wallowAt(map: GameMap): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins, ...map.shrines].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 1; z < tz + 3; z++) for (let x = tx - 1; x < tx + 3; x++) if (!map.landFree(x, z) || map.road[z * N + x]) return false;
+    return sites.every((o) => o.tx >= tx + 6 || o.tx + o.s + 4 <= tx || o.tz >= tz + 6 || o.tz + o.s + 4 <= tz);
+  };
+  for (let d = 0; d < 24; d++)
+    for (const tx of [92 + d, 92 - d]) {
+      const tz = M - 1 - tx;
+      if (open(tx, tz) && open(M - 1 - tx, M - 1 - tz)) return [tx, tz];
+    }
+  return null;
 }

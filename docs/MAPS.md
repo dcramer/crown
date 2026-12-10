@@ -175,6 +175,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Sherds' Watching Stones (`sherds:-stones`): a pair on each shard's rim, by the basin ramp.
 - the Hearthmouth's Bright Seams (`hearth:-seams`): the Hearth floor's eight veins.
 - the Mirefields' Mending Springs and Still Pools (`mire:-spring`, `mire:-pool`): one of each by each Rush Bridge.
+- the Moot's Boar Wallows (`moot:-boars`): two boars in a mud pit in each side's half of the field, 150 gold each.
 
 The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 

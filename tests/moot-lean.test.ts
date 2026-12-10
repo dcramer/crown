@@ -1,6 +1,7 @@
 /**
  * The Moot's Age of Empires homage (docs/MAP-HOMAGES.md): two Relic Shrines on the hill, held by presence, their
- * relics a sight boon to the holder or an Empire Monk's to carry home, switched off by `moot:-shrines`.
+ * relics a sight boon to the holder or an Empire Monk's to carry home, switched off by `moot:-shrines`; and a Boar
+ * Wallow in each half of the field (`moot:-boars`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +11,8 @@ import { NEUTRAL } from '../src/core/defs';
 import { SHRINE } from '../src/core/Shrines';
 import { carriesRelic } from '../src/core/Relics';
 import { orderCmd } from '../src/core/Commands';
+import { WALLOW } from '../src/core/Wallows';
+import { Unit } from '../src/entities/Unit';
 
 const shrineAt = (s: ReturnType<typeof scenario>, k = 0) => s.buildings(NEUTRAL as never, 'shrine')[k];
 
@@ -70,5 +73,46 @@ test("an Empire Monk lifts a shrine's relic to carry home, and the bare shrine g
   s.step(2);
   assert.equal(g.sites.shrines!.holder(sh), 0, 'still held');
   assert.equal(near.seeing, sight, 'but a bare shrine gives no sight');
+  s.dispose();
+});
+
+const boarsOf = (s: ReturnType<typeof scenario>) => s.game.entities.filter((e): e is Unit => e instanceof Unit && e.key === 'boar' && !e.dead);
+
+test('the Moot has a Boar Wallow in each half of the field, turned half round, two boars at each; moot:-boars takes them away', () => {
+  for (const seed of [7, 100])
+    for (const layout of [0, 5, 10]) {
+      const m = new GameMap(seed, 4, layout, 'moot');
+      assert.equal(m.wallows.length, 2);
+      const [a, b] = m.wallows;
+      assert.equal(a.tx + a.tz, N - 2, 'on the line between the corners');
+      assert.deepEqual([b.tx, b.tz], [N - 2 - a.tx, N - 2 - a.tz]);
+    }
+  const s = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], neutrals: true });
+  assert.equal(s.buildings(NEUTRAL as never, 'wallow').length, 2);
+  assert.equal(boarsOf(s).length, 2 * WALLOW.boars);
+  s.dispose();
+  const off = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], featuresOff: ['boars'], neutrals: true });
+  assert.equal(boarsOf(off).length + off.buildings(NEUTRAL as never, 'wallow').length, 0);
+  off.dispose();
+});
+
+test('a boar leaves a passer-by alone, fights back when struck, and pays its killer', () => {
+  const s = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], neutrals: true });
+  const g = s.game;
+  const boar = boarsOf(s)[0];
+  // a worker walking past is let be
+  const passer = s.spawn('worker', 2, boar.pos.x + 2, boar.pos.z);
+  g.apply(2, orderCmd([passer], { type: 'standGround' }));
+  s.step(4);
+  assert.equal(passer.hp, passer.maxHp, 'the boar left the passer-by alone');
+  passer.dispose();
+  // struck, it fights back, and the side that slays it takes the gold
+  const hunters = [0, 1, 2].map((k) => s.spawn('melee', 0, boar.pos.x + 2, boar.pos.z - 1 + k));
+  const gold = g.players[0].gold;
+  g.apply(0, orderCmd(hunters, { type: 'attack', target: boar }));
+  s.step(30);
+  assert.ok(boar.dead, 'the boar fell');
+  assert.ok(hunters.some((u) => u.hp < u.maxHp), 'it fought back');
+  assert.ok(g.players[0].gold >= gold + WALLOW.gold, `paid ${g.players[0].gold - gold}`);
   s.dispose();
 });

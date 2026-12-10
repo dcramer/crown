@@ -120,6 +120,8 @@ export class GameMap {
   readonly springs: { tx: number; tz: number }[] = [];
   /** Still Pools (Springs.ts): basins where casters regain aether, anyone's. */
   readonly pools: { tx: number; tz: number }[] = [];
+  /** Boar Wallows (Wallows.ts): mud pits with two wild boars each. */
+  readonly wallows: { tx: number; tz: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

@@ -1,3 +1,4 @@
+import { boarSlain, raiseWallows } from './Wallows';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
 import { TEMPO } from './tempo';
@@ -332,6 +333,7 @@ export class Game {
     for (const s of m.shrines) this.spawnBuilding('shrine', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.springs) this.spawnBuilding('spring', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.pools) this.spawnBuilding('pool', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    raiseWallows(this);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
     // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met
@@ -778,7 +780,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool')) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool' || e.key === 'wallow')) return false;
     if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
@@ -870,6 +872,7 @@ export class Game {
       if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && e.key === 'rocks') rocksDown(this, e, killer);
+    if (e instanceof Unit && e.key === 'boar') boarSlain(this, killer);
     // (a camp beside a vein leaves no vein behind)
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell') && e.def.placement !== 'land') {
       const b = e;

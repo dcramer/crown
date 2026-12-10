@@ -31,7 +31,8 @@
 import type { Game } from './core/Game';
 import { moveCmd, orderCmd } from './core/Commands';
 import { Building } from './entities/Building';
-import { N, tc } from './world/GameMap';
+import { Unit } from './entities/Unit';
+import { N, TILE, tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { DAY } from './core/Weather';
 import { TIDE, type ShiftKind } from './core/Shifts';
@@ -157,6 +158,7 @@ export const fireStage = {
   },
   drive(g: Game) {
     if (g.frameNo === 3 * 60) holdShrines(g);
+    if (g.frameNo === 4 * 60) huntBoars(g);
     if (g.frameNo !== 2 * 60) return;
     const w = deepWood(g);
     if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
@@ -167,6 +169,23 @@ export const fireStage = {
  * The Moot's Relic Shrines: side 0 holds the first with a Monk, who lifts its relic and walks off with it, and a
  * soldier; side 1 holds the second, and a band of side 0 marches on it.
  */
+/** Each side sends three soldiers at a boar of the wallow in its half; the other boar is struck by the far side's archer. */
+function huntBoars(g: Game) {
+  const boars = g.entities.filter((e): e is Unit => e instanceof Unit && e.key === 'boar' && !e.dead);
+  g.map.wallows.forEach((w, t) => {
+    const near = boars.filter((b) => dhypot(b.pos.x - tc(w.tx), b.pos.z - tc(w.tz)) < 6 * TILE);
+    if (!near.length) return;
+    const side = t as Team;
+    const band = [0, 1, 2].map((k) => g.spawnUnit('melee', side, g.players[side].faction, near[0].pos.x - 8, near[0].pos.z - 2 + k * 2));
+    g.apply(side, orderCmd(band, { type: 'attack', target: near[0] }));
+    if (near[1]) {
+      const foe = (1 - t) as Team;
+      const a = g.spawnUnit('ranged', foe, g.players[foe].faction, near[1].pos.x + 8, near[1].pos.z);
+      g.apply(foe, orderCmd([a], { type: 'attack', target: near[1] }));
+    }
+  });
+}
+
 function holdShrines(g: Game) {
   const [a, b] = g.entities.filter((e): e is Building => e instanceof Building && e.key === 'shrine');
   if (!a || !b) return;

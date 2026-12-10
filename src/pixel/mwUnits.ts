@@ -508,7 +508,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan' | 'bear', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
+function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan' | 'bear' | 'boar', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
   const sz = kind === 'troll' ? TROLL_CELL : kind === 'bear' ? BEAR_CELL : kind === 'mammoth' ? MAMMOTH_CELL : kind === 'colossus' ? COLOSSUS_CELL : kind === 'rowan' ? ROWAN_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
@@ -751,7 +751,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const cu = f === 'well' || k === 'colossus' || k === 'golem' ? councilFrames(k) : null;
   if (cu) return k === 'air' || k === 'scout' ? outlined(skylit(cu), team, false) : outlined(cu, team);
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
-  if (k === 'troll' || k === 'warg') {
+  if (k === 'troll' || k === 'warg' || k === 'boar') {
     const m = monsterFrames(k, team);
     return outlined(m, team);
   }

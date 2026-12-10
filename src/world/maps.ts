@@ -152,6 +152,7 @@ export const MAPS: readonly MapInfo[] = [
     features: [
       { id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) },
       { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
+      { id: 'boars', name: 'the Boar Wallows', off: (map) => void (map.wallows.length = 0) },
     ],
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },

@@ -1,3 +1,4 @@
+import { WALLOW } from '../core/Wallows';
 import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, tableOf, type BuildingKey, type Make, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
@@ -608,7 +609,12 @@ export class Unit extends Entity {
     switch (this.order.type) {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
-        else {
+        // a boar keeps to its wallow until struck, then goes for whoever struck it (Wallows.ts)
+        else if (this.key === 'boar') {
+          const hit = this.lastAttacker;
+          if (hit && !hit.dead && this.game.time - this.lastHitTime < WALLOW.angry && this.game.canHit(this, hit)) this.target = hit;
+          if (this.target) this.engage(dt, true, WALLOW.leash * TILE);
+        } else {
           this.acquire(dt, this.seeing * TILE, true);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }

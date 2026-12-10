@@ -327,13 +327,110 @@ function wargFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   return d.render({ volume: true });
 }
 
+// ---------------------------------------------------------------------------
+// Wild boar (a Boar Wallow's, Wallows.ts): low and wedge-shaped, the shoulders humped high under a bristle ridge, a
+// long head carried low, a pale snout disc and two hooked tusks; short legs, a wisp of a tail. Brown-grey, mud on the
+// legs and belly. No team colour: no one owns a boar.
+
+const BOAR_MATS: Mats = {
+  // a brown-grey hide a step lighter than the warg's, so the two never read alike; near-black bristles; dark eyes
+  // (red ones read as a wound); a dull pink-grey snout; mud-caked legs
+  f: [0x3a2c20, 0x56422e, 0x705840, 0x8a7052],
+  m: [0x1e1812, 0x2e241a, 0x3e3224, 0x50422e],
+  q: [0x2a2018, 0x3a2c1e, 0x4a3a28, 0x5a4832],
+  e: [0x0c0a08, 0x14100c, 0x1c1610, 0x241c14],
+  n: R.bone,
+  s: [0x6a5048, 0x86685c, 0xa08070, 0xb89888],
+};
+
+/** Side gait (facing right): a short trot, the legs close under the body. */
+const BOAR_GAIT: Gait[] = [
+  { hn: [9, 9, 9, 9], hf: [11, 11, 11, 11], fn: [19, 19, 19, 19], ff: [17, 17, 17, 17] },
+  { hn: [9, 8, 7, 6], hf: [11, 11, 12, 13], fn: [19, 20, 21, 22], ff: [17, 16, 15, 15] },
+  { hn: [9, 9, 9, 9], hf: [11, 11, 11, 11], fn: [19, 19, 19, 19], ff: [17, 17, 17, 17] },
+  { hn: [9, 10, 11, 12], hf: [11, 10, 9, 8], fn: [19, 18, 17, 17], ff: [17, 18, 19, 20] },
+];
+
+function boarFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = WARG_CELL;
+  const d = new Doll(W, W);
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  // the gore: head down, then a hooking jerk up and forward
+  const lunge = swing === 1 ? 1 : swing === 2 ? 2 : 0;
+  const duck = swing === 0 || swing === 1 ? 1 : 0;
+  const pose = act === 'walk' ? frame % 4 : 0;
+  const g = new Grid(W, W);
+  if (view === 'side') {
+    const by = 21,
+      dx = lunge;
+    // tail: a short wisp with a tuft
+    g.line(5 + dx, by - 2, 4 + dx, by + 1, 'm', 1, 1);
+    // body: a wedge, deep at the shoulder, falling to the rump; mud on the belly
+    g.ellipse(11 + dx, by, 6, 3.2, 'f', 0.8, 2);
+    g.ellipse(17 + dx, by - 1, 5.2, 4.2, 'f', 0.8, 5);
+    g.rect(9 + dx, by + 2, 9, 1, 'q');
+    // the bristle ridge, highest over the shoulders
+    for (let x = 8; x < 21; x++) g.set(x + dx, by - (x < 13 ? 3 : x < 18 ? 5 : 4) - (x % 2), 'm');
+    g.ellipse(17 + dx, by - 4, 3.6, 1.6, 'm', 1.2, 7);
+    // head: long and low, wedge to the snout
+    const hy = by - 1 + duck - (swing === 2 ? 2 : 0);
+    g.ellipse(23 + dx, hy, 3, 2.6, 'f');
+    g.rect(24 + dx, hy, 4, 2, 'f');
+    g.rect(28 + dx, hy, 1, 2, 's'); // the snout disc
+    g.set(23 + dx, hy - 1, 'e');
+    g.line(21 + dx, hy - 2, 20 + dx, hy - 4, 'm', 2, 1); // ear
+    // the tusk, hooked up from the jaw past the snout's top
+    g.set(26 + dx, hy + 2, 'n');
+    g.set(27 + dx, hy + 2, 'n');
+    g.set(28 + dx, hy + 1, 'n');
+    g.set(28 + dx, hy, 'n');
+    g.set(28 + dx, hy - 1, swing === 2 ? 'n' : '.');
+    const rows = legRows(4, shiftGait(BOAR_GAIT[pose], dx), 'f', 'q', 2, false);
+    rows.forEach((r, j) => {
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x, by + 3 + j, j >= 2 ? 'q' : r[x]);
+    });
+  } else {
+    const front = view === 'down';
+    const by = 21;
+    const legs = frontLegs(4, frontGait(4, 13, 17)[act === 'walk' ? frame % 4 : 0], 'f', 'q');
+    legs.forEach((r, j) => {
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x, by + 2 + j, j >= 2 ? 'q' : r[x]);
+    });
+    g.ellipse(16, by - 1, 5.6, 4.4, 'f', 0.8, 3);
+    g.ellipse(16, by - 5, 4.4, 1.8, 'm', 1.4, 7); // the ridge, seen end-on
+    if (front) {
+      const hy = by - 1 + duck - (swing === 2 ? 1 : 0);
+      g.ellipse(16, hy, 3.4, 2.8, 'f');
+      g.line(13, hy - 2, 11, hy - 4, 'm', 2, 1);
+      g.line(19, hy - 2, 21, hy - 4, 'm', 2, 1);
+      g.set(14, hy - 1, 'e');
+      g.set(18, hy - 1, 'e');
+      g.rect(15, hy + 2, 3, 2, 's'); // the snout disc, toward the viewer
+      g.set(15, hy + 3, 'q');
+      g.set(17, hy + 3, 'q');
+      // tusks either side of the snout, hooked up and out
+      for (const [x, o] of [[14, -1], [18, 1]] as const) {
+        g.set(x, hy + 4, 'n');
+        g.set(x + o, hy + 3, 'n');
+        g.set(x + o, hy + 2, 'n');
+        g.set(x + 2 * o, hy + 1, 'n');
+      }
+    } else {
+      g.line(16, by - 2, 16 + (act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0), by + 2, 'm', 1, 1);
+    }
+  }
+  d.put(g.part(), 0, 0, BOAR_MATS, 1);
+  return d.render({ volume: true });
+}
+
 function shiftGait(g: Gait, dx: number): Gait {
   const s = (l: number[]) => l.map((x) => x + dx);
   return { hn: s(g.hn), hf: s(g.hf), fn: s(g.fn), ff: s(g.ff) };
 }
 
 /** A monster frame: `kind` troll or warg, view, walk (frames 0..3) or attack (0..2). */
-export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan' | 'bear', view: View, act: 'walk' | 'attack', frame: number): Pix {
+export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan' | 'bear' | 'boar', view: View, act: 'walk' | 'attack', frame: number): Pix {
+  if (kind === 'boar') return boarFrame(view, act, frame);
   return kind === 'troll' ? trollFrame(view, act, frame) : kind === 'warg' ? wargFrame(view, act, frame) : kind === 'bear' ? bearFrame(view, act, frame) : kind === 'mammoth' ? mammothFrame(view, act, frame) : kind === 'rowan' ? rowanFrame(view, act, frame) : colossusFrame(view, act, frame);
 }
 

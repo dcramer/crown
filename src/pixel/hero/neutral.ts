@@ -653,6 +653,30 @@ function basin(p: Pix, F: number, SPRING_WATER: number[]) {
   for (let x = 9; x < 23; x++) if (hash2(x, 5, 95) < 0.5) p.set(x, F + 19 + (x % 2), MOSS[1]);
 }
 
+const MUD = [0x3a2a1a, 0x4a3622, 0x5a442c, 0x6c5638];
+
+/** A Boar Wallow: a churned pit of wet mud in trampled earth, a puddle at its low end, hoof-scuffs round the rim, a
+ * few rooted-up tufts thrown aside. Flat: the boars stand about it. */
+function wallow(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 15, 15, 9, (x, y) => (hash2(x, y, 101) < 0.35 ? EARTH[1] : hash2(x, y, 102) < 0.5 ? EARTH[2] : EARTH[0])), false);
+  layer(p, (q) => q.ellipse(16, F + 15, 12, 7, (x, y) => (y < F + 11 ? MUD[3] : hash2(x, y, 103) < 0.25 ? MUD[2] : y > F + 18 ? MUD[0] : MUD[1])), false);
+  // the puddle, a dull sheen of sky in it, and wet streaks where the boars rolled
+  layer(p, (q) => q.ellipse(19, F + 17, 5, 2.4, (x, y) => (hash2(x, y, 104) < 0.25 ? 0x8a8a78 : y < F + 17 ? 0x5a5a4a : 0x46463a)), false);
+  for (let k = 0; k < 6; k++) {
+    const x = 7 + Math.round(hash2(k, 5, 106) * 14),
+      y = F + 11 + Math.round(hash2(k, 6, 106) * 6);
+    for (let j = 0; j < 3; j++) p.set(x + j, y, j === 1 ? 0x7a6a50 : MUD[3]);
+  }
+  // hoof-scuffs and rooted-up tufts round the rim
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2;
+    const x = Math.round(16 + Math.cos(a) * (12 + hash2(k, 1, 105) * 2)),
+      y = Math.round(F + 15 + Math.sin(a) * (7 + hash2(k, 2, 105) * 1.5));
+    p.set(x, y, hash2(k, 3, 105) < 0.4 ? MOSS[1] : MUD[0]);
+    if (hash2(k, 4, 105) < 0.3) p.set(x + 1, y - 1, MOSS[0]);
+  }
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -692,6 +716,7 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'shrine') return hero(2, 22, shrine(links >= 16, (links & 15) > 0));
   if (k === 'spring') return hero(2, 8, spring);
   if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
+  if (k === 'wallow') return hero(2, 2, wallow);
   if (k === 'goldmine' && links)
     return hero(3, 18, (p, F, S) => {
       goldMine(p, F, S);
