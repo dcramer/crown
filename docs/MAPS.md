@@ -172,6 +172,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Cinderwaste's strongboxes (`waste:-crates`): twice as often, up to eight at once.
 - the Moot's Relic Shrines (`moot:-shrines`): two relics on the hill, held for sight or lifted by an Empire Monk.
 - the Vale's Mending Springs (`vale:-spring`): a basin on each hill that mends anyone beside it.
+- the Sherds' Watching Stones (`sherds:-stones`): a pair on each shard's rim, by the basin ramp.
 
 The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 

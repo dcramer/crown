@@ -459,3 +459,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Every people:** any unit mends there: the Council's wrought (the only field mending they get), the Rimeswarm on top of their regeneration, and the Company's men.
 - **Not yet:** the Still Pool (casters regain aether) and the Mirefields' spring on the Rush Bridge island.
 
+### The Sherds' Watching Stones (`sherds:-stones`, 2026-12-09)
+
+- **What:** the Winterfold's Watching Stone (`Stones.ts`, unchanged) on the Sherds, a twin pair on each shard's rim either side of the basin ramp's head: six stones. A holder sees 14 tiles round its stone, over the ramp and down into the basin.
+- **Where:** `sherds.ts` `after`: [123, 187] and its twin [132, 187] on the south shard, each turned to the other shards and snapped to the nearest open mesa tile off the road. A 1×1 stone can't stand on the shard's middle line, which falls between two tiles, so each shard has a pair.
+- **mapcheck** (6 seats, layouts 100–109, no flags): `stoneNear` 42.7–44.8 and `stoneFar` 156.5–160.1 by seat, each seat matching its twin rank by rank. Every other metric is as main's but `relicTime` on one seat (85.7 → 86).
+- **Usage counter:** the Winterfold's `stones.held`, now on the Sherds too (still judged only in the `winter` scenario).
+- **Test:** `tests/sherds-lean.test.ts` (six stones on open mesa ground off the road, the switch, holding).
+- **Determinism:** the Sherds' large-map stage also has a band hold the south shard's west stone while a foe's band comes for it.
+

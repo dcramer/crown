@@ -215,6 +215,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 6,
     theme: 'wasteland',
     sides: 3,
+    features: [{ id: 'stones', name: 'the Watching Stones', off: (map) => void (map.stones.length = 0) }],
     generate: (map, seed, sides, layout) => generateSherds(map, seed, sides, layout),
   },
 ];
