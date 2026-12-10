@@ -173,6 +173,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Moot's Relic Shrines (`moot:-shrines`): two relics on the hill, held for sight or lifted by an Empire Monk.
 - the Vale's Mending Springs (`vale:-spring`): a basin on each hill that mends anyone beside it.
 - the Sherds' Watching Stones (`sherds:-stones`): a pair on each shard's rim, by the basin ramp.
+- the Hearthmouth's Bright Seams (`hearth:-seams`): the Hearth floor's eight veins.
 
 The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 

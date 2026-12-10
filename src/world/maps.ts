@@ -205,6 +205,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'volcanic',
     ffa: true,
+    features: [{ id: 'seams', name: 'the Bright Seams', off: (map) => void (map.seams.length = 0) }],
     generate: (map, seed, sides, layout) => generateHearthmouth(map, seed, sides, layout),
   },
   {

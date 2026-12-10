@@ -468,3 +468,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/sherds-lean.test.ts` (six stones on open mesa ground off the road, the switch, holding).
 - **Determinism:** the Sherds' large-map stage also has a band hold the south shard's west stone while a foe's band comes for it.
 
+### The Hearthmouth's Bright Seams (`hearth:-seams`, 2026-12-09)
+
+- **What:** the Winterfold's Bright Seam (`Seams.ts`, unchanged) on every vein inside the crater wall: the eight Hearth floor veins between the mouths, the richest ground on the map, now paying half again a load (and drawn bright).
+- **Where:** `hearthmouth.ts` `after`: every vein within `HEARTH.wall` of the middle.
+- **mapcheck** (8 seats, layouts 100–109, no flags): `seamGold80` 100,870 and `seamGold140` 403,480 for every seat; every other metric as main's.
+- **Usage counter:** the Winterfold's `seams.mined`, now on the Hearthmouth too (still judged only in `winter`).
+- **Test:** `tests/hearth-lean.test.ts` (the eight floor veins and only they, the switch, the yield in play).
+- **Determinism:** the Hearthmouth's large-map stage plays with the seams on.
+
