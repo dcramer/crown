@@ -44,7 +44,7 @@ import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
-import { Gnash } from './Gnash';
+import { Gnash, drudgeRefuses } from './Gnash';
 import { Carry, CARRY, seatStart, startCarry } from './Carry';
 import { ageReached, gloom, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
@@ -594,7 +594,8 @@ export class Game {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
       if (target instanceof Building && target.key === 'goldmine' && this.carry.rule(u)) u.command({ type: 'mine', target });
-      else if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
+      else if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone') && !drudgeRefuses(u, target.key === 'goldmine' ? 'mineworks' : 'leywell'))
+        u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
       else u.command({ type: 'move', x: r.x + srange(-1, 1), z: r.z + srange(-1, 1) });
     }
     if (p.team === this.localTeam) {

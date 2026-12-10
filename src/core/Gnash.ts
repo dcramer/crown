@@ -903,6 +903,11 @@ export function boarStrikes(u: Unit) {
 }
 
 /** Can this side's seat pack into a Mobile Construction Yak? */
+/** A Gnash Drudge seeds blossoms but raises nothing else: the Yurt's sidebar does (a Spirit Well too, on stones or a seep). */
+export const drudgeRefuses = (u: Unit, key: BuildingKey) => u.faction === 'horn' && u.isWorker && key !== 'mineworks';
+/** What the player hears when a Drudge is sent to raise one. */
+export const drudgeRefusal = (key: BuildingKey) => `Drudges raise no ${BUILDING_NAMES.horn[key]}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`;
+
 export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL && isSeat(b.key);
 
 /**

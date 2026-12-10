@@ -8,9 +8,10 @@ import { canMend } from '../core/Well';
 import { canAssist } from '../core/Assist';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { GnashReach } from './gnashReach';
+import { drudgeRefusal } from '../core/Gnash';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
-import { BUILDING_NAMES, buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
+import { buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import type { MarkKind } from '../render/SelectMarks';
@@ -527,7 +528,7 @@ export class Input {
       }
     }
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
-    if (noWell) g.notify(this.local, `Drudges raise no ${BUILDING_NAMES.horn.leywell}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`, 'warn');
+    if (noWell) g.notify(this.local, drudgeRefusal('leywell'), 'warn');
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
       return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));
