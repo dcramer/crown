@@ -130,8 +130,11 @@ export const SCENARIOS: Scenario[] = [
     // (each foe twice, 20 minutes: the Hand comes when the favour does, from casts and deaths on the frost, at minute 19
     // in the median game since fights slowed to a front, and the AI calls it that moment (40 games, seed0 100 and 200, to
     // 30 minutes). By 16 minutes 0.2 calls a game, 32 games in 40 none, and a window under the 0.1 floor one time in 25 at
-    // ten games, one in 50 at twenty; by 20 minutes 0.8 calls, 15 in 40 none, no window of ten under the floor)
-    quick: { games: 10, max: 20 },
+    // ten games, one in 50 at twenty; by 20 minutes 0.8 calls, 15 in 40 none, no window of ten under the floor). Twenty
+    // for burrow.dug: Lurchers dig in only once their den stands, so most side-games dig none and a few dig 10-20. With
+    // the den third on the list (minute 14 here) a window of ten fell under its floor of 1 one time in ten (0.8 and
+    // 0.6 at seed0 100 and 300); with it first, 18 of 27 none and a mean of 9.4, one of twenty one time in 60
+    quick: { games: 20, max: 20 },
     home: { people: 'rime', after: 12 },
     outcome: null,
   },
@@ -172,8 +175,9 @@ export const SCENARIOS: Scenario[] = [
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'coin' : ALL_FACTIONS.filter((f) => f !== 'coin')[i % 5]),
     // (each foe twice, for 20 minutes: in 16, the men bought back at a Tallyman (1.7 a game) and the petards (1.6)
-    // fell under their floors in one window of four in ten; in 20 they come 4.8 and 2.2, and hold in every one)
-    quick: { games: 10, max: 20 },
+    // fell under their floors in one window of four in ten; in 20 they come 4.8 and 2.2, and hold in every one). Twenty
+    // games for foes.pinned, a pin in two games of five (src/core/Company.ts)
+    quick: { games: 20, max: 20 },
     home: { people: 'coin', after: 12 },
     outcome: null,
   },
