@@ -142,67 +142,80 @@
   },
   "buildings": {
     "hall-0": {
-      "image": "6d541488-7760-55e8-ab54-d4417a921423",
       "size": 4,
       "tell": [
         0.2,
         0,
         0.8,
         0.6
-      ]
+      ],
+      "stage1": "6d541488-7760-55e8-ab54-d4417a921423",
+      "job": "9db51568-09ec-4c26-bbe1-944c4025f150",
+      "d": 4
     },
     "keep-1": {
-      "image": "78a43b2c-3951-5b41-8708-49f73ce39366",
       "size": 4,
       "tell": [
         0.2,
         0,
         0.8,
         0.6
-      ]
+      ],
+      "stage1": "78a43b2c-3951-5b41-8708-49f73ce39366",
+      "job": "640b40b5-8911-44d2-98d5-ca32762ec9b2",
+      "d": 4
     },
     "castle-2": {
-      "image": "883ed155-b6ba-523e-805b-c4217f6790e4",
       "size": 4,
       "tell": [
         0.2,
         0,
         0.8,
         0.6
-      ]
+      ],
+      "stage1": "883ed155-b6ba-523e-805b-c4217f6790e4",
+      "job": "02f4e10b-ac7e-4920-af62-041e75b0f09c",
+      "d": 4
     },
     "farm-0": {
-      "image": "e277dd97-f1d3-5465-bdb8-af4f86990381",
       "size": 2,
       "tell": [
         0,
         0,
         1,
         1
-      ]
+      ],
+      "stage1": "e277dd97-f1d3-5465-bdb8-af4f86990381",
+      "job": "4fc736d4-6df2-4004-80fc-fda720344933",
+      "index": 3,
+      "d": 4
     },
     "mineworks-0": {
-      "image": "8a38cfcc-4023-5c9e-b9cb-9aac79bf5f27",
       "size": 2,
       "tell": [
         0,
         0.2,
         1,
         1
-      ]
+      ],
+      "stage1": "8a38cfcc-4023-5c9e-b9cb-9aac79bf5f27",
+      "job": "595b6a9a-8b21-4d94-a1c6-14711713233a",
+      "d": 4
     },
     "leywell-0": {
-      "image": "5b7bd942-dba4-5db0-93cc-4fb48fadee7f",
       "size": 2,
       "tell": [
         0,
         0,
         1,
         1
-      ]
+      ],
+      "stage1": "5b7bd942-dba4-5db0-93cc-4fb48fadee7f",
+      "job": "320c6f7d-a761-4861-8ac0-8d51ef3ca0ca",
+      "index": 3,
+      "d": 4
     },
     "barracks-0": {
-      "image": "59df2d08-48e7-5d58-a0e3-680002428586",
       "size": 3,
       "tell": [
         0.4,
@@ -210,10 +223,12 @@
         1,
         1
       ],
-      "rerolled": "baf56391 (seed 7): the pike rack stayed under the eaves; redrawn with the rack past the ridge (seed 8)"
+      "rerolled": "baf56391 (seed 7): the pike rack stayed under the eaves; redrawn with the rack past the ridge (seed 8)",
+      "stage1": "59df2d08-48e7-5d58-a0e3-680002428586",
+      "job": "d02c7ee8-deb8-45e8-aa03-22db87882ae0",
+      "d": 4
     },
     "stables-1": {
-      "image": "5d105f4d-a650-520c-99de-c8a5048f61df",
       "size": 3,
       "tell": [
         0.3,
@@ -221,80 +236,72 @@
         1,
         1
       ],
-      "rerolled": "2841c45d (seed 7): the horse stood under the eave line; redrawn with a big horse breaking it (seed 8)"
+      "rerolled": "2841c45d (seed 7): the horse stood under the eave line; redrawn with a big horse breaking it (seed 8)",
+      "stage1": "5d105f4d-a650-520c-99de-c8a5048f61df",
+      "job": "a11427ed-3153-40f2-926c-2182d67397aa",
+      "d": 4
     },
     "workshop-1": {
-      "image": "edc8d609-7e4e-5599-9c47-f93f34a0eec1",
       "size": 3,
       "tell": [
         0,
         0,
         1,
         0.8
-      ]
+      ],
+      "stage1": "edc8d609-7e4e-5599-9c47-f93f34a0eec1",
+      "job": "2510d2dd-8456-4db8-859d-27c22212c5af",
+      "d": 4
     },
     "mill-1": {
-      "image": "7c2f1163-2568-5b3e-8b9a-80395d697f9e",
       "size": 3,
       "tell": [
         0,
         0.2,
         1,
         1
-      ]
+      ],
+      "stage1": "7c2f1163-2568-5b3e-8b9a-80395d697f9e",
+      "job": "3d92c271-338b-434a-8e15-254e0b31b789",
+      "d": 4
     },
     "smith-1": {
-      "image": "9d1fffff-9aac-5126-8a20-06d2171fbae3",
       "size": 3,
       "tell": [
         0.2,
         0,
         1,
         1
-      ]
+      ],
+      "stage1": "9d1fffff-9aac-5126-8a20-06d2171fbae3",
+      "job": "832aa4e7-9bad-4b6a-8a58-9fb0719c1d1f",
+      "d": 4
     },
     "arcane-1": {
-      "image": "03210232-7c6c-5caf-ace1-92cbb97b3a00",
       "size": 3,
       "tell": [
         0.4,
         0,
         1,
         0.6
-      ]
+      ],
+      "stage1": "03210232-7c6c-5caf-ace1-92cbb97b3a00",
+      "job": "3e127f19-7437-45d7-8c59-806273590dc2",
+      "d": 4
     },
     "chapel-2": {
-      "image": "f67236ba-7d96-552b-af6c-c90a72058703",
       "size": 3,
       "tell": [
         0,
         0,
         0.6,
         1
-      ]
+      ],
+      "stage1": "f67236ba-7d96-552b-af6c-c90a72058703",
+      "job": "8c1edea5-4e70-4e45-8e61-0e476ee45381",
+      "d": 4
     },
     "tower-1": {
-      "image": "ec32996c-6962-50e8-b9bb-471da3e0670f",
-      "size": 2,
-      "tell": [
-        0,
-        0,
-        1,
-        0.5
-      ]
-    },
-    "guardtower-1": {
-      "image": "053b181e-0fd1-5af5-a6df-53a8c699806d",
-      "size": 2,
-      "tell": [
-        0,
-        0,
-        1,
-        0.45
-      ]
-    },
-    "cannontower-1": {
-      "image": "5b1ca7a0-7df3-5a7b-b50e-335b097224c9",
       "size": 2,
       "tell": [
         0,
@@ -302,37 +309,68 @@
         1,
         0.5
       ],
-      "rerolled": "6ae49f3b came out 23 x 47 against the sheet 30 x 64; redrawn taller and thicker (seed 8)"
+      "stage1": "ec32996c-6962-50e8-b9bb-471da3e0670f",
+      "job": "ae613413-bfdb-4887-b82e-9d7ec9f428fa",
+      "d": 4
+    },
+    "guardtower-1": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.45
+      ],
+      "stage1": "053b181e-0fd1-5af5-a6df-53a8c699806d",
+      "job": "344cdb29-a56a-4499-97f7-5d5b835aff90",
+      "d": 4
+    },
+    "cannontower-1": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.5
+      ],
+      "rerolled": "6ae49f3b came out 23 x 47 against the sheet 30 x 64; redrawn taller and thicker (seed 8)",
+      "image": "5b1ca7a0-7df3-5a7b-b50e-335b097224c9",
+      "at_2x": "2026-12-10: still the stage-1 drawing at 2x. Six create_image_pro calls at 4x all failed the ladder: four copied the stage-1 drawing at its own size, and two came out too narrow or too low."
     },
     "fortress-1": {
-      "image": "cdfc26b7-af0c-509a-8f4f-55cb3f4ee80d",
       "size": 4,
       "tell": [
         0,
         0,
         1,
         1
-      ]
+      ],
+      "image": "cdfc26b7-af0c-509a-8f4f-55cb3f4ee80d",
+      "at_2x": "2026-12-10: still the stage-1 drawing at 2x. Six create_image_pro calls at 4x all failed the ladder: four copied the stage-1 drawing at its own size, and two came out too narrow or too low."
     },
     "wonder-2": {
-      "image": "ef3b2a7a-c2b0-5f1b-acaa-835943a60121",
       "size": 4,
       "tell": [
         0,
         0,
         1,
         0.7
-      ]
+      ],
+      "stage1": "ef3b2a7a-c2b0-5f1b-acaa-835943a60121",
+      "job": "98349ff8-6005-43f8-9aa9-dc698c0c45c5",
+      "d": 4
     },
     "wall-0": {
-      "image": "7e6fb636-f69c-5106-a24d-53b283ffe6c4",
       "size": 1,
       "tell": [
         0,
         0,
         1,
         1
-      ]
+      ],
+      "stage1": "7e6fb636-f69c-5106-a24d-53b283ffe6c4",
+      "job": "2caaf341-e499-4083-91eb-e93b2b993974",
+      "d": 4
     }
   },
   "team": {
@@ -357,5 +395,8 @@
     "caster-3": "caster"
   },
   "strays": true,
-  "clips_why": "2026-12-10: PixelLab pixminimax clips, 4 frames, the five facings drawn and the west ones mirrored. `takes`: a facing taken from a redraw (attack-r, attack-t: PixelLab drew a sword cut with an opaque white swoosh, so those facings thrust instead; the Trebuchet's south-west threw its mantlet). Every animation's group id is in raw/clips.txt."
+  "clips_why": "2026-12-10: PixelLab pixminimax clips, 4 frames, the five facings drawn and the west ones mirrored. `takes`: a facing taken from a redraw (attack-r, attack-t: PixelLab drew a sword cut with an opaque white swoosh, so those facings thrust instead; the Trebuchet's south-west threw its mantlet). Every animation's group id is in raw/clips.txt.",
+  "buildings_4x": "2026-12-10: every building but the Castle and the Bombard Tower (at_2x) redrawn at 4x (d: 4, its texel a unit texel) by create_image_pro from its stage-1 drawing (stage1) as both reference and style image, at twice that drawing's size; job (and index, of several candidates) is the take kept. Pro often copied the reference at its own size instead of redrawing it, so most took two to four calls.",
+  "ages": 4,
+  "ages_why": "genArt finds a building by key and Age (0 Dark to 3 Imperious): spec.py gives each Age after a building's first its last drawn look (was hand-copied at stage 1, and went stale)"
 }

@@ -16,14 +16,16 @@ const GEN: (Faction | 'neutral')[] = ['crown', 'horn', 'wild', 'well', 'rime', '
 interface Meta {
   /** `ax`, `ay`: a look drawn from its spec (IDENTITY.md) brings its own anchor (2× px) and frame layout, not ours. */
   units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[]; ax?: number; ay?: number }>;
-  /** `ay`: a building drawn from its spec brings its own anchor (2× px, its footprint's middle), not ours. */
-  buildings: Record<string, { w: number; h: number; ay?: number; tell?: [number, number, number, number] }>;
+  /** `ay`: a building drawn from its spec brings its own anchor (its footprint's middle, in its texels), not ours;
+   * `d`: its texels per 1× pixel, 4 where it is drawn to match the units texel for texel at density 4 (2 if left out). */
+  buildings: Record<string, { w: number; h: number; ay?: number; d?: number; tell?: [number, number, number, number] }>;
 }
 
 export type GenLook = { frames: Pix[][]; sets: FrameSet[]; ax?: number; ay?: number };
 const units = new Map<string, GenLook>(); // by people, key and the look play draws
 const buildings = new Map<string, Pix>(); // by people and sheet id
 const anchors = new Map<string, number>(); // a building's own anchor, by people and sheet id
+const densities = new Map<string, number>(); // a building's texels per 1× pixel where it isn't 2
 const tells = new Map<string, [number, number, number, number]>(); // where its icon is framed, shares of its box
 let loading: Promise<void> | null = null;
 
@@ -65,6 +67,7 @@ export function preloadGen(): Promise<void> {
           const { d, w } = await image(`${base}${id}.png`);
           buildings.set(f + id, pixOf(d, w, 0, 0, m.w, m.h));
           if (m.ay !== undefined) anchors.set(f + id, m.ay);
+          if (m.d && m.d !== 2) densities.set(f + id, m.d);
           if (m.tell) tells.set(f + id, m.tell);
         }),
       ]);
@@ -144,6 +147,9 @@ export const genTell = (f: Faction, k: BuildingKey) => tells.get(genId(f, k, 0))
 
 export const genAnchor = (f: Faction, k: BuildingKey, links: number) => (genSite(k) ? undefined : anchors.get(genId(f, k, links)));
 
+/** A generated building's texels per 1× pixel: 2, or 4 for one drawn to match the units' texels at density 4. */
+export const genDensity = (f: Faction, k: BuildingKey, links: number) => (genSite(k) ? 2 : (densities.get(genId(f, k, links)) ?? 2));
+
 /** Whether a building is a site of the world's drawn in generated art (its states are laid over it: sprites.ts). */
 export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);
 
@@ -201,6 +207,9 @@ export function halve(p: Pix): Pix {
 const luma = (v: number) => (v ? ((v >> 16) & 255) * 3 + ((v >> 8) & 255) * 6 + (v & 255) : 1e9);
 
 /** Our 1× frame doubled (nearest), for a stage the gen art doesn't draw. */
+/** `p` at 1× from `d` texels a pixel (2 or 4). */
+export const down = (p: Pix, d: number): Pix => (d > 2 ? halve(halve(p)) : halve(p));
+
 export function double(p: Pix): Pix {
   const q = new Pix(p.w * 2, p.h * 2);
   for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) q.px[y * q.w + x] = p.px[(y >> 1) * p.w + (x >> 1)];

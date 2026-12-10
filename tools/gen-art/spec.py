@@ -16,7 +16,7 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
   E, SE, NE). `strays` (the spec's or a unit's): loose bits clear of the figure dropped from clip frames. `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's). `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
   and scorches, for machines). `recoil`: a gun's attack drawn as its kick from the idle, not a clip.
 - Buildings: the look cropped to its pixels, standing on its own bottom row; `ay` is that row less the footprint's
-  depth, as sprites.ts anchors ours; `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
+  depth, as sprites.ts anchors ours; `d` its texels per 1× pixel (2, or 4 to match the units at density 4); `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
 - `alias` {look: look}: a squad's other men, a gun's second look and the camp's loads wear the first look's sheet.
 - Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value.
 - `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
@@ -359,12 +359,23 @@ for bid, b in spec['buildings'].items():
         continue
     im = key(Image.open(f'{SPEC}/raw/{bid}.png'))
     im = im.crop(im.getbbox())
-    w, h = even(im.width), even(im.height)
+    d = b.get('d', 2)
+    w, h = -(-im.width // d) * d, -(-im.height // d) * d
     out = Image.new('RGBA', (w, h))
     out.paste(im, ((w - im.width) // 2, h - im.height), im)
     out.save(f'{OUT}/{bid}.png')
-    meta['buildings'][bid] = {'w': w, 'h': h, 'ay': h - b['size'] * 16, **({'tell': b['tell']} if 'tell' in b else {})}
-    print(f'{bid}: {w}x{h} at 2x ({w / 2:g} x {h / 2:g})')
+    meta['buildings'][bid] = {'w': w, 'h': h, 'ay': h - b['size'] * 8 * d, **({'d': d} if d != 2 else {}), **({'tell': b['tell']} if 'tell' in b else {})}
+    print(f'{bid}: {w}x{h} at {d}x ({w / d:g} x {h / d:g})')
+
+# `ages` (the Empire's): genArt finds a building by its key and the side's Age, so each later Age gets the last look drawn
+for k in sorted({bid.rpartition('-')[0] for bid in spec['buildings']}) if spec.get('ages') else []:
+    drawn = sorted(int(bid.rpartition('-')[2]) for bid in spec['buildings'] if bid.rpartition('-')[0] == k)
+    for n in range(drawn[0] + 1, spec['ages']):
+        if n in drawn or (only and f'{k}-{max(a for a in drawn if a < n)}' not in only):
+            continue
+        src = f'{k}-{max(a for a in drawn if a < n)}'
+        shutil.copy(f'{OUT}/{src}.png', f'{OUT}/{k}-{n}.png')
+        meta['buildings'][f'{k}-{n}'] = meta['buildings'][src]
 
 # `alias`: a look not yet drawn from the spec wears another's sheet (one look per squad), so none of the old art shows
 for a, src in spec.get('alias', {}).items():
