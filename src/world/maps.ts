@@ -222,6 +222,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'autumn',
     sides: 2,
+    features: [{ id: 'muster', name: 'the Muster Stones', off: (map) => void (map.musters.length = 0) }],
     generate: (map, seed, sides, layout) => generateTithefields(map, seed, sides, layout),
   },
   {

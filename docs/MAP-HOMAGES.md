@@ -616,3 +616,18 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/waste-lean.test.ts`: the pair on every seed and layout tested, twinned, in the Scar, and the switch; a field blooming and stinging with no Gnash side, and nothing with the switch off. `tests/wheel-lean.test.ts`: eight on every seed and layout tested, closed under the turn and the mirror, the switch, and every field blooming.
 - **Determinism:** the Cinderwaste's vent stage walks both bands across the Scar's fields, and the Wheelfen's sluice stage sends a third band through a corner's field. The Gnash stage already strips a wild field.
 
+### The Tithefields' Muster Stones (`tithe:-muster`, 2026-12-09)
+
+- **What:** an optional win by the ticket bleed (`src/core/Muster.ts`), built into the Tithefields (the user's decision of 2026-12-01). The usual win still stands.
+  - Each alliance starts with 500 Resolve.
+  - Once the harvest is in (the Tithe Wall down, seven minutes), every alliance holding fewer stones than the most-held loses 0.6 Resolve a second for each stone short. All three against none bleeds a side out in under five minutes; one stone ahead takes about fourteen.
+  - An alliance at none is beaten: every side in it, as a defeat. A warning comes at 150.
+  - A stone is a ruin by the rule (`capturable`): taken by standing soldiers beside it with nobody else there (`Sites.tendVillages`, ten seconds for one alone), and held until a foe takes it in turn. Every people holds by presence. The Company can also stake one, paying as a ruin.
+  - The top bar shows the Resolve, ours first then the foe's, in red while we are short of stones.
+- **Where:** `tithefields.ts`: three 2×2 stones on the Tithe Wall's own line (row 127), at [36, 127], at the hill's middle [127, 127], and at [218, 127]. The hill stone is its own half-turned twin; the two ends are each other's. Inside the wall, they are fought over only once the harvest is in, though a side can stand by one from its own side of the wall before then.
+- **Look:** a ring of three grey menhirs on trodden turf, a levy's banner pole among them in the holder's colours (a grey rag while nobody holds it). Drawn in code (`ruins.ts muster`).
+- **mapcheck:** musterNear and musterFar, walked with the wall down: 90.8 and 153.2 from the pocket halls, 80 to 80.4 and 211.1 from the flanks, alike rank by rank across the teams; no flags.
+- **Usage counter:** `muster.held` (seconds a side holds a stone), judged in a `muster` scenario when ai-design adds one. The AI doesn't seek the stones yet, so in AI games one only bleeds a side that happens to stand by a stone.
+- **Test:** `tests/tithe-lean.test.ts`: three stones on every seed and layout tested, twinned, on the wall line, and the switch; a stone taken, no bleeding before the harvest, the short alliance bleeding 0.6 a second while the holder keeps its own, and beaten at none.
+- **Determinism:** the Tithefields stage sends a third band to take the hill's stone as the wall comes down.
+

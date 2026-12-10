@@ -3,6 +3,7 @@ import { WRECK } from '../core/Wrecks';
 import { DOOR } from '../core/Doors';
 import { DENS } from '../core/Dens';
 import { HIRE } from '../core/Hirelings';
+import { MUSTER } from '../core/Muster';
 import { postCmds, postSide } from './postCard';
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
@@ -2307,6 +2308,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     wreck: `An engine of the last war, frozen where it fell, gold still in it. Workers standing beside it strip it, ${WRECK.rate} gold a second each (Ingeneers twice that), up to ${WRECK.crew} at once, unless a foe stands there too.`,
     door: `One of a pair of old stone arches, folded into each other. Anything that stands at one, still, for ${DOOR.wait} seconds steps out of its twin across the vale. Anyone may use either.`,
     post: `Sellswords of the brood, a troll and two wargs, wait here for whoever brings a soldier and ${HIRE.cost.gold} gold. Once a side has hired, it waits ${HIRE.again} seconds for more.`,
+    muster: `A ring of old standing stones where the levies muster. Stand soldiers beside it, with no foe there, to take it; it stays yours until a foe takes it back. Once the harvest is in, every side holding fewer stones than its foes loses ${MUSTER.bleed} Resolve a second for each stone short, out of ${MUSTER.resolve}. At none, it is beaten.`,
     pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
     shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',

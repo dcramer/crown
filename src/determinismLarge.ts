@@ -35,7 +35,8 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands', time: TRUCE.ends - 8, bands: [[0, [104, 140], [104, 114]], [4, [104, 114], [104, 140]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
+  // (the third band stands at the hill's Muster Stone and takes it as the wall comes down, so the north bleeds: Muster.ts)
+  { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands, and a third takes a Muster Stone', time: TRUCE.ends - 8, bands: [[0, [104, 140], [104, 114]], [4, [104, 114], [104, 140]], [1, [122, 138], [128, 133]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
   {
     map: 'wheel',
     name: 'Wheelfen: both causeways drain and flood under two bands, and a third walks through Wild Bitterium',

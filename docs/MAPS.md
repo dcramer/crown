@@ -178,6 +178,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Moot's Boar Wallows (`moot:-boars`): two boars in a mud pit in each side's half of the field, 150 gold each.
 - the Moot's Stray Flocks (`moot:-flocks`): three sheep before each hall, claimed by the first side to reach them, walked home for 100 gold each.
 - The Cinderwaste's Wild Bitterium (`waste:-bitterium`): a field on each half of the Scar, nobody's, stinging infantry, stripped only by Hogvesters.
+- The Tithefields' Muster Stones (`tithe:-muster`): three stones on the Tithe Wall's line; once the harvest is in, the side holding fewer bleeds Resolve, and at none is beaten.
 - The Wheelfen's Wild Bitterium (`wheel:-bitterium`): a field toward each hall's ford in every corner's fen.
 - Hollowcrown's Hireling Posts (`crown:-posts`): a troll and two wargs for 500 gold at the foot of each hill ramp, once every 150 seconds a side.
 - Hollowcrown's den grades (`crown:-dens`): Quiet, Restless and Hungry Dens, by how far out they lie, each with its own brood and spoils.

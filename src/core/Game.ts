@@ -5,6 +5,7 @@ import { doorsTick, raiseDoors } from './Doors';
 import { denFalls, denPack } from './Dens';
 import { raisePosts } from './Hirelings';
 import { marketsTick } from './Market';
+import { musterTick, raiseMusters } from './Muster';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
 import { TEMPO } from './tempo';
@@ -348,6 +349,7 @@ export class Game {
     raiseWrecks(this);
     raiseDoors(this);
     raisePosts(this);
+    raiseMusters(this);
     for (const f of this.map.bitterium) this.gnash.wild(f.tx, f.tz, f.gold);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
@@ -550,6 +552,7 @@ export class Game {
     wrecksTick(this, step);
     doorsTick(this);
     marketsTick(this, step);
+    musterTick(this, step);
   }
 
   /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */
