@@ -4,7 +4,7 @@ Each people is redrawn from its sheet in docs/factions/IDENTITY.md in two stages
 - stage 1, every look's first figure (units turned to eight facings, buildings drawn once) with the lineups and crowd plates;
 - stage 2, the walk and attack clips, then landing on main.
 
-Each people's progress is in its own folder here (`coin/`, `crown/`).
+Each people's progress is in its own folder here (`coin/`, `crown/`, `horn/`).
 
 ## Done
 
@@ -13,17 +13,21 @@ Each people's progress is in its own folder here (`coin/`, `crown/`).
 
 ## The redraw, restarted 2026-12-10
 
-The user chose to start now rather than wait for the 2027-01-08 reset ("Start it now", 2026-12-10): the credit is
-spent to about $1 left, and topping it up is the user's own action. The coordinator's order, 2026-12-09, with the
-Empire first (its stage 1 is drawn, and it is the default people) and its buildings at 4× right after it:
+The user chose to start now rather than wait for the 2027-01-08 reset ("Start it now", 2026-12-10). The Empire's
+stage 2, its buildings at 4× and its views from behind are done. The coordinator's order since 2026-12-10, once the
+procedural ground repaint landed: the biggest gap on screen is whole peoples in the old art beside the new Empire, so
+the peoples get all the subscription's generations (the hold for the generated ground, item 8, is released):
 
-1. **The Empire's stage 2**: animate the stage 1 looks, then land; then the Empire's buildings at 4× (item 7).
-2. **The Company's stage 3** (the list in `coin/README.md`): the squads' other men and the guns' crews, siege-gun1 and the
-   camp loads, the Arbalest's pose, Nell's mark and size, and three cloth regenerations.
-3. **The Gnash**: stage 1, review, stage 2.
-4. **The Council**: stage 1, review, stage 2.
-5. **The Night Elms**: stage 1, review, stage 2.
-6. **The Rimeswarm**: stage 1, review, stage 2.
+1. **The Gnash** (`horn/`): stage 1 with its buildings at 4×, review, stage 2. It is the Empire's default foe
+   (`e=horn`), so every first game shows it beside the new Empire.
+2. **The Council**: stage 1 with its buildings at 4×, review, stage 2.
+3. **The Night Elms**: the same.
+4. **The Rimeswarm**: the same.
+5. **The Company's stage 3** (the list in `coin/README.md`), last: polish on a people already redrawn. Its looks are
+   drawn and turned (140 generations, parked on the branch `claude/coin-stage3`); the clips are left.
+
+Stop when the subscription's generations run out; what is left waits for the 2027-01-08 reset. The $13.42 credit is
+not touched without the coordinator's say.
 
 For the new scale (units at half the field's scale, 2026-12-09; [the plates](../director/r22/scale/README.md)):
 
