@@ -2,6 +2,7 @@ import { boarSlain, raiseWallows } from './Wallows';
 import { flocksTick, raiseFlocks } from './Flocks';
 import { raiseWrecks, wrecksTick } from './Wrecks';
 import { doorsTick, raiseDoors } from './Doors';
+import { denFalls, denPack } from './Dens';
 import { marketsTick } from './Market';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
@@ -373,8 +374,9 @@ export class Game {
     // monster lairs, each with its pack
     for (const l of m.lairs) {
       const lair = this.spawnBuilding('lair', NEUTRAL, 'neutral', l.tx, l.tz, true);
-      (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
-        const a = (i / 5) * Math.PI * 2;
+      const pack = denPack(l) ?? (['troll', 'troll', 'warg', 'warg', 'warg'] as const);
+      pack.forEach((k, i) => {
+        const a = (i / pack.length) * Math.PI * 2;
         guard(k, lair.cx, lair.cz, dcos(a) * 5, dsin(a) * 5 + 2);
       });
     }
@@ -883,7 +885,7 @@ export class Game {
     if (e instanceof Unit) this.items.drop(e);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
-    if (e instanceof Building && e.key === 'lair') {
+    if (e instanceof Building && e.key === 'lair' && !denFalls(this, e, killer)) {
       this.sites.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
       if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }

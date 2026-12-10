@@ -134,7 +134,7 @@ import { CROWN_HERO } from './hero/crown';
 import { HORN_HERO } from './hero/horn';
 import { GNASH_HERO, gnashHero } from './hero/gnash';
 import { NEUTRAL_HERO, featureHero } from './hero/neutral';
-import { MARKET_VILLAGE, SITES_HERO } from './hero/sites';
+import { LAIR_GRADED, MARKET_VILLAGE, SITES_HERO } from './hero/sites';
 import { WILD_HERO } from './hero/wild';
 import { WELL_HERO, WELL_EXACTOR2 } from './hero/well';
 import { RIME_HERO } from './hero/rime';
@@ -163,6 +163,7 @@ export function heroFor(f: Faction, k: BuildingKey, links = 0): Hero | null {
   const feature = featureHero(k, links);
   if (feature) return feature;
   if (k === 'village' && links) return MARKET_VILLAGE;
+  if (k === 'lair' && links) return LAIR_GRADED[links - 1];
   // the Wellwright ruins look the same whoever holds them
   if (RUINS_HERO[k]) return RUINS_HERO[k];
   // only the Gnash raise a Refinery: a captured one keeps its look

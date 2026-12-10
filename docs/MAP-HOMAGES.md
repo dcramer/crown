@@ -574,3 +574,19 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/vale-lean.test.ts`: placement on every seed and layout tested, the twins, the cleared ring, the switch; a unit standing at an arch comes out of its twin, a walker going past doesn't, one that came through stays put, and after stepping away and back it goes again.
 - **Determinism:** the homages stage stands a band of each side at an arch at 34 s, and each comes out among the other's.
 
+### Hollowcrown's den grades (`crown:-dens`, 2026-12-09)
+
+- **What:** each lair is a Quiet, Restless or Hungry Den (`src/core/Dens.ts`).
+  - A Quiet Den keeps three wargs. Whoever breaks it gets a purse of 300 gold and no relic.
+  - A Restless Den is the lair as it was: two trolls, three wargs and a relic.
+  - A Hungry Den keeps three trolls and four wargs. It leaves its relic plus an item laid at its mouth (a Hoard Purse, the Old Colours, a Mending Stone or a Troll's Collar, by the sim's draw) for the first to reach it: a champion keeps it, any other side keeps it for one or sells it (`items.ts`).
+  - The mouth shows the grade: Quiet is the plain lair, Restless adds two skull stakes, Hungry adds four stakes, a heap of skulls and two torn red banners. They're drawn in code, laid over the lair's generated art.
+- **Where:** `hollowcrown.ts`. Each half-turned pair of lairs is ranked by its distance from the nearer hall: the nearest pair Quiet, the next Restless, the farthest Hungry. A lair up on the hill always ranks farthest, past the cliff and up a ramp, so the hill's prize is Hungry. Every layout gets one pair of each grade.
+- **mapcheck:** nothing moves (the lairs are where they were); no flags.
+- **Usage counter:** `dens.razed` (a den a game), judged in a `dens` scenario when ai-design adds one.
+- **Test:** `tests/hollow-lean.test.ts`:
+  - the grades on every seed and layout tested, alike in twins, a hill lair Hungry, and the switch;
+  - the broods against the same map with the grades off;
+  - a Quiet Den paying its purse without a relic, and a Hungry Den laying its item along with its relic.
+- **Determinism:** the warg stage also sends side 0 to break its Quiet Den and side 1 its Hungry Den.
+

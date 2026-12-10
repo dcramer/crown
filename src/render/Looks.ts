@@ -7,6 +7,7 @@
 import { herder } from '../core/Flocks';
 import { WRECK } from '../core/Wrecks';
 import { isMarket } from '../core/Market';
+import { denGrade } from '../core/Dens';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -583,6 +584,8 @@ function featureLinks(g: Game, b: Building): number {
   }
   if (b.key === 'rocks') return b.hp > (b.maxHp * 2) / 3 ? 0 : b.hp > b.maxHp / 3 ? 1 : 2;
   if (b.key === 'goldmine') return seamYield(g, b) > 1 ? 1 : 0;
+  // a lair's grade, by the bones at its mouth (Dens.ts)
+  if (b.key === 'lair') return denGrade(g, b) ?? 0;
   // a ley site in the shallows is a Black Seep's tar pool
   if (b.key === 'leystone') return g.map.seeps.some((s) => s.tx === b.tx && s.tz === b.tz) ? 1 : 0;
   // a wreck: a golem if it lay with the most gold in it, else a trebuchet; past half stripped, picked over

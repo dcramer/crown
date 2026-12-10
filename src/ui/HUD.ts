@@ -1,6 +1,7 @@
 import { WALLOW } from '../core/Wallows';
 import { WRECK } from '../core/Wrecks';
 import { DOOR } from '../core/Doors';
+import { DENS } from '../core/Dens';
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
@@ -2292,7 +2293,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls (one levy a side, however many seats). Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
-    lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
+    lair: `A sour pool and its brood. Break it and claim the relic it leaves. Where dens are graded, the bones at the mouth tell how hungry: a Quiet Den keeps a ${DENS[0].pack.length}-warg brood and a purse of ${DENS[0].purse} gold instead of a relic, a Hungry Den a bigger brood and a champion's item as well.`,
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
     crate: "Left in the wilds by someone who isn't coming back for it. The first to reach it claims it.",
     bridge: 'Timber on old stone piers. It burns; workers can repair it.',

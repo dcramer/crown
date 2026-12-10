@@ -22,7 +22,8 @@
  * first pair, and marches on through the marsh.
  *
  * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
- * road a little way round from each den, and the packs run into them.
+ * road a little way round from each den, and the packs run into them. Meanwhile side 0 breaks its Quiet Den and side 1
+ * its Hungry Den (src/core/Dens.ts).
  *
  * The Winterfold's homage (docs/MAP-HOMAGES.md §6): a few of each side hold the Watching Stone nearer the other's
  * Rockfall while a band of each breaks a Rockfall (worn down beforehand, to fall within the stage), then marches
@@ -137,9 +138,25 @@ export const wargStage = {
         if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
       }
     }
+    breakDens(g);
   },
   drive() {},
 };
+
+/** Side 0 sets a war band on its Quiet Den and side 1 on its Hungry one (Dens.ts): broods by grade, a purse, an item. */
+function breakDens(g: Game) {
+  for (const [t, grade] of [[0, 0], [1, 2]] as [Team, number][]) {
+    const st = g.map.starts[t];
+    const l = g.map.lairs.filter((x) => x.grade === grade).sort((a, b) => dhypot(a.tx - st.tx, a.tz - st.tz) - dhypot(b.tx - st.tx, b.tz - st.tz))[0];
+    if (!l) continue;
+    const band: Unit[] = [];
+    for (let i = 0; i < 10; i++) {
+      const p = g.landNear(tc(l.tx) + 3 + ((i % 5) - 2) * 2, tc(l.tz) + 14 + Math.floor(i / 5) * 2, 5);
+      if (p) band.push(g.spawnUnit(i % 3 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z));
+    }
+    g.apply(t, moveCmd(band, tc(l.tx) + 3, tc(l.tz) + 3, 'attackMove'));
+  }
+}
 
 /** The wooded tile nearest the map's middle on the south-west half with wood all round it. */
 function deepWood(g: Game) {

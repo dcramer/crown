@@ -140,7 +140,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
-    features: [{ id: 'wargs', name: 'the warg run', off: (map) => void (map.run.length = 0) }],
+    features: [
+      { id: 'wargs', name: 'the warg run', off: (map) => void (map.run.length = 0) },
+      { id: 'dens', name: 'the den grades', off: (map) => map.lairs.forEach((l) => delete l.grade) },
+    ],
     generate: (map, seed, _sides, layout) => generateHollowcrown(map, seed, layout),
   },
   {
