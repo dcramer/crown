@@ -89,7 +89,8 @@ Journeys walk real player paths by clicking real controls:
 | `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
 | `menu-toggles` | Battle → F10 → Game Speed, Music and Voices each change and change back → Settings from the battle rebinds the menu key to J → the Menu button says J, and J opens and closes the menu |
 | `settings-panel` | Title → Settings: interface size starts on Auto, 125% sets `--ui-scale`, a key rebinds (Select army → J) and Reset keys restores it, the colour-blind box ticks |
-| `end-screen` | Battle (a minute) → surrender → the winner's banner raised and the fallen's lowered, the key moments ending with who holds the field → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
+| `end-screen` | Battle (a minute) → surrender → the winner's banner raised and the fallen's lowered, the key moments ending with who holds the field, the tally's Orders a minute → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
+| `open-games` | A host (a second page) opens a room → the title's Open Games lists it with Join → a visitor (a third page) joins by the list, and they play → a minute in, Open Games shows it under way → Watch (a late watcher re-runs it) → the visitor reloads and is back on its side → host, visitor and watcher agree on the hash (several minutes) |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 | `gnash` | A Gnash skirmish: the Bitterium field, the Yurt's sidebar buys a Power Drum, placed refused past reach and whole in reach, the power cell, a Drudge's card, a Hogvester's load, the Yurt packed into a Yak |
 | `starfell` | A Night Elms skirmish: a staged Priestess clicked → Starfell from the card → her status line says "Channelling Starfell" while the stars fall, not Idle |
@@ -104,7 +105,7 @@ Journeys walk real player paths by clicking real controls:
 
 Stable handles they use:
 - `.go.start` (Start Battle);
-- `.fe-more [data-m=watch|replays|codex|settings|about]` (the title's small entries);
+- `.fe-more [data-m=games|watch|replays|codex|settings|about]` (the title's small entries); `.open-games .og-row[data-room=CODE] button` (Join or Watch);
 - F10 for the menu, then `[data-a=resume|codex|settings|restart|surrender|quit|…]`;
 - `.modal.confirm .yes` (confirm buttons);
 - `.modal.codex`;

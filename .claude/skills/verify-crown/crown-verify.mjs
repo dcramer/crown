@@ -866,6 +866,72 @@ const JOURNEYS = {
     await titleReady(j.page);
     await j.step('Back leaves the room for the title', { url: await j.page.evaluate(() => location.pathname + location.search) });
   },
+  async 'open-games'(j) {
+    // A host opens a room; the title's Open Games lists it with its open seat, and a visitor takes the seat by the
+    // list. A minute into their match, this page finds it under way and watches it (a late watcher re-runs it); then
+    // the visitor reloads and comes back to its own side, and every machine's hash agrees.
+    const { page } = j;
+    const code = 'G' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const other = async () => (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+    const host = await other();
+    const visitor = await other();
+    try {
+      await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
+      await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-i="1"]'), null, { timeout: 60_000 });
+      const listed = (await host.textContent('.fe-opt[data-o=listed] .val'))?.trim();
+      j.expect(listed === 'Open Games', `a room is listed by default (${listed})`);
+      await JOURNEYS.title(j);
+      await page.click('.fe-more [data-m=games]');
+      await page.waitForSelector(`.open-games .og-row[data-room="${code}"]`, { timeout: 30_000 });
+      const row = await page.$eval(`.open-games .og-row[data-room="${code}"]`, (r) => ({ text: r.textContent, act: r.querySelector('button')?.textContent }));
+      await j.shot('open-games');
+      await j.step('Open Games lists the room', row);
+      j.expect(row.act === 'Join' && /1 of 2 seats · 1 open/.test(row.text), `the room offers its open seat (${JSON.stringify(row)})`);
+      await page.keyboard.press('Escape');
+      j.expect(!(await page.$('.open-games')), 'Esc closes Open Games');
+      // the visitor takes the seat by the list
+      await visitor.goto(`${j.url}/`, { waitUntil: 'commit' });
+      await titleReady(visitor);
+      await visitor.click('.fe-more [data-m=games]');
+      await visitor.click(`.open-games .og-row[data-room="${code}"] button`);
+      await visitor.waitForFunction((c) => location.search.includes(`room=${c}`) && document.querySelector('.fe.room .fe-seat.me'), code, { timeout: 60_000 });
+      await host.waitForFunction(() => window.net.slots.filter((s) => s.kind === 'human').length === 2, null, { timeout: 30_000 });
+      await j.step('the visitor joined by the list');
+      await visitor.evaluate(() => window.net.ready(true));
+      await host.waitForSelector('.fe.room .start:not([disabled])', { timeout: 30_000 });
+      await host.click('.fe.room .start');
+      await visitor.waitForFunction(() => window.game?.lockstep && window.game.time > 1, null, { timeout: 90_000 });
+      const side = await visitor.evaluate(() => window.game.localTeam);
+      // a minute in (waited on the real clock: the match is lockstep), still listed: under way, to watch
+      await host.waitForFunction(() => window.game.frameNo > 3700, null, { timeout: 240_000, polling: 1000 });
+      await page.click('.fe-more [data-m=games]');
+      await page.waitForFunction((c) => /Under way/.test(document.querySelector(`.open-games .og-row[data-room="${c}"]`)?.textContent ?? ''), code, { timeout: 30_000 });
+      const act = await page.textContent(`.open-games .og-row[data-room="${code}"] button`);
+      j.expect(act === 'Watch', `a match under way offers Watch (${act})`);
+      await page.click(`.open-games .og-row[data-room="${code}"] button`);
+      await page.waitForFunction(() => window.game?.opts.spectate && window.net && !window.net.resuming && window.game.frameNo > 3600, null, { timeout: 180_000, polling: 500 });
+      await frames(page, 6);
+      await j.shot('late-watcher');
+      await j.step('a late watcher re-ran the match and watches it', await page.evaluate(() => ({ f: window.game.frameNo })));
+      // the visitor reloads, and is back on its own side
+      await visitor.reload({ waitUntil: 'commit' });
+      await visitor.waitForFunction(() => window.game?.lockstep && !window.net.resuming, null, { timeout: 180_000, polling: 500 });
+      await frames(visitor, 6);
+      const back = await visitor.evaluate(() => ({ side: window.game.localTeam, spectate: !!window.game.opts.spectate, f: window.game.frameNo, note: [...document.querySelectorAll('.messages .msg')].map((m) => m.textContent).find((t) => /back in the battle/.test(t)) }));
+      await visitor.screenshot({ path: `${j.dir}/rejoined.png` }).catch(() => {});
+      await j.step('the visitor back after a reload', back);
+      j.expect(back.side === side && !back.spectate && !!back.note, `the reloaded visitor is back on side ${side} (${JSON.stringify(back)})`);
+      await host.waitForTimeout(5000);
+      const all = [host, visitor, page];
+      const f = Math.floor(Math.min(...(await Promise.all(all.map((p) => p.evaluate(() => window.game.frameNo))))) / 60) * 60;
+      const hs = await Promise.all(all.map((p) => p.evaluate((f) => window.net.hashAt(f), f)));
+      await j.step('hashes after the rejoin', { f, hs });
+      j.expect(hs[0] !== undefined && hs.every((h) => h === hs[0]), `the host, the visitor and the watcher agree at frame ${f} (${hs})`);
+    } finally {
+      await visitor.context().close();
+      await host.context().close();
+    }
+  },
   async 'click-units'(j) {
     await j.page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
     await battleAs(j, 'Empire');
@@ -2731,7 +2797,9 @@ const JOURNEYS = {
       drawn: [...document.querySelectorAll('.modal.end .end-ban img')].every((i) => i.complete && i.naturalWidth > 0),
       moments: [...document.querySelectorAll('.modal.end .end-moments li')].map((l) => l.textContent),
     }));
+    hero.orders = await page.evaluate(() => [...document.querySelectorAll('.modal.end .end-tally tr')].find((r) => /Orders a minute/.test(r.textContent))?.textContent ?? null);
     await j.step('banners and key moments', hero);
+    j.expect(!!hero.orders, `the tally counts orders a minute from the command log (${hero.orders})`);
     j.expect(hero.raised && hero.fallen && hero.drawn, `the winner's banner is raised and the fallen's lowered (${hero.raised}, ${hero.fallen})`);
     j.expect(hero.moments.length >= 1 && /held by/.test(hero.moments.at(-1) ?? ''), `the key moments end with who holds the field (${hero.moments.at(-1)})`);
     const heights = new Set([Math.round(await page.$eval('.modal.end .panel', (e) => e.getBoundingClientRect().height))]);
@@ -2804,6 +2872,8 @@ async function drive(d, name, flags) {
     device,
     gpu,
     shot,
+    /** This journey's artifacts folder (a second page's screenshots go here too). */
+    dir: out,
     async step(label, state = {}) {
       log.steps.push({ label, state, pageLoads: loads(), at: page.url(), screenshot: await shot(label) });
     },

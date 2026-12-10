@@ -5708,3 +5708,51 @@ canvas.cur-no {
 .cmd.poor > img {
   filter: saturate(0.3) brightness(0.82);
 }
+
+/* ==== open games (the title's public room list) ================================= */
+.open-games .panel {
+  width: min(640px, 92vw);
+}
+.open-games .og-note {
+  color: #a8987a;
+  margin: 0 0 8px;
+}
+.open-games .og-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 56vh;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.open-games .og-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid #3a2e22;
+  background: rgba(12, 10, 8, 0.25);
+}
+.open-games .og-row.playing {
+  border-style: dashed;
+}
+.open-games .og-what {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.open-games .og-what b {
+  font-size: 16px;
+}
+.open-games .og-what small,
+.open-games .og-empty {
+  color: #a8987a;
+}
+.open-games .og-empty {
+  text-align: center;
+  padding: 18px 0;
+}
+.open-games .og-empty.bad {
+  color: #d0705a;
+}

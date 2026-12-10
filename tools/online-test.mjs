@@ -29,6 +29,10 @@
  *
  * `--drop` closes the last guest a minute in and checks the others wait, then drop it and play on; with
  * `--observers`, it closes an observer instead and checks the players never wait at all.
+ * `--rejoin` reloads the first guest a minute in, as a refresh would, and checks it comes back to its own side: the host holds
+ * the match while it re-runs the battle so far, then the hashes agree. `--late N` has N watchers join the match a minute in;
+ * they re-run it too and play on in step (behind the watch delay, with `--delay`).
+ *
  * Needs a dev server (`npx vite --port 5206 --strictPort`) or `vite preview` (same API).
  */
 import { chromium, firefox, webkit } from 'playwright-core';
@@ -42,6 +46,8 @@ const base = flag('--url', process.env.CROWN_URL ?? 'http://localhost:5206');
 const minutes = Number(flag('--minutes', '5'));
 const players = Number(flag('--players', '2'));
 const drop = args.includes('--drop');
+const rejoin = args.includes('--rejoin');
+const late = Number(flag('--late', 0));
 const ais = flag('--ai', '').split(',').filter(Boolean);
 const teams = flag('--teams', '').split(',').filter(Boolean).map(Number);
 // people who join to watch after the seats are set (the host closes the open seats first)
@@ -174,6 +180,55 @@ const state = (p) =>
 
 let dropped = false;
 let failed = '';
+// machines that came in after the start: a guest back from a reload, watchers who joined late
+let rejoined = false;
+const lates = [];
+const watchPage = (p, name) => {
+  p.on('pageerror', (e) => log(name, 'pageerror', e.message));
+  p.on('console', (m) => {
+    if (m.type() === 'error' || m.text().startsWith('[net]')) log(name, m.text());
+  });
+};
+/** Once the match is a minute old: reload a guest, and bring in the late watchers; each must re-run the battle and play on in step. */
+async function comeBack() {
+  rejoined = true;
+  const guest = pages[1];
+  const before = rejoin ? await guest.evaluate(() => ({ team: game.localTeam, f: game.frameNo })) : null;
+  const t = Date.now();
+  if (rejoin) {
+    log(`reloading guest1 at frame ${before.f}`);
+    await guest.reload({ waitUntil: 'commit' });
+  }
+  for (let k = 0; k < late; k++) {
+    const ctx = await (await browserFor(engines[k % engines.length])).newContext({ viewport: { width: 400, height: 250 } });
+    const p = await ctx.newPage();
+    watchPage(p, `late${k}`);
+    await p.goto(`${base}/?room=${room}${net}`, { waitUntil: 'commit', timeout: 120000 });
+    lates.push(p);
+  }
+  // the host holds for the returning player, saying who it waits for, until it's back
+  let held = null;
+  for (let k = 0; rejoin && k < 720; k++) {
+    held ??= await host.evaluate(() => net.view.waiting?.who.find((w) => /catching up/.test(w)) ?? null);
+    if (await guest.evaluate(() => !!window.game?.lockstep && !window.net.resuming).catch(() => false)) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  for (const p of [...(rejoin ? [guest] : []), ...lates]) await p.waitForFunction(() => window.game?.lockstep && !window.net.resuming, null, { timeout: 180000, polling: 500 });
+  const back = rejoin ? await guest.evaluate(() => ({ team: game.localTeam, f: game.frameNo, watching: !!game.opts.spectate })) : null;
+  if (rejoin && (back.team !== before.team || back.watching)) return `the reloaded guest came back as ${JSON.stringify(back)}, it played side ${before.team}`;
+  if (rejoin && !held) return 'the host never held the match for the returning guest';
+  for (const p of [...(rejoin ? [guest] : []), ...lates]) await p.evaluate(() => (window.game.rig.edgeScroll = false));
+  log(`${rejoin ? `guest1 back on side ${back.team} at frame ${back.f} (the host showed "${held}")` : ''}${rejoin && late ? '; ' : ''}${late ? `${late} late watcher(s) in` : ''}, ${Math.round((Date.now() - t) / 1000)} s after the reload`);
+  // a few seconds of play, then the newest hash every machine holds must agree
+  await new Promise((r) => setTimeout(r, 8000));
+  const all = [...pages, ...lates];
+  const fs = await Promise.all(all.map((p) => p.evaluate(() => game.frameNo)));
+  const f = Math.floor(Math.min(...fs) / 60) * 60;
+  const hs = await Promise.all(all.map((p) => p.evaluate((f) => net.hashAt(f), f)));
+  if (hs.some((h) => h === undefined) || new Set(hs).size !== 1) return `after the rejoin, hashes at frame ${f}: ${hs.join(' ')}`;
+  log(`after the rejoin every machine agrees at frame ${f}`);
+  return '';
+}
 
 // a ping from the host travels the lockstep stream: the host, its allies and the observers show it, its foes never do
 // every machine counts the pings it shows (a ping fades in a few seconds, so count rather than look)
@@ -274,7 +329,7 @@ if (!failed) {
 }
 while (!failed) {
   await new Promise((r) => setTimeout(r, 5000));
-  const live = dropped ? pages.slice(0, -1) : pages;
+  const live = [...(dropped ? pages.slice(0, -1) : pages), ...lates];
   const s = await Promise.all(live.map(state));
   log(s.map((x) => `team ${x.team}: frame ${x.f} ${x.state} units ${x.units} gold ${x.gold}${x.waiting ? ` waiting ${x.waiting.who}` : ''}`).join(' | '));
   if (s.some((x) => x.desync)) {
@@ -290,6 +345,10 @@ while (!failed) {
       failed = `a watcher is only ${lag} frames behind, the delay is ${want}`;
       break;
     }
+  }
+  if ((rejoin || late) && !rejoined && s[0].f > 3600) {
+    failed = await comeBack();
+    if (failed) break;
   }
   if (drop && !dropped && s[0].f > 3600 && observers) {
     // an observer leaving must never hold the players up
@@ -332,7 +391,7 @@ if (!failed && delay > 0 && observers) {
   if (!failed) log(`chat said at frame ${saidAt} reached the watchers at frames ${(await Promise.all(pages.slice(players, dropped ? -1 : undefined).map((p) => p.evaluate(() => window.__chat.map((l) => l.f))))).flat().join(', ')}, the delay behind`);
 }
 // every hash the pages share, compared
-const live = dropped ? pages.slice(0, -1) : pages;
+const live = [...(dropped ? pages.slice(0, -1) : pages), ...lates];
 const end = Math.min(...(await Promise.all(live.map(state))).map((x) => x.f));
 let compared = 0;
 for (let f = 60; f <= end && !failed; f += 60) {

@@ -317,6 +317,7 @@ export class Sites {
     const nv = this.g.spawnBuilding(v.key, team, 'neutral', tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
     if (v.key !== 'village') return this.ruinTaken(v.key, was, team, by);
+    this.g.chronicle.village(team, was);
     if (team === NEUTRAL) this.g.notify(by, 'A village is freed from the foe', 'good');
     else this.g.notify(team, 'A village swears fealty', 'good');
     if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');

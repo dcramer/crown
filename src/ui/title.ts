@@ -90,6 +90,7 @@ const PLAY: Record<Faction, string> = {
 };
 
 const MORE: { m: string; label: string; hint: string }[] = [
+  { m: 'games', label: 'Open Games', hint: 'Join a room someone is hosting, or watch a battle under way' },
   { m: 'watch', label: 'Watch a Battle', hint: 'Two computer generals fight it out while you watch' },
   { m: 'replays', label: 'Replays', hint: 'Watch your past battles again' },
   { m: 'codex', label: 'Codex', hint: 'Every people, unit, building and spell, and the lore of the Vale' },
@@ -293,6 +294,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
     setOpt(col, 'together', setup.together ? 'Yes' : 'Apart', true, (md.per ?? 2) > 1 && md.id !== 'ffa' && !m.sides);
     setOpt(col, 'lock', '', false, false);
     setOpt(col, 'delay', '', false, false);
+    setOpt(col, 'listed', '', false, false);
     placeRules($('.fe-body'));
     // (the map's description is its preview's tooltip; the facts under it say what's in it)
     $('.fe-map').title = m.blurb;
@@ -466,6 +468,12 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
       hooks.play({ faction: a, enemyFaction: b, difficulty: isAI(seats[1].who) ? seats[1].who : 'normal', spectate: true });
     },
     replays: () => void chunks.archive().then((m) => m.openArchive(), chunkFailed('Replays')),
+    games: () =>
+      void chunks.games().then((m) => {
+        if (life.signal.aborted) return;
+        if (seats[0].f !== 'any') localStorage.setItem('crown.faction', seats[0].f);
+        m.openGames((code) => hooks.room(code));
+      }, chunkFailed('Open Games')),
     codex: () => codex(),
     settings: () => openSettings(),
     about,

@@ -44,6 +44,7 @@ import { Carry, CARRY, seatStart, startCarry } from './Carry';
 import { ageReached, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
+import { Chronicle } from './Chronicle';
 import { Outbox, type Presenter } from './outbox';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 
@@ -213,6 +214,8 @@ export class Game {
   readonly elms: Elms;
   /** The match over time, for the end screen's graphs. */
   readonly timeline = new Timeline(this);
+  /** The match's turning points, for the end screen. */
+  readonly chronicle = new Chronicle(this);
   /** Items on champions, and on the ground where one fell (items.ts). */
   readonly items: Items;
   /** Effects, sound and terrain painting as the rules call them: recorded for the view to replay (outbox.ts). */
@@ -882,6 +885,7 @@ export class Game {
         if (e instanceof Building) kp.stats.razed++;
         else kp.stats.kills++;
       }
+      this.chronicle.fell(e, killer);
       if (e instanceof Building && e.team === this.localTeam && e.built) this.herald.destroyed(this.localTeam, e.name, e.key === 'farm' ? (e.def.food ?? 0) : 0);
     }
     bloodBack(e, killer);
@@ -902,6 +906,7 @@ export class Game {
 
   onBuildingComplete(b: Building) {
     this.joined(b);
+    this.chronicle.built(b);
     if (b.key === 'wonder') wonderStood(b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
@@ -924,6 +929,7 @@ export class Game {
 
   onUpgraded(b: Building) {
     ageReached(b.game, b.team as Team, b.key);
+    this.chronicle.grown(b);
     if (b.team === this.localTeam) {
       this.herald.upgraded(this.localTeam, b.name, isSeat(b.key), b.pos);
       this.sound.play('ready');
@@ -1497,6 +1503,7 @@ export class Game {
     // a Wonder that has stood its time ends the war for its alliance
     const w = wonderWinner(this);
     if (w !== null) for (const p of this.players) if (this.alliance[p.team] !== w) p.defeated = true;
+    this.chronicle.beatenNow();
     const me = this.players[this.localTeam];
     const standing = new Set(this.players.filter((p) => !p.defeated).map((p) => this.alliance[p.team]));
     // the match is over when one alliance (or none) stands; allies beaten along the way share its victory
