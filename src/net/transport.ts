@@ -8,7 +8,7 @@
  *   data channel. The API only sees a heartbeat after that.
  * - `BroadcastTransport`: BroadcastChannel between tabs of one browser, no server at all (`&net=bc`).
  */
-import { BEAT_MS, type IceServer, type JoinReply, type Mail, type MemberInfo, type Signal, type SignalErrorCode } from './signal-protocol';
+import { BEAT_MS, type IceServer, type JoinReply, type ListReply, type Mail, type MemberInfo, type RoomAd, type Signal, type SignalErrorCode } from './signal-protocol';
 
 export type LinkStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'unavailable';
 
@@ -26,6 +26,8 @@ export interface Transport {
   start(h: TransportHandlers): void;
   /** To one peer, or to every linked peer. */
   send(data: unknown, to?: string): void;
+  /** The host lists its room on the public list (the title's Open Games), or takes it off (null). Not every transport can. */
+  advertise?(ad: RoomAd | null): void;
   close(): void;
 }
 
@@ -69,10 +71,21 @@ class Signaling {
   beat = (order: number) => this.call<{ alive: boolean; members: MemberInfo[] }>('beat', { order });
   send = (to: string, s: Signal) => this.call<{ delivered: boolean }>('signal', { to, s });
   poll = () => this.call<{ mail: Mail[] }>('poll').then((r) => r.mail);
+  advert = (order: number, ad: RoomAd | null) => this.call<{ ok: boolean }>('advert', { order, ad });
   leave(order: number) {
     navigator.sendBeacon?.(`/api/net/leave`, JSON.stringify({ room: this.room, peer: this.peer, order }));
   }
 }
+
+/** The public list of rooms (the title's Open Games): the newest first. Throws when the API can't be reached. */
+export async function listRooms(): Promise<RoomAd[]> {
+  const res = await fetch('/api/net/list', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' });
+  if (!res.ok) throw new SignalError(((await res.json().catch(() => ({}))) as { error?: SignalErrorCode }).error ?? 'store-failed');
+  return ((await res.json()) as ListReply).rooms;
+}
+
+/** Adverts go out at most this often (a lobby changes in bursts), and again every beat to stay listed. */
+const ADVERT_MS = 3000;
 
 // ---------------------------------------------------------------- WebRTC
 
@@ -141,7 +154,34 @@ export class WebRtcTransport implements Transport {
     else void this.connect();
   }
 
+  /** The advert as last asked for (undefined: never listed), and whether it waits to go out. */
+  private ad: RoomAd | null | undefined;
+  private adDue = false;
+  private adT: ReturnType<typeof setTimeout> | null = null;
+  advertise(ad: RoomAd | null) {
+    if (JSON.stringify(ad) === JSON.stringify(this.ad ?? null)) return;
+    this.ad = ad;
+    this.adDue = true;
+    if (!this.adT) this.flushAd();
+  }
+  /** Send the advert if one is due, then hold the next for ADVERT_MS (a lobby changes in bursts). */
+  private flushAd() {
+    this.adT = setTimeout(() => {
+      this.adT = null;
+      if (this.adDue) this.flushAd();
+    }, ADVERT_MS);
+    // (not placed yet: the timer tries again; a guest never lists the room)
+    if (this.closed || !this.order) return;
+    this.adDue = false;
+    if (this.host === this.self && this.ad !== undefined) void this.sig.advert(this.order, this.ad).catch(() => {});
+  }
+
   private async beat() {
+    // a listed room renews its advert every beat
+    if (this.ad) {
+      this.adDue = true;
+      if (!this.adT) this.flushAd();
+    }
     try {
       const r = await this.sig.beat(this.order);
       if (!r.alive) {
@@ -262,6 +302,9 @@ export class WebRtcTransport implements Transport {
 
   close() {
     if (this.closed) return;
+    // off the list before leaving (the advert would lapse on its own, a minute later)
+    if (this.ad && this.order && this.host === this.self) void this.sig.advert(this.order, null).catch(() => {});
+    if (this.adT) clearTimeout(this.adT);
     this.closed = true;
     for (const t of this.timers) clearInterval(t);
     for (const l of this.links.values()) l.pc.close();

@@ -50,7 +50,7 @@ const BURROWED = 'hidden from all but detectors, and unable to move or strike. A
 
 /** What a Maw's own card hatches; the rest of its list is on the larvae card. */
 const MAW_CARD: UnitKey[] = ['worker', 'scout', 'hild'];
-import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs } from './endGraphs';
+import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs, ordersPerMinute } from './endGraphs';
 import { onSettings } from '../core/settings';
 import { applyGrid, bound, cameraLetters, keyLabel, keyWord, letterTaken, orderKey, orderLetters, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
@@ -1864,8 +1864,12 @@ export class HUD {
     const me = g.players[g.localTeam];
     const foes = g.players.filter((p) => p !== me);
     const foe = foes[0];
-    const stat = (p: (typeof g.players)[number]): number[] => [p.stats.unitsTrained, p.stats.unitsLost, p.stats.kills, p.stats.buildingsBuilt, p.stats.razed, Math.round(p.stats.gold), Math.round(p.stats.oil)];
-    const names = ['Troops mustered', 'Troops lost', 'Enemies slain', 'Buildings raised', 'Buildings razed', 'Gold earned', 'Aether drawn'];
+    // orders a minute, from the command log: a row only when someone gave orders (the computer gives none: a dash)
+    const opm = ordersPerMinute(g);
+    const orders = opm.some((x) => x !== null);
+    const stat = (p: (typeof g.players)[number]): (number | null)[] => [p.stats.unitsTrained, p.stats.unitsLost, p.stats.kills, p.stats.buildingsBuilt, p.stats.razed, Math.round(p.stats.gold), Math.round(p.stats.oil), ...(orders ? [opm[p.team]] : [])];
+    const names = ['Troops mustered', 'Troops lost', 'Enemies slain', 'Buildings raised', 'Buildings razed', 'Gold earned', 'Aether drawn', ...(orders ? ['Orders a minute'] : [])];
+    const num = (x: number | null) => (x === null ? '—' : x.toLocaleString());
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
     const many = g.players.length > 2;
@@ -1876,11 +1880,11 @@ export class HUD {
       : `${sideName(g, me)} have fallen.`;
     const table = many
       ? `<table><tr><th></th>${g.players.map((p) => `<th style="color:${TEAM_CSS[p.team]}">${sideShort(g, p)}${p === me && !g.opts.spectate ? ' (you)' : ''}</th>`).join('')}</tr>
-        ${names.map((n, r) => `<tr><td>${n}</td>${g.players.map((p) => `<td class="num">${stat(p)[r].toLocaleString()}</td>`).join('')}</tr>`).join('')}</table>`
+        ${names.map((n, r) => `<tr><td>${n}</td>${g.players.map((p) => `<td class="num">${num(stat(p)[r])}</td>`).join('')}</tr>`).join('')}</table>`
       : `<table><tr><th></th><th style="color:${TEAM_CSS[a.team]}">${sideShort(g, a)}</th><th></th><th style="color:${TEAM_CSS[b.team]}">${sideShort(g, b)}</th></tr>
       ${names
         .map((n, r) => [n, stat(a)[r], stat(b)[r]] as const)
-        .map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`)
+        .map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${num(x)}</td><td class="bars"><div class="b0" style="width:${((x ?? 0) / Math.max(1, x ?? 0, y ?? 0)) * 100}%"></div><div class="b1" style="width:${((y ?? 0) / Math.max(1, x ?? 0, y ?? 0)) * 100}%"></div></td><td class="num">${num(y)}</td></tr>`)
         .join('')}
       </table>`;
     // watching, the tally names who won: the seat the camera sat behind isn't "you"
@@ -1889,7 +1893,7 @@ export class HUD {
     const head = g.opts.spectate ? (v ? `${victors.map((p) => sideShort(g, p)).join(' and ')} ${victors.length > 1 ? 'Win' : 'Wins'}` : 'No One Wins') : won ? 'Victory' : 'Defeat';
     const sub = g.opts.spectate ? (v ? `${sideName(g, v)} hold the field. ${ENDINGS[v.faction].victory}` : 'Every side is broken.') : `${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat}`;
     const el = h('div', `modal end ${won || g.opts.spectate ? 'won' : 'lost'}`);
-    const verdict = `<h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
+    const verdict = `<h1>${head}</h1><p class="sub">${sub} ${watch ? 'Fell at' : 'Time'} ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
     el.innerHTML = `<div class="panel wide end-board">${endHeroHtml(g, verdict)}<div class="end-body">${keyMomentsHtml(g)}<div class="end-main">${endTabsHtml(table)}</div></div><div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();

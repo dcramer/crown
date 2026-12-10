@@ -7,7 +7,7 @@
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import type { Faction } from '../core/defs';
+import { buildingName, type Faction } from '../core/defs';
 import { SERIES, type Series } from '../core/Timeline';
 import { TEAM_CSS } from '../pixel/palette';
 import { banner, toCanvas } from './heraldry';
@@ -28,26 +28,40 @@ export function endHeroHtml(g: Game, verdict: string) {
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 /**
- * The match's turning points, read off the timeline: first blood, each side's army at its height,
- * the lead in arms changing hands, the richest moment, and the end. At most eight, in time order.
+ * The match's turning points: what the rules recorded as it happened (src/core/Chronicle.ts: first blood, villages,
+ * seats raised, grown and razed, sides beaten) and what the timeline shows (the lead in arms changing hands, each
+ * side's army and income at their height), and the end. At most ten, the weightiest, in time order.
  */
 export function keyMomentsHtml(g: Game) {
   g.timeline.finish();
   const t = g.timeline.t;
   const v = g.timeline.v;
   const who = (p: Player) => `<b style="color:${TEAM_CSS[p.team]}">${sideShort(g, p)}</b>`;
-  const out: { at: number; line: string }[] = [];
+  // rank: 0 always told, then the lower first when there are too many
+  const out: { at: number; line: string; rank: number }[] = [];
   const sides = g.players;
   const row = (s: Series, p: Player) => v[s][p.team] ?? [];
-  // first blood: the first sample in which anyone has a kill
-  const fb = t.findIndex((_, j) => sides.some((p) => (row('kills', p)[j] ?? 0) > 0));
-  if (fb >= 0) {
-    const first = sides.filter((p) => (row('kills', p)[fb] ?? 0) > 0);
-    out.push({ at: t[fb], line: `First blood: ${first.map(who).join(' and ')}` });
+  const firstVillage = new Set<number>();
+  const firstSeat = new Set<number>();
+  for (const m of g.chronicle.moments) {
+    const p = sides[m.side];
+    const from = m.from !== undefined ? sides[m.from] : null;
+    const at = m.t;
+    if (m.k === 'blood') out.push({ at, line: `First blood: ${who(p)}${from ? ` over ${who(from)}` : ''}`, rank: 0 });
+    else if (m.k === 'village' && from) out.push({ at, line: `${who(p)} takes a village from ${who(from)}`, rank: 3 });
+    else if (m.k === 'village' && !firstVillage.has(m.side)) {
+      firstVillage.add(m.side);
+      out.push({ at, line: `${who(p)} takes its first village`, rank: 2 });
+    } else if (m.k === 'seat' && m.key) {
+      out.push({ at, line: `${who(p)} raises a new ${buildingName(p.faction, m.key)}`, rank: firstSeat.has(m.side) ? 4 : 2 });
+      firstSeat.add(m.side);
+    } else if (m.k === 'grown' && m.key) out.push({ at, line: `${who(p)} raises its ${buildingName(p.faction, m.key)}`, rank: 1 });
+    else if (m.k === 'razed' && m.key && from) out.push({ at, line: `${who(p)} razes the ${buildingName(from.faction, m.key)} of ${who(from)}`, rank: 1 });
+    else if (m.k === 'out' && sides.length > 2) out.push({ at, line: `${who(p)} ${p.surrendered ? 'yields' : 'is broken'}`, rank: 0 });
   }
   // the lead in arms changing hands (the latest two), once there are armies to speak of
   let lead: Player | null = null;
-  const leads: { at: number; line: string }[] = [];
+  const leads: typeof out = [];
   t.forEach((at, j) => {
     let best = sides[0],
       top = 0;
@@ -59,7 +73,7 @@ export function keyMomentsHtml(g: Game) {
       }
     }
     if (top >= 400 && best !== lead) {
-      if (lead) leads.push({ at, line: `The lead in arms passes to ${who(best)}` });
+      if (lead) leads.push({ at, line: `The lead in arms passes to ${who(best)}`, rank: 3 });
       lead = best;
     }
   });
@@ -74,21 +88,37 @@ export function keyMomentsHtml(g: Game) {
     .filter((k) => k.x > 0)
     .sort((a, b) => b.x - a.x)
     .slice(0, sides.length > 2 ? 1 : 2);
-  for (const k of peaks) out.push({ at: t[k.j], line: `${who(k.p)} army at its height: <em>${k.x.toLocaleString()}</em> gold in soldiers` });
+  for (const k of peaks) out.push({ at: t[k.j], line: `${who(k.p)} army at its height: <em>${k.x.toLocaleString()}</em> gold in soldiers`, rank: 4 });
   // the richest moment
   let rich = { p: sides[0], j: -1, x: 0 };
   for (const p of sides)
     row('income', p).forEach((x, j) => {
       if (x > rich.x) rich = { p, j, x };
     });
-  if (rich.j >= 0) out.push({ at: t[rich.j], line: `${who(rich.p)} income at its height: <em>${rich.x.toLocaleString()}</em> a minute` });
+  if (rich.j >= 0) out.push({ at: t[rich.j], line: `${who(rich.p)} income at its height: <em>${rich.x.toLocaleString()}</em> a minute`, rank: 5 });
   const won = sides.filter((p) => !p.defeated);
-  out.push({ at: g.time, line: won.length ? `The field is held by ${won.map(who).join(' and ')}` : `No side is left standing` });
-  out.sort((a, b) => a.at - b.at);
-  return `<section class="end-moments"><h3>Key moments</h3><ol>${out
-    .slice(-8)
-    .map((m) => `<li><time>${clock(m.at)}</time><span>${m.line}</span></li>`)
-    .join('')}</ol></section>`;
+  out.push({ at: g.time, line: won.length ? `The field is held by ${won.map(who).join(' and ')}` : `No side is left standing`, rank: 0 });
+  const kept = out
+    .map((m, i) => ({ ...m, i }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .slice(0, 10)
+    .sort((a, b) => a.at - b.at || a.i - b.i);
+  return `<section class="end-moments"><h3>Key moments</h3><ol>${kept.map((m) => `<li><time>${clock(m.at)}</time><span>${m.line}</span></li>`).join('')}</ol></section>`;
+}
+
+/**
+ * Orders a minute for each person's side, counted from the match's command log (every order a person gives is a
+ * command). A computer's side reads null (some of its peoples' AIs issue a few commands; they aren't orders a
+ * minute), and every side does when nothing was recorded.
+ */
+export function ordersPerMinute(g: Game): (number | null)[] {
+  const person = (t: number) => (g.opts.online ? !g.opts.ai?.[t] : !g.opts.spectate && t === g.localTeam);
+  const log = g.commandLog;
+  const n = g.players.map(() => 0);
+  for (const s of log ?? []) if (s.t < n.length) n[s.t]++;
+  const min = Math.max(1 / 60, g.time / 60);
+  // (a tenth under ten: a quiet side's two orders over a long match aren't none)
+  return n.map((k, t) => (log && person(t) ? (k / min < 10 ? Math.round((10 * k) / min) / 10 : Math.round(k / min)) : null));
 }
 
 const LABEL: Record<Series, [string, string]> = {

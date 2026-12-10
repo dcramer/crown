@@ -80,6 +80,14 @@ control, random races, observers (none, on defeat, allowed, referees).
 - **A watch delay** (AoE, SC2 tournaments): none, 1, 2 or 5 minutes. The host holds the command stream back
   from the watchers by that much (`hostUpdate` in `session.ts`), so a watcher's client never has what it isn't
   meant to see yet; this is enforced at the source, not by the watcher's own client.
+- **Open Games** (SC2's custom-game browser, AoE's lobby browser): the title's list of rooms their hosts have
+  listed, each with its host, mode, map, seats filled and open, and watchers, and a Join (an open seat) or Watch
+  (full, or under way) button. A room is listed by default; the host's **Listed** option makes it invite only
+  (`Open Games` / `Invite only`). A match under way stays listed, for late watchers. The list lives in the signalling
+  store (`MULTIPLAYER.md`, "The public list").
+- **Back after a refresh** (AoE's rejoin): a player whose tab reloads or drops comes back to their own seat, and
+  anyone can watch a match already under way; both re-run the match so far from its command log
+  (`MULTIPLAYER.md`, "Rejoining").
 
 ## What we skipped, and why
 
@@ -93,8 +101,8 @@ control, random races, observers (none, on defeat, allowed, referees).
 - **Handicap, random-civ rules, shared unit control, referees, a "lock speed" separate from the host's.** None
   is asked for yet; each is a line of options away when it is.
 - **A lobby chat.** Players arrange a match in whatever they used to send the link.
-- **Spectating as a match option ("observers allowed").** Watching is always allowed; the host can close a
-  room by starting it.
+- **Spectating as a match option ("observers allowed").** Watching is always allowed, late comers included;
+  an invite-only room keeps strangers out.
 
 ## How many can watch
 

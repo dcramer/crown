@@ -4,11 +4,18 @@
  *
  * Keys, all with a TTL: `crown:<ROOM>:n` the join counter, `crown:<ROOM>:m` the members (a sorted set
  * scored by join order), `crown:<ROOM>:p:<peer>` liveness (holds the peer's current order, renewed by
- * `beat`), `crown:<ROOM>:b:<peer>` the peer's mailbox of handshakes.
+ * `beat`), `crown:<ROOM>:b:<peer>` the peer's mailbox of handshakes. The public list: `crown:rooms` (a sorted set of
+ * rooms scored by their last advert, ms) and `crown:ad:<ROOM>` each listed room's advert.
  */
 import type { Store } from './store.js';
 import {
+  AD_TTL_S,
   DEFAULT_ICE,
+  isRoomAd,
+  MAX_LISTED,
+  SIGNAL_OPS,
+  type ListReply,
+  type RoomAd,
   isSignal,
   MAILBOX_TTL_S,
   MAX_MAILBOX,
@@ -66,8 +73,31 @@ async function live(store: Store, room: string): Promise<MemberInfo[]> {
   return all.filter((m, i) => alive[i] === String(m.order));
 }
 
+const ROOMS = 'crown:rooms';
+
+/** The public list: the newest adverts still alive (old entries are swept as it's read). Two pipelines. */
+async function list(store: Store): Promise<ListReply> {
+  const [, ids] = (await store.run([
+    ['ZREMRANGEBYSCORE', ROOMS, '-inf', Date.now() - AD_TTL_S * 1000],
+    ['ZRANGE', ROOMS, -MAX_LISTED, -1],
+  ])) as [unknown, string[] | null];
+  if (!ids?.length) return { rooms: [] };
+  const [ads] = (await store.run([['MGET', ...ids.map((r) => `crown:ad:${r}`)]])) as [(string | null)[]];
+  const rooms: RoomAd[] = [];
+  for (const a of ads) {
+    try {
+      const ad = a ? (JSON.parse(a) as unknown) : null;
+      if (isRoomAd(ad)) rooms.push(ad);
+    } catch {
+      // a junk entry: skip it
+    }
+  }
+  return { rooms: rooms.reverse() };
+}
+
 async function handleOp(op: SignalOp, body: unknown, ctx: Ctx): Promise<unknown> {
   const { store } = ctx;
+  if (op === 'list') return list(store);
   const room = field(body, 'room', ROOM_RE);
   const peer = field(body, 'peer', PEER_RE);
   switch (op) {
@@ -101,7 +131,11 @@ async function handleOp(op: SignalOp, body: unknown, ctx: Ctx): Promise<unknown>
       const o = order(body);
       const [[held]] = (await store.run([['MGET', K(room, `p:${peer}`)]])) as [(string | null)[]];
       // only the session that holds the place may give it up: a stale tab's goodbye mustn't evict its refresh
-      if (held === String(o)) await store.run([['DEL', K(room, `p:${peer}`)], ['ZREM', K(room, 'm'), peer]]);
+      if (held === String(o)) {
+        await store.run([['DEL', K(room, `p:${peer}`)], ['ZREM', K(room, 'm'), peer]]);
+        // the last one out takes the room off the public list
+        if (!(await live(store, room)).length) await store.run([['DEL', `crown:ad:${room}`], ['ZREM', ROOMS, room]]);
+      }
       return { ok: true };
     }
     case 'signal': {
@@ -116,6 +150,24 @@ async function handleOp(op: SignalOp, body: unknown, ctx: Ctx): Promise<unknown>
         ['EXPIRE', box, MAILBOX_TTL_S],
       ]);
       return { delivered: true } satisfies SignalReply;
+    }
+    case 'advert': {
+      // only the room's host lists it, and only as the place it holds now
+      const o = order(body);
+      const host = (await live(store, room))[0];
+      if (host?.id !== peer || host.order !== o) throw new ApiError('forbidden', 403);
+      const ad = (body as Record<string, unknown>).ad;
+      if (ad === null) {
+        await store.run([['DEL', `crown:ad:${room}`], ['ZREM', ROOMS, room]]);
+        return { ok: true };
+      }
+      if (!isRoomAd(ad) || ad.room !== room) throw new ApiError('bad-request', 400);
+      await store.run([
+        ['SET', `crown:ad:${room}`, JSON.stringify(ad), 'EX', AD_TTL_S],
+        ['ZADD', ROOMS, Date.now(), room],
+        ['ZREMRANGEBYRANK', ROOMS, 0, -(MAX_LISTED + 1)],
+      ]);
+      return { ok: true };
     }
     case 'poll': {
       const [raw] = (await store.run([['LPOP', K(room, `b:${peer}`), MAX_MAILBOX]])) as [string[] | null];
@@ -195,7 +247,7 @@ export interface EdgeRequest {
 export async function handleRequest(req: EdgeRequest, store: Store | null, ice: IceServer[], limiter: RateLimiter): Promise<{ status: number; body: unknown }> {
   const fail = (error: SignalErrorCode, status: number) => ({ status, body: { error } });
   if (req.method !== 'POST') return fail('bad-request', 405);
-  if (!['join', 'beat', 'leave', 'signal', 'poll'].includes(req.op)) return fail('bad-request', 404);
+  if (!(SIGNAL_OPS as readonly string[]).includes(req.op)) return fail('bad-request', 404);
   // browsers on other sites may not use this API (a missing Origin is a non-browser caller: allowed)
   if (req.origin) {
     let host: string;
