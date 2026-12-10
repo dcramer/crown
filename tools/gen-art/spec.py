@@ -13,7 +13,7 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
   `--still` lays the idle into every action's columns (a look not yet animated, for the lineups and a still crowd).
   `clips` {walk, attack}: the PixelLab animations (raw/<id>/<state>/animations/<name>/<dir>/frame_NNN.png, frame 0 the
   rotation it was drawn from, which places the clip); a facing with none takes its mirror's, flipped (W, SW, NW from
-  E, SE, NE). `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's). `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
+  E, SE, NE). `strays` (the spec's or a unit's): loose bits clear of the figure dropped from clip frames. `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's). `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
   and scorches, for machines). `recoil`: a gun's attack drawn as its kick from the idle, not a clip.
 - Buildings: the look cropped to its pixels, standing on its own bottom row; `ay` is that row less the footprint's
   depth, as sprites.ts anchors ours; `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
@@ -159,6 +159,42 @@ def offset(frame, rot):
     return best[1], best[2]
 
 
+def strays(f, near=3, small=24):
+    """A clip frame without the loose bits PixelLab drew clear of the figure (an arrow in flight, a spark): they would
+    widen the cell, and the game draws its own missiles. Kept: the biggest piece, and anything large or touching its box."""
+    a = f.getchannel('A').load()
+    w, h = f.size
+    seen, parts = set(), []
+    for y in range(h):
+        for x in range(w):
+            if a[x, y] == 0 or (x, y) in seen:
+                continue
+            seen.add((x, y))
+            todo, part = [(x, y)], []
+            while todo:
+                px, py = todo.pop()
+                part.append((px, py))
+                for nx in (px - 1, px, px + 1):
+                    for ny in (py - 1, py, py + 1):
+                        if 0 <= nx < w and 0 <= ny < h and a[nx, ny] and (nx, ny) not in seen:
+                            seen.add((nx, ny))
+                            todo.append((nx, ny))
+            parts.append(part)
+    if len(parts) < 2:
+        return f
+    big = max(parts, key=len)
+    x0, y0 = min(p[0] for p in big) - near, min(p[1] for p in big) - near
+    x1, y1 = max(p[0] for p in big) + near, max(p[1] for p in big) + near
+    out = f.copy()
+    px = out.load()
+    for part in parts:
+        if part is big or len(part) >= small or any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in part):
+            continue
+        for x, y in part:
+            px[x, y] = (0, 0, 0, 0)
+    return out
+
+
 def nofx(f, idle, dx, dy):
     """A clip frame without the flash and smoke PixelLab drew into it (the game draws its own: fx/gunsmoke.ts): a fire-hot
     texel takes the idle's texel under it, or none, and only the figure's largest piece is kept (a puff that broke off)."""
@@ -267,7 +303,8 @@ for uid, u in spec['units'].items():
         row = {'idle': [(im, *base)]}
         for act in ('walk', 'attack'):
             name = clips.get(act)
-            clean = (lambda f, i, dx, dy: nofx(f, i, dx, dy)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
+            fx = (lambda f, i, dx, dy: nofx(f, i, dx, dy)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
+            clean = (lambda f, i, dx, dy: strays(fx(f, i, dx, dy))) if u.get('strays', spec.get('strays')) else fx
             frames = None
             if name:
                 d = f'{raw}/{state}/animations/{name}'

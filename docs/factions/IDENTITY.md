@@ -36,12 +36,14 @@ Three affect every people:
 
    The user's worry ("i worry about visually being able to identify them at scale") is met by the camera, not the
    art ([the plates](../art/production/director/r22/scale/README.md)):
-   - **The opening zoom is 10× at 1080p**, so a man stands about 90 screen pixels tall, as he did at the old 5×. A
-     building is twice the size it was.
+   - **The opening zoom is 6× at 1080p** (scaled with the screen), a base and its approaches in one view, as SupCom
+     and AoE2 open; a man stands about 53 screen pixels tall. The first cut opened at 10× (a man 90 px tall, as at
+     the old 5×); the user played it as "hella far in" (2026-12-10).
    - **Generated texels match on screen.** The 2× generated art lands one texel per frame texel (`Renderer.density`
-     4, 2.5 screen pixels at 10×).
-   - **The wheel's range:** in to 16×, and out to 1×. Units turn to strategic blips at 3× and under, and the war
-     table opens past 1×.
+     4: 1.5 screen pixels at 6×, 2.5 at 10×).
+   - **The wheel:** every whole scale from 1× to 16×, so a notch is a small step, gliding between them in 0.13 s
+     with the ground under the pointer held still (`CameraRig`). Units stay sprites down to 2× (a man ~18 px) and
+     are strategic blips at 1× (~9 px), dithered in over the bodies on the glide between; the war table opens past 1×.
    - **The tell rule:** a role's tell is at least 3 of the unit's own pixels in its smallest dimension (15 screen
      pixels at 10×, 9 at 6×), and changes the silhouette (§4).
    - **The silhouette lineup** is read at the opening zoom and at 6×, by day and night, against the role bar in

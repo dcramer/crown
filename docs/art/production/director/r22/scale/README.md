@@ -4,6 +4,23 @@ The brief (the user, 2026-12-09): "make buildings bigger tho. like we're aiming 
 like supreme commander is probably bigger right? ... i want units to feel a little realistic, and we'll use zoom out
 and/or larger maps or whatever as needed". The prototype's plates (below) went to the user, who said "Yes, go ahead".
 
+## The camera, after play (2026-12-10)
+
+The user played the 10× opening: "your starting zoom is hella far in", "a little too instantly icons". So:
+
+- **It opens at 6× at 1080p** (scaled with the screen): the base and its approaches at once, a man ~53 px tall.
+- **Every whole scale is a rung** (1× to 16×), and a notch **glides** there in 0.13 s, the ground under the pointer
+  held still (to within 0.04 world units in the check), settling on a whole scale.
+- **Sprites down to 2×** (a man ~18 px); blips only at 1× (~9 px), dithered in over the bodies on the glide between.
+  A third of a blip dithered over each body at rest (tried at 2×) read as speckle, so nothing rests part-way.
+
+| Plate | What |
+|---|---|
+| [zoom-start.png](zoom-start.png) | The game's first view, before (10×) and after (6×), HUD up |
+| [zoom-open.png](zoom-open.png) | The staged fight at the opening zoom, before and after |
+| [zoom-out2.png](zoom-out2.png) | Two notches out: before 10→8→6, after 6→5→4 |
+| [zoom-far.png](zoom-far.png) | After, at 2× (sprites; main drew blips from 3×) and 1× (blips) |
+
 What landed:
 
 - **The sim.** Every unit's `radius` (`defs.ts`) and stature (`stature.ts`) halved, and flight height (`AIR_Y`) with
