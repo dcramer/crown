@@ -8,12 +8,14 @@
  * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn;
  * - two Relic Shrines on the hill (src/core/Shrines.ts), each on the line between the corners;
  * - a Boar Wallow in each side's half of the field, on that line too (src/core/Wallows.ts);
- * - a stray flock of sheep in the field before each hall (src/core/Flocks.ts).
+ * - a stray flock of sheep in the field before each hall (src/core/Flocks.ts);
+ * - a Market Road between each side's two field villages (src/core/Market.ts).
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
 import { N, type GameMap } from './GameMap';
 import { generateDuel, strayFlocks, type DuelSpec, type P } from './duel';
+import { dhypot } from '../core/dmath';
 
 const M = 255;
 /** A point's reflection across the line from the south-west corner to the middle (a tile centre's is N − the other). */
@@ -139,6 +141,21 @@ export function generateMoot(map: GameMap, seed: number, layout = 0) {
   // and a stray flock out in the field before each hall (Flocks.ts): the west hall's, its reflection for the south
   // hall, and both turned half round for the far side (twins next to each other, so their sheep stand turned too)
   map.flocks.push(...strayFlocks(map, [62, 120]));
+  // and the Market Road (Market.ts): a side's two field villages, the west hall's and the south hall's (its reflection,
+  // as the generator reflects a village's spot, give or take its drift), the pair nearest the middle; the far side's
+  // the same villages turned half round
+  const near = (x: number, z: number) => map.villages.find((o) => Math.abs(o.tx - x) <= 4 && Math.abs(o.tz - z) <= 4);
+  const mid = (v: { tx: number; tz: number }) => dhypot(v.tx + 1.5 - N / 2, v.tz + 1.5 - N / 2);
+  const pairs = map.villages
+    .filter((v) => v.tz > v.tx + 8)
+    .flatMap((v) => {
+      const r = near(M + 1 - v.tz, M + 1 - v.tx);
+      const t = near(M - 2 - v.tx, M - 2 - v.tz);
+      const tr = r && near(M - 2 - r.tx, M - 2 - r.tz);
+      return r && r !== v && t && tr ? [{ v, r, t, tr }] : [];
+    })
+    .sort((a, b) => mid(a.v) + mid(a.r) - mid(b.v) - mid(b.r) || a.v.tx - b.v.tx);
+  if (pairs.length) map.markets.push([pairs[0].v, pairs[0].r], [pairs[0].t, pairs[0].tr]);
 }
 
 /** The 2×2 spot on the line between the corners (tx + tz = M − 1) nearest [92, 162] that is open land off the road

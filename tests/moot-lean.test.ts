@@ -1,7 +1,7 @@
 /**
  * The Moot's Age of Empires homage (docs/MAP-HOMAGES.md): two Relic Shrines on the hill, held by presence, their
  * relics a sight boon to the holder or an Empire Monk's to carry home, switched off by `moot:-shrines`; and a Boar
- * Wallow in each half of the field (`moot:-boars`); a stray flock before each hall (`moot:-flocks`).
+ * Wallow in each half of the field (`moot:-boars`); a stray flock before each hall (`moot:-flocks`); the Market Road (`moot:-market`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +14,9 @@ import { orderCmd } from '../src/core/Commands';
 import { WALLOW } from '../src/core/Wallows';
 import { Unit } from '../src/entities/Unit';
 import { FLOCK, herder } from '../src/core/Flocks';
+import { MARKET, isCart } from '../src/core/Market';
+import { usageOf } from '../src/core/usage';
+import { Building } from '../src/entities/Building';
 
 const shrineAt = (s: ReturnType<typeof scenario>, k = 0) => s.buildings(NEUTRAL as never, 'shrine')[k];
 
@@ -160,5 +163,43 @@ test('a stray sheep is claimed by the first side beside it, walks itself home an
   for (let t = 0; t < 400 && !sheep.dead; t += 5) s.step(5);
   assert.ok(sheep.dead, 'home and gone');
   assert.ok(g.players[2].gold - gold >= FLOCK.gold, `paid ${g.players[2].gold - gold}`);
+  s.dispose();
+});
+
+test("the Moot's Market Road joins each side's two field villages, the far side's turned half round; moot:-market takes it away", () => {
+  for (const seed of [7, 100])
+    for (let layout = 0; layout < 12; layout++) {
+      const m = new GameMap(seed, 4, layout, 'moot');
+      assert.equal(m.markets.length, 2, `seed ${seed} layout ${layout}`);
+      const [[a, b], [ta, tb]] = m.markets;
+      for (const v of [a, b, ta, tb]) assert.ok(m.villages.some((o) => o.tx === v.tx && o.tz === v.tz));
+      assert.deepEqual([ta.tx, ta.tz, tb.tx, tb.tz], [N - 3 - a.tx, N - 3 - a.tz, N - 3 - b.tx, N - 3 - b.tz]);
+      assert.ok(a.tz > a.tx && b.tz > b.tx, "both on the first side's half");
+    }
+  assert.equal(new GameMap(7, 4, 0, 'moot', ['market']).markets.length, 0);
+});
+
+test('held by one alliance, the two markets send a cart that pays at each end for the road; lose one and the cart is called off', () => {
+  const s = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], alliances: [0, 0, 1, 1], neutrals: true });
+  const g = s.game;
+  const [a, b] = g.map.markets[0].map((v) => s.game.entities.find((e) => e instanceof Building && e.key === 'village' && e.tx === v.tx && e.tz === v.tz) as Building);
+  // side 0 takes one market, its ally side 1 the other
+  for (const [v, t] of [[a, 0], [b, 1]] as const) for (let k = 0; k < 3; k++) s.spawn('melee', t, v.cx + 7, v.cz + k * 2);
+  s.step(15);
+  const villageAt = (v: { tx: number; tz: number }) => g.entities.find((e) => e instanceof Building && !e.dead && e.key === 'village' && e.tx === v.tx && e.tz === v.tz) as Building;
+  const [va, vb] = g.map.markets[0].map(villageAt);
+  assert.deepEqual([va.team, vb.team], [0, 1]);
+  s.step(2);
+  const cart = g.players[0].units.find((u) => !u.dead && u.key === 'wagon' && isCart(g, u));
+  assert.ok(cart, "a cart sets out from side 0's market");
+  const leg = (Math.hypot(va.cx - vb.cx, va.cz - vb.cz) / TILE) * MARKET.rate;
+  for (let t = 0; t < 300 && !usageOf(g, 1, 'crown', 'moot')['market.gold']; t += 5) s.step(5);
+  assert.ok(Math.abs(usageOf(g, 1, 'crown', 'moot')['market.gold'] - leg) < 1, `side 1 paid a leg's ${Math.round(leg)} at its end`);
+  // a foe takes side 1's market: the cart is called off
+  for (const u of g.players[1].units) if (!u.dead && !u.isWorker && u.key === 'melee') g.perish(u);
+  for (let k = 0; k < 4; k++) s.spawn('melee', 2, vb.cx + 7, vb.cz + k * 2);
+  s.step(20);
+  assert.equal(villageAt(g.map.markets[0][1]).team, 2);
+  assert.ok(cart!.dead, 'called off');
   s.dispose();
 });

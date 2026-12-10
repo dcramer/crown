@@ -546,3 +546,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/longice-lean.test.ts` (twelve wrecks in their four-twin sets, the same gold across a set, on open land, over seeds and layouts; the switch; two workers strip at twice one's rate, an Ingeneer as fast as two, a foe stops them, stripped bare it is gone).
 - **Determinism:** the Long Ice stage puts two workers of side 0 at one wreck and one of side 1 at another, and walks a side-1 soldier up to contest the first.
 
+### The Moot's Market Road (`moot:-market`, 2026-12-09)
+
+- **What:** each side's two field villages, the west hall's and the south hall's, are markets, drawn with two stalls under awnings striped in the holder's colour where the well was. While one alliance holds both, a Tribute Cart runs between them; each time it reaches one it pays that market's holder 5 gold for every tile between the two markets (about 400 a leg on the classic layout), then turns back. It is a wagon, raidable on the road (the Company's wagon bounty included); a lost cart is sent again 30 seconds later, and when the markets stop being one alliance's, it is called off. The holders are usually the two allies, one market each, so the road pays both. A foe who takes either market stops the trade, which makes the field villages worth raiding. No road is painted: the cart takes the walk the pathfinder gives it.
+- **Where:** `moot.ts`: the first side's pair of villages nearest the middle, each the other's reflection as the generator reflects a village (give or take its drift); the far side's are the same pair turned half round. On layouts without the field villages, the lane villages serve (a longer road, so a richer trip): 74 to 161 tiles apart over layouts 0–11, always the same for both sides.
+- **mapcheck:** nothing moves (the markets are villages already there); both sides' roads are equal by construction, which the test holds.
+- **Usage counter:** `market.gold` (floor 200 gold a game), judged in a `market` scenario when ai-design adds one.
+- **Test:** `tests/moot-lean.test.ts` (a pair on every layout, both on the first side's half, the far pair turned; the switch; held by two allies a cart sets out, pays a leg's gold to the far end's holder, and is called off when a foe takes a market).
+- **Determinism:** the Moot stage stands side 0 and its ally at the two markets at frame 60.
+

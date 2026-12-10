@@ -130,6 +130,8 @@ export class GameMap {
   readonly flocks: { tx: number; tz: number }[] = [];
   /** The Old Battlefield (longice.ts): each wreck's 2×2 footprint and the gold in it (src/core/Wrecks.ts). */
   readonly wrecks: { tx: number; tz: number; gold: number }[] = [];
+  /** Market Roads (moot.ts): each a pair of villages' footprints, joined by a Tribute Cart while one alliance holds both (src/core/Market.ts). */
+  readonly markets: [{ tx: number; tz: number }, { tx: number; tz: number }][] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

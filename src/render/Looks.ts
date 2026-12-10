@@ -6,6 +6,7 @@
  */
 import { herder } from '../core/Flocks';
 import { WRECK } from '../core/Wrecks';
+import { isMarket } from '../core/Market';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -431,6 +432,8 @@ export class Looks {
    * high bits (hero/empire.ts), with a Monastery's housed relics in the low ones.
    */
   private linksOf(b: Building) {
+    // (a Market Road's village draws its stalls)
+    if (b.key === 'village') return isMarket(this.g, b) ? 1 : 0;
     if (b.neutral) return featureLinks(this.g, b);
     const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
     // (a Council Mass Exactor's Mark II is drawn as its variant)

@@ -1,6 +1,7 @@
 import { boarSlain, raiseWallows } from './Wallows';
 import { flocksTick, raiseFlocks } from './Flocks';
 import { raiseWrecks, wrecksTick } from './Wrecks';
+import { marketsTick } from './Market';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
 import { TEMPO } from './tempo';
@@ -540,6 +541,7 @@ export class Game {
     relicsTick(this);
     flocksTick(this);
     wrecksTick(this, step);
+    marketsTick(this, step);
   }
 
   /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */

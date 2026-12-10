@@ -128,7 +128,8 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
   });
 }
 
-function village(p: Pix, F: number) {
+/** A market village (core/Market.ts): its well gives way to two stalls under striped awnings in the holder's colour. */
+function village(p: Pix, F: number, market = false) {
   // trodden yard
   layer(
     p,
@@ -150,21 +151,40 @@ function village(p: Pix, F: number) {
   cottage(p, 26, F + 15, 19, 8, 10, 2);
   // (a longer house in front: three of one silhouette read as a stamp)
   cottage(p, 5, F + 39, 24, 8, 9, 3);
+  if (market) stalls(p, F);
   // the well: a round stone rim round dark water, two posts, a crossbar and a rope to the bucket
-  layer(p, (q) => {
+  else layer(p, (q) => {
     q.ellipse(37, F + 37, 6, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x2a3430 : y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
     q.rect(33, F + 31, 1, 6, W3);
     q.rect(41, F + 31, 1, 6, W3);
     q.rect(33, F + 31, 9, 1, W2);
   });
-  for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
-  layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  if (!market) {
+    for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
+    layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  }
   // a barrel by the front house
   layer(p, (q) => {
     q.rect(29, F + 41, 3, 4, W2);
     q.rect(29, F + 42, 3, 1, W4);
   });
   banner(p, 46, F + 12, 22);
+}
+
+/** Two market stalls side by side in the yard: posts, a counter heaped with wares, an awning striped canvas and team. */
+function stalls(p: Pix, F: number) {
+  const WARES = [0x8a3a2a, 0xb08a3a, 0x6a7a3a, 0xc8b48a, 0x5a4a6a];
+  for (const [x, y] of [[30, F + 29], [38, F + 33]] as [number, number][])
+    layer(p, (q) => {
+      // the counter on two posts, its wares in clumps
+      q.rect(x, y + 4, 9, 3, (xx, yy) => (yy === y + 4 ? W1 : xx === x ? W4 : W2));
+      for (let k = 0; k < 7; k++) q.set(x + 1 + k, y + 3, WARES[Math.floor(hash2(x + k, y, 31) * WARES.length)]);
+      q.rect(x, y - 2, 1, 6, W3);
+      q.rect(x + 8, y - 2, 1, 6, W3);
+      // the awning, sloped down to the front: stripes of canvas and the holder's colour
+      for (let j = 0; j < 3; j++) for (let i = -1; i < 10; i++) q.set(x + i, y - 4 + j, ((i + 1) >> 1) % 2 ? 0xd8ccb0 : TK[j ? 2 : 4]);
+      for (let i = -1; i < 10; i += 2) q.set(x + i, y - 1, TK[1]);
+    });
 }
 
 /** Standing stones in a ring; the well variant raises a glowing ley shard in the middle. */
@@ -559,12 +579,15 @@ export function mineWorksVein(vein: Vein): Pix {
   return p;
 }
 
+/** A village on a Market Road (render/Looks.ts gives it links 1). */
+export const MARKET_VILLAGE = hero(3, 24, (p, F) => village(p, F, true), [{ x: 15, y: 23, kind: 'smoke' }]);
+
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
   bridge: hero(1, 14, bridgePost),
   crate: hero(1, 4, crate),
   relic: hero(1, 30, relic, [{ x: 8, y: 22, kind: 'magic' }]),
   lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
-  village: hero(3, 24, village, [{ x: 15, y: 23, kind: 'smoke' }]),
+  village: hero(3, 24, (p, F) => village(p, F), [{ x: 15, y: 23, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
   leywell: hero(2, 28, leyWell, [{ x: 16, y: 12, kind: 'magic' }]),
   mineworks: hero(3, 30, mineWorks),

@@ -5,6 +5,7 @@
  */
 import { canLift, takeRelic } from './Relics';
 import { Vec3 } from './vec';
+import { isCart } from './Market';
 import type { Game } from './Game';
 import { BUILDINGS, BUILDING_NAMES, MENDING, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
 import { Building } from '../entities/Building';
@@ -309,7 +310,7 @@ export class Sites {
     // wagons that reach a hall pay out; lost ones head for the nearest one again
     for (const p of this.g.players)
       for (const u of p.units) {
-        if (u.dead || u.key !== 'wagon') continue;
+        if (u.dead || u.key !== 'wagon' || isCart(this.g, u)) continue;
         const seat = this.seatOf(p.team, u.pos.x, u.pos.z);
         if (!seat) continue;
         if (seat.distTo(u.pos.x, u.pos.z) < seat.size * TILE * 0.5 + 2.5) {

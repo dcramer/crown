@@ -155,6 +155,7 @@ export const MAPS: readonly MapInfo[] = [
       { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
       { id: 'boars', name: 'the Boar Wallows', off: (map) => void (map.wallows.length = 0) },
       { id: 'flocks', name: 'the Stray Flocks', off: (map) => void (map.flocks.length = 0) },
+      { id: 'market', name: 'the Market Road', off: (map) => void (map.markets.length = 0) },
     ],
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },

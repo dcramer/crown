@@ -160,6 +160,7 @@ export const fireStage = {
     if (g.frameNo === 3 * 60) holdShrines(g);
     if (g.frameNo === 4 * 60) huntBoars(g);
     if (g.frameNo === 3 * 60) herdFlocks(g);
+    if (g.frameNo === 60) holdMarkets(g);
     if (g.frameNo !== 2 * 60) return;
     const w = deepWood(g);
     if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
@@ -170,6 +171,17 @@ export const fireStage = {
  * The Moot's Relic Shrines: side 0 holds the first with a Monk, who lifts its relic and walks off with it, and a
  * soldier; side 1 holds the second, and a band of side 0 marches on it.
  */
+/** Side 0 and its ally each stand three soldiers at one of their Market Road's villages, so a cart sets out and pays. */
+function holdMarkets(g: Game) {
+  const road = g.map.markets[0];
+  const ally = g.teams().find((t) => t !== 0 && g.allied(0, t));
+  if (!road || ally === undefined) return;
+  road.forEach((v, k) => {
+    const t = k ? ally : 0;
+    for (let i = 0; i < 3; i++) g.spawnUnit('melee', t, g.players[t].faction, tc(v.tx) + 8, tc(v.tz) + i * 2);
+  });
+}
+
 /** A soldier of each side stands by a stray flock, which trots off for its hall; one of side 1's walks out to meet it. */
 function herdFlocks(g: Game) {
   const [a, b] = g.map.flocks;
