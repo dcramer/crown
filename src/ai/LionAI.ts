@@ -173,6 +173,7 @@ export class LionPlan extends Plan {
     return u === this.seeker;
   }
 
+  private struck = new Set<Entity>();
   private monks() {
     const p = this.p,
       g = this.g;
@@ -200,15 +201,22 @@ export class LionPlan extends Plan {
         else if (seeker.order.type !== 'move' || dhypot(seeker.order.x - relic.cx, seeker.order.z - relic.cz) > 1) seeker.command({ type: 'move', x: relic.cx, z: relic.cz });
       }
     }
+    // what our soldiers are striking: a hymn takes six seconds, and one sung at the foe the line was cutting down ended
+    // with it dead (eight hymns begun in an `empire` game against the Gnash, none finished)
+    const struck = this.struck;
+    struck.clear();
+    for (const u of p.units) if (!u.dead && u.target && u.key !== 'caster') struck.add(u.target);
     for (const f of fs) {
       if (carriesRelic(g, f) || f === this.seeker) continue;
       if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
       let best: Unit | null = null,
         worth = 0;
       for (const t of g.foes(f.team))
-        for (const { u: e, x, z } of this.core.intel.inView(t)) {
+        for (const { u: e, x, z, hp } of this.core.intel.inView(t)) {
           // (out to 9 tiles: the cast walks him into its 5, where a Monk waiting for a foe to come to him had healed his mana away first)
           if (e.isWorker || e.domain !== 'land' || !hearsHymn(e) || dhypot(x - f.pos.x, z - f.pos.z) > 9 * TILE) continue;
+          // (one whole enough to last the song, that the line isn't on)
+          if (struck.has(e) || hp < e.maxHp * 0.6) continue;
 
           const w = unitDef(e.faction, e.key).cost.gold;
           if (w > worth) {
