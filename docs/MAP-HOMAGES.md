@@ -521,3 +521,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Usage counter:** `shrines.held` now counts the Ring too; it waits for a `shrines` AI scenario before it is judged (the Moot's 2v2 held them 40–54 seconds a game against the floor of 60, on main and here alike).
 - **Test:** `tests/ring-lean.test.ts` (one per sector, on open land by the lake, at 3, 5 and 8 sides and two layouts, the switch; a man beside one holds it).
 
+### The Moot's Stray Flocks (`moot:-flocks`, 2026-12-09)
+
+- **What:** a flock of three sheep grazing in the field before each hall. The first side to bring a land unit within 3 tiles claims a sheep; it trots home by itself to that side's nearest hall and pays 100 gold there, once. A claimed sheep that a foe reaches with none of its owner's side beside it is rustled and turns for the foe's hall. The sheep stays the world's (`NEUTRAL`): no one commands it and no army counts it, so the AI needs nothing to take part, and its scouts claim what they pass. The sheep that had enough still pops. A claimed sheep wears a ribbon in its herder's colour and stands on its team base.
+- **Where:** `moot.ts` `flockAt`: the spot nearest [62, 120] (about 45 tiles out from the west hall, toward the hill) with walkable land of one level three tiles round, off the road and clear of sites, as are its reflection (the south hall's) and both their half-turned twins (the far side's); wood under a flock is cut. [62, 120] on every seed and layout tried.
+- **mapcheck** (4 seats, layouts 100–109, no flags): `flockNear` 54.6 / 57.5 / 54.6 / 57.5, `flockFar` 177.5 / 176.4; nothing else moves but `fireWoods60` on the south seats (1,393 → 1,352: the glade cut under their flock), which narrows the gap to the west seats' 1,290.
+- **Usage counter:** `flocks.paid` (floor 1 a game), judged in a `flocks` scenario when ai-design adds one.
+- **Test:** `tests/moot-lean.test.ts` (four twins on open land over seeds and layouts, three sheep each, the switch; claimed by the first side, kept while guarded, rustled when not, walked home and paid).
+- **Determinism:** the Moot stage stands a soldier of each side by a flock at frame 3·60 and sends a rider of side 1 out toward side 0's.
+

@@ -4,6 +4,7 @@
  * stage, its hurt, its dying) and lets off the smoke, fire and motes that go with it. The sim never sees any
  * of it; a headless game has none.
  */
+import { herder } from '../core/Flocks';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -321,7 +322,7 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
+      model = this.art.unit(e.key, tableOf(e.faction), drawnSide(e), unitVariant(e) || undefined);
       if (model.sprite) model.sprite.icon = iconCell(e);
     } else {
       const links = this.linksOf(e as Building);
@@ -381,7 +382,7 @@ export class Looks {
     if (variant !== l.key) {
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.key = variant) || undefined);
+      l.model = this.art.unit(u.key, tableOf(u.faction), drawnSide(u), (l.key = variant) || undefined);
       place(l.model.root, u.pos);
       l.model.root.visible = vis;
       this.show(l);
@@ -581,6 +582,9 @@ function featureLinks(g: Game, b: Building): number {
   return 0;
 }
 
+/** A stray sheep walking home wears its herder's ribbon (Flocks.ts); every other unit its own side's colour. */
+const drawnSide = (u: Unit) => (u.key === 'critter' ? herder(u.game, u) : u.team);
+
 /** A held Watching Stone or Relic Shrine wears its holder's colour; everything else its own side's. */
 const drawnTeam = (b: Building, links: number) =>
   b.key === 'watchstone' && links ? ((links - 1) as Team) : b.key === 'shrine' && links & 15 ? (((links & 15) - 1) as Team) : b.team;
@@ -620,6 +624,7 @@ export function trainedLook(f: Make, key: string, r: ReadonlySet<ResearchKey> | 
 
 /** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
 export function unitVariant(u: Unit): string {
+  if (u.key === 'critter') return herder(u.game, u) === NEUTRAL ? '' : `herd${herder(u.game, u)}`;
   // a Company camp wagon is loaded with the camp it will set up as
   if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);

@@ -159,6 +159,7 @@ export const fireStage = {
   drive(g: Game) {
     if (g.frameNo === 3 * 60) holdShrines(g);
     if (g.frameNo === 4 * 60) huntBoars(g);
+    if (g.frameNo === 3 * 60) herdFlocks(g);
     if (g.frameNo !== 2 * 60) return;
     const w = deepWood(g);
     if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
@@ -169,6 +170,18 @@ export const fireStage = {
  * The Moot's Relic Shrines: side 0 holds the first with a Monk, who lifts its relic and walks off with it, and a
  * soldier; side 1 holds the second, and a band of side 0 marches on it.
  */
+/** A soldier of each side stands by a stray flock, which trots off for its hall; one of side 1's walks out to meet it. */
+function herdFlocks(g: Game) {
+  const [a, b] = g.map.flocks;
+  if (!a || !b) return;
+  const s0 = g.spawnUnit('melee', 0, g.players[0].faction, tc(a.tx) + 3, tc(a.tz));
+  const s1 = g.spawnUnit('melee', 1, g.players[1].faction, tc(b.tx) - 3, tc(b.tz));
+  g.apply(0, orderCmd([s0], { type: 'standGround' }));
+  g.apply(1, orderCmd([s1], { type: 'standGround' }));
+  const r = g.spawnUnit('cavalry', 1, g.players[1].faction, tc(a.tx) - 30, tc(a.tz) + 20);
+  g.apply(1, orderCmd([r], { type: 'move', x: tc(a.tx) - 6, z: tc(a.tz) + 6 }));
+}
+
 /** Each side sends three soldiers at a boar of the wallow in its half; the other boar is struck by the far side's archer. */
 function huntBoars(g: Game) {
   const boars = g.entities.filter((e): e is Unit => e instanceof Unit && e.key === 'boar' && !e.dead);

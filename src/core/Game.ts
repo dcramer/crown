@@ -1,4 +1,5 @@
 import { boarSlain, raiseWallows } from './Wallows';
+import { flocksTick, raiseFlocks } from './Flocks';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
 import { TEMPO } from './tempo';
@@ -338,6 +339,7 @@ export class Game {
     for (const s of m.pools) this.spawnBuilding('pool', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.derricks) this.spawnBuilding('derrick', NEUTRAL, 'neutral', s.tx, s.tz, true);
     raiseWallows(this);
+    raiseFlocks(this);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
     // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met
@@ -534,6 +536,7 @@ export class Game {
     this.carry.tick(step);
     this.sites.tick(step);
     relicsTick(this);
+    flocksTick(this);
   }
 
   /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */

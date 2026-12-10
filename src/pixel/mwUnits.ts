@@ -7,6 +7,7 @@ import { wagonFrames } from './wagon';
 import { pedlarFrames } from './pedlar';
 import { colonyFrames } from './rimeColony';
 import { Pix } from './Pix';
+import { TEAM_KEY } from './palette';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
 import { buckle, cell, fallen, flipX, sheet, teamed, tint, topple } from './mw';
@@ -155,13 +156,23 @@ const SHEEP = {
   ],
 };
 
-function sheepFrames(): MWFrames {
-  const mk = (rows: string[], flip = false) => {
+const RIBBON = {
+  side: [[10, 3, 4], [10, 4, 3], [10, 5, 3], [10, 6, 2]],
+  down: [5, 6, 7, 8, 9, 10].map((x) => [x, 7, x === 5 || x === 10 ? 2 : 3]),
+  up: [5, 6, 7, 8, 9, 10].map((x) => [x, 2, 3]),
+} as Record<'side' | 'down' | 'up', [number, number, number][]>;
+/** `herded`: a stray claimed by a side (core/Flocks.ts) wears a ribbon of its colour round the neck. */
+function sheepFrames(herded = false): MWFrames {
+  const mk = (rows: string[], D: Dir, flip = false) => {
     const p = new Pix(16, 16);
     p.stamp(0, 0, rows, SHEEP_KEY, flip);
+    // (rows are padded 4 down; the side view's band runs down the neck, the front's under the chin, the back's
+    // across the nape; bright on top, its shade below, in the team placeholder the bake swaps for the side's)
+    if (herded)
+      for (const [x, y, c] of D === 'down' ? RIBBON.down : D === 'up' ? RIBBON.up : RIBBON.side) p.set(flip ? 15 - x : x, y + 4, TEAM_KEY[c]);
     return p;
   };
-  const view = (D: Dir) => (D === 'left' ? SHEEP.right.map((r) => mk(r, true)) : SHEEP[D].map((r) => mk(r)));
+  const view = (D: Dir) => (D === 'left' ? SHEEP.right.map((r) => mk(r, D, true)) : SHEEP[D].map((r) => mk(r, D)));
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = view(DIR8[dir]);
@@ -710,7 +721,7 @@ const outlined = (m0: MWFrames, team: number, lit = true, keep = MARK): MWFrames
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = ''): MWFrames | null {
   // the sheep loses a back row, not a leg row
-  if (k === 'critter') return sheepFrames();
+  if (k === 'critter') return sheepFrames(variant.startsWith('herd'));
   // the Empire of Ages (empireUnits.ts): its lines in each Age's kit, the Monk with or without a relic, the Trebuchet
   if (f === 'crown') {
     const look = Number(variant) || 0;

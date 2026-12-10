@@ -7,7 +7,8 @@
  * - the Moot Hill stands in the middle of an open field, a ramp toward each hall, with the rich veins on top;
  * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn;
  * - two Relic Shrines on the hill (src/core/Shrines.ts), each on the line between the corners;
- * - a Boar Wallow in each side's half of the field, on that line too (src/core/Wallows.ts).
+ * - a Boar Wallow in each side's half of the field, on that line too (src/core/Wallows.ts);
+ * - a stray flock of sheep in the field before each hall (src/core/Flocks.ts).
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
@@ -135,6 +136,33 @@ export function generateMoot(map: GameMap, seed: number, layout = 0) {
   // and a Boar Wallow in each side's half of the field, on the same line (Wallows.ts): the open tile nearest the mark
   const w = wallowAt(map);
   if (w) map.wallows.push({ tx: w[0], tz: w[1] }, { tx: M - 1 - w[0], tz: M - 1 - w[1] });
+  // and a stray flock out in the field before each hall (Flocks.ts): the west hall's, its reflection for the south
+  // hall, and both turned half round for the far side (twins next to each other, so their sheep stand turned too)
+  const f = flockAt(map);
+  if (f) {
+    const r: P = [M - f[1], M - f[0]];
+    for (const p of [f, r]) map.flocks.push({ tx: p[0], tz: p[1] }, { tx: M - p[0], tz: M - p[1] });
+    // (a flock may graze a glade: the wood under it is cleared)
+    for (const fl of map.flocks) for (let z = fl.tz - 3; z <= fl.tz + 3; z++) for (let x = fl.tx - 3; x <= fl.tx + 3; x++) map.trees[z * N + x] = 0;
+  }
+}
+
+/** The tile nearest [62, 120] with walkable land of one level three tiles round (wood is cut), off the road and clear of every site, as are its
+ * reflection and both their half-turned twins. */
+function flockAt(map: GameMap): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs, ...map.wallows].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins, ...map.shrines].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 3; z <= tz + 3; z++) for (let x = tx - 3; x <= tx + 3; x++) if (!map.woodFree(x, z) || map.road[z * N + x] || map.level[z * N + x] !== map.level[tz * N + tx]) return false;
+    return sites.every((o) => Math.abs(o.tx + o.s / 2 - tx) > 6 || Math.abs(o.tz + o.s / 2 - tz) > 6);
+  };
+  const all = (tx: number, tz: number) => open(tx, tz) && open(M - tz, M - tx) && open(M - tx, M - tz) && open(tz, tx);
+  for (let r = 0; r < 24; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        if (all(62 + dx, 120 + dz)) return [62 + dx, 120 + dz];
+      }
+  return null;
 }
 
 /** The 2×2 spot on the line between the corners (tx + tz = M − 1) nearest [92, 162] that is open land off the road

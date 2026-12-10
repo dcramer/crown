@@ -126,6 +126,8 @@ export class GameMap {
   readonly shallow: { tx: number; tz: number }[] = [];
   /** Boar Wallows (Wallows.ts): mud pits with two wild boars each. */
   readonly wallows: { tx: number; tz: number }[] = [];
+  /** Stray Flocks (moot.ts): where each flock of sheep grazes, the tile at its middle (src/core/Flocks.ts). */
+  readonly flocks: { tx: number; tz: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

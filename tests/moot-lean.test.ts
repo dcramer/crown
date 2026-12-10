@@ -1,18 +1,19 @@
 /**
  * The Moot's Age of Empires homage (docs/MAP-HOMAGES.md): two Relic Shrines on the hill, held by presence, their
  * relics a sight boon to the holder or an Empire Monk's to carry home, switched off by `moot:-shrines`; and a Boar
- * Wallow in each half of the field (`moot:-boars`).
+ * Wallow in each half of the field (`moot:-boars`); a stray flock before each hall (`moot:-flocks`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { GameMap, N } from '../src/world/GameMap';
+import { GameMap, N, TILE } from '../src/world/GameMap';
 import { NEUTRAL } from '../src/core/defs';
 import { SHRINE } from '../src/core/Shrines';
 import { carriesRelic } from '../src/core/Relics';
 import { orderCmd } from '../src/core/Commands';
 import { WALLOW } from '../src/core/Wallows';
 import { Unit } from '../src/entities/Unit';
+import { FLOCK, herder } from '../src/core/Flocks';
 
 const shrineAt = (s: ReturnType<typeof scenario>, k = 0) => s.buildings(NEUTRAL as never, 'shrine')[k];
 
@@ -114,5 +115,50 @@ test('a boar leaves a passer-by alone, fights back when struck, and pays its kil
   assert.ok(boar.dead, 'the boar fell');
   assert.ok(hunters.some((u) => u.hp < u.maxHp), 'it fought back');
   assert.ok(g.players[0].gold >= gold + WALLOW.gold, `paid ${g.players[0].gold - gold}`);
+  s.dispose();
+});
+
+const straysOf = (s: ReturnType<typeof scenario>) => s.game.entities.filter((e): e is Unit => e instanceof Unit && e.key === 'critter' && !e.dead && herder(s.game, e) !== undefined && s.game.map.flocks.some((f) => Math.hypot(e.pos.x / TILE - f.tx, e.pos.z / TILE - f.tz) < 4));
+
+test('the Moot has a stray flock before each hall, the four twins of one spot on open land; moot:-flocks takes them away', () => {
+  for (const seed of [7, 100, 12345])
+    for (const layout of [0, 5, 10]) {
+      const m = new GameMap(seed, 4, layout, 'moot');
+      assert.equal(m.flocks.length, 4, `seed ${seed} layout ${layout}`);
+      const [a, ah, r, rh] = m.flocks;
+      const M = N - 1;
+      assert.deepEqual([ah.tx, ah.tz, r.tx, r.tz, rh.tx, rh.tz], [M - a.tx, M - a.tz, M - a.tz, M - a.tx, a.tz, a.tx]);
+      for (const f of m.flocks) for (let z = f.tz - 3; z <= f.tz + 3; z++) for (let x = f.tx - 3; x <= f.tx + 3; x++) assert.ok(m.landFree(x, z));
+    }
+  const s = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], neutrals: true });
+  assert.equal(straysOf(s).length, 4 * FLOCK.sheep);
+  s.dispose();
+  const off = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], featuresOff: ['flocks'], neutrals: true });
+  assert.equal(off.game.map.flocks.length, 0);
+  off.dispose();
+});
+
+test('a stray sheep is claimed by the first side beside it, walks itself home and pays there; met unguarded, it is rustled', () => {
+  const s = scenario({ map: 'moot', sides: ['crown', 'crown', 'horn', 'horn'], neutrals: true });
+  const g = s.game;
+  const sheep = straysOf(s)[0];
+  const scout = s.spawn('melee', 0, sheep.pos.x + 1.5 * TILE, sheep.pos.z);
+  g.apply(0, orderCmd([scout], { type: 'standGround' }));
+  s.step(1);
+  assert.equal(herder(g, sheep), 0);
+  // guarded, a foe walking up takes nothing
+  const foe = s.spawn('melee', 2, sheep.pos.x - 1.5 * TILE, sheep.pos.z);
+  g.apply(2, orderCmd([foe], { type: 'standGround' }));
+  s.step(1);
+  assert.equal(herder(g, sheep), 0);
+  // the guard gone, the foe has it, and it turns for the foe's hall
+  g.perish(scout);
+  s.step(1);
+  assert.equal(herder(g, sheep), 2);
+  g.perish(foe);
+  const gold = g.players[2].gold;
+  for (let t = 0; t < 400 && !sheep.dead; t += 5) s.step(5);
+  assert.ok(sheep.dead, 'home and gone');
+  assert.ok(g.players[2].gold - gold >= FLOCK.gold, `paid ${g.players[2].gold - gold}`);
   s.dispose();
 });
