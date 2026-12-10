@@ -171,7 +171,7 @@ Then the M features that make the leans land:
 - Wild Bitterium on the Cinderwaste;
 - the Fold Doors on the Vale.
 
-The L features (Muster Stones, Wayside Altars) wait for the people redesign to settle.
+The L features (Muster Stones, Wayside Altars) are built: §7.
 
 ## 2a. How each people takes part
 
@@ -571,7 +571,7 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Where:** `many.ts`: a hedge with `bank` lays `GameMap.banks` along its line (half-width 0.75) instead of trees, open at its gaps and the roads; `craters` (sector 0's centres, turned with the rest) lay `GameMap.craters` in discs of 1.6 tiles on firm ground off the roads and banks, taking any tree there. `GameMap.generate` counts every bank into `occupied`, so nothing walks, builds, plants or grows crystal on one. `tithefields.ts`: the three hedges as banks, and eight craters a half, mirrored east to west, in the fields between the sites.
 - **Look:** code-drawn until the art comes (`props.ts` `bankStamp`, `craterStamp`, placed by `PixelTerrain.placeDecor`): a bank tile knows which sides go on, so a run of them reads as one bank; a crater is a scorched dish in a ring of thrown earth.
 - **Usage counter:** `bocage.blows`, ranged blows a Company side's men took softened behind a bank or in a crater (the Tithefields, floor 1).
-- **Test:** `tests/tithe-lean.test.ts`: banks and sixteen craters on every seed and layout tested, turned half round, a bank walked by nobody, a crater open ground, neither on a site, and the switch (the hedgerows are trees again). `tests/company.test.ts`: a man in a crater and a man beside a bank in cover, and the count.
+- **Test:** `tests/tithe-bocage.test.ts`: banks and sixteen craters on every seed and layout tested, turned half round, a bank walked by nobody, a crater open ground, neither on a site, and the switch (the hedgerows are trees again). `tests/company.test.ts`: a man in a crater and a man beside a bank in cover, and the count.
 - **Not yet:** craters left by fights (siege shells, the Moot's char), and a mapcheck for cover near each seat (`bocage` in the table above). Nor does the Company's AI step into a bank's lee on its own (its squads take cover where they stand).
 
 ### The Vale's Fold Doors (`vale:-doors`, 2026-12-09)
@@ -624,4 +624,35 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Usage counter:** `bitterium.burnt`, fields a side burnt (the Cinderwaste and the Wheelfen, floor 0.25). Gold hauled from a wild field isn't counted yet.
 - **Test:** `tests/waste-lean.test.ts`: the pair on every seed and layout tested, twinned, in the Scar, and the switch; a field blooming and stinging with no Gnash side, and nothing with the switch off. `tests/wheel-lean.test.ts`: eight on every seed and layout tested, closed under the turn and the mirror, the switch, and every field blooming.
 - **Determinism:** the Cinderwaste's vent stage walks both bands across the Scar's fields, and the Wheelfen's sluice stage sends a third band through a corner's field. The Gnash stage already strips a wild field.
+
+### The Tithefields' Muster Stones (`tithe:-muster`, 2026-12-09)
+
+- **What:** an optional win by the ticket bleed (`src/core/Muster.ts`), built into the Tithefields (the user's decision of 2026-12-01). The usual win still stands.
+  - Each alliance starts with 500 Resolve.
+  - Once the harvest is in (the Tithe Wall down, seven minutes), every alliance holding fewer stones than the most-held loses 0.6 Resolve a second for each stone short. All three against none bleeds a side out in under five minutes; one stone ahead takes about fourteen.
+  - An alliance at none is beaten: every side in it, as a defeat. A warning comes at 150.
+  - A stone is a ruin by the rule (`capturable`): taken by standing soldiers beside it with nobody else there (`Sites.tendVillages`, ten seconds for one alone), and held until a foe takes it in turn. Every people holds by presence. The Company can also stake one, paying as a ruin.
+  - The top bar shows the Resolve, ours first then the foe's, in red while we are short of stones.
+- **Where:** `tithefields.ts`: three 2×2 stones on the Tithe Wall's own line (row 127), at [36, 127], at the hill's middle [127, 127], and at [218, 127]. The hill stone is its own half-turned twin; the two ends are each other's. Inside the wall, they are fought over only once the harvest is in, though a side can stand by one from its own side of the wall before then.
+- **Look:** a ring of three grey menhirs on trodden turf, a levy's banner pole among them in the holder's colours (a grey rag while nobody holds it). Drawn in code (`ruins.ts muster`).
+- **mapcheck:** musterNear and musterFar, walked with the wall down: 90.8 and 153.2 from the pocket halls, 80 to 80.4 and 211.1 from the flanks, alike rank by rank across the teams; no flags.
+- **Usage counter:** `muster.held` (seconds a side holds a stone), judged in a `muster` scenario when ai-design adds one. The AI doesn't seek the stones yet, so in AI games one only bleeds a side that happens to stand by a stone.
+- **Test:** `tests/tithe-lean.test.ts`: three stones on every seed and layout tested, twinned, on the wall line, and the switch; a stone taken, no bleeding before the harvest, the short alliance bleeding 0.6 a second while the holder keeps its own, and beaten at none.
+- **Determinism:** the Tithefields stage sends a third band to take the hill's stone as the wall comes down.
+
+### The Crowned Ring's Wayside Altars (`ring:-altars`, 2026-12-09)
+
+- **What:** Age of Mythology's god powers, done as a once-a-game boon (`src/core/Altars.ts`).
+  - A side holds altars by standing soldiers within three tiles of one with no foe there (workers and fliers don't count; allies may share). Seconds held add up over any altars. At 60, the side earns its Favour for the game.
+  - It calls the Favour when it likes, from any altar's command card (the `favour` command), as one of three:
+    - **Far Sight** (F): the whole realm seen for 20 seconds;
+    - **Mending** (M): every soldier of ours mended by half their strength, wherever they stand;
+    - **Thunder** (T, aimed): 120 to every foe within three tiles of a spot, 200 to their buildings.
+  - Every side may earn one; none earns two. Calling it tells every side which one was called.
+- **Where:** `realm.ts`: one 2×2 altar between each pair of neighbours, on the line between their sectors, seven tiles short of the ridge's inner end (between the ridge and the lake). Each sector's copy of one, so every seat has one altar a little to its left and one a little to its right.
+- **Look:** a low slab of old stone on two squat legs, a carved band along its face, worn offerings at its foot and a bronze bowl on top where a flame gutters (a fire emitter). Drawn in code (`ruins.ts altar`).
+- **mapcheck:** altarNear and altarFar. Even on average at every seat count: 83.5 to 85 at three seats, 75.3 to 78.4 at four, 68.3 to 71.6 at six, 61.2 to 63.8 at eight. Some layouts warn, like the shrines and ruins: each sector's copy is rounded to the tile grid and pushed to the nearest open spot.
+- **Usage counter:** `altars.earned`, judged in an `altars` scenario when ai-design adds one. The AI neither seeks the altars nor calls a Favour yet.
+- **Test:** `tests/ring-lean.test.ts`: one altar per neighbour pair at three, five and eight seats, on open land, at one radius, and the switch. Also: earning after a minute, a contested altar counting for nobody, each Favour working, and none twice.
+- **Determinism:** a four-side Crowned Ring stage. Three sides hold altars; the fourth marches on the third's and fights there. A minute on, Thunder falls on that fight, Mending is called, and a second Favour is refused. It is watched as side 0 and side 3.
 

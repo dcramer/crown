@@ -10,6 +10,7 @@
  *   under lairs at the fields' two ends, and the Tithe Barn hill at the very middle with two more on it.
  * Twist: the Harvest Peace. The Tithe Wall closes the middle until the harvest is in, seven minutes, then comes
  * down for good (src/core/Shifts.ts, 'truce'). Flyers were never party to it.
+ * Homage: three Muster Stones on the wall's line, an optional win by the ticket bleed (src/core/Muster.ts).
  */
 import { Ground, N, type GameMap } from './GameMap';
 import { generateMany, type ManySpec, type P, type Seat } from './many';
@@ -124,6 +125,9 @@ const TITHEFIELDS: ManySpec = {
         tiles.push(i);
       }
     map.shifts.push({ kind: 'truce', tiles });
+    // the Company of Heroes homage (docs/MAP-HOMAGES.md): three Muster Stones on the wall's own line, one on the Tithe
+    // Barn hill and one at each end of the fields, so they are fought over only once the harvest is in (Muster.ts)
+    for (const x of [36, N / 2 - 1, N - 2 - 36]) map.musters.push({ tx: x, tz: N / 2 - 1 });
   },
 };
 

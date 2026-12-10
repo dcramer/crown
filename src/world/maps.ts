@@ -155,7 +155,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 3,
     max: 8,
     theme: 'forest',
-    features: [{ id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) }],
+    features: [
+      { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
+      { id: 'altars', name: 'the Wayside Altars', off: (map) => void (map.altars.length = 0) },
+    ],
     generate: (map, seed, sides, layout) => generateRealm(map, seed, sides, layout),
   },
   {
@@ -223,6 +226,7 @@ export const MAPS: readonly MapInfo[] = [
     theme: 'autumn',
     sides: 2,
     features: [
+      { id: 'muster', name: 'the Muster Stones', off: (map) => void (map.musters.length = 0) },
       {
         id: 'bocage',
         name: 'the Bocage and Craters',

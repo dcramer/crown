@@ -354,6 +354,7 @@ export class Sites {
       k === 'pumphouse' ? `+${BUILDINGS.pumphouse.yields?.oil} aether a second`
       : k === 'derrick' ? `+${BUILDINGS.derrick.yields?.gold} gold a second`
       : k === 'watchfire' ? `we see ${BUILDINGS.watchfire.sight} tiles around it`
+      : k === 'muster' ? 'it counts toward our Muster'
       : 'our soldiers heal beside it';
     if (team === NEUTRAL) this.g.notify(by, `The ${name} is freed from the foe`, 'good');
     else this.g.notify(team, `The ${name} is ours: ${boon}`, 'good');

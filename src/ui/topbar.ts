@@ -10,6 +10,7 @@
  * cell (something is waiting on it). The cells are rebuilt when the side shown changes people.
  */
 import { WONDER, wonderClocks } from '../core/Wonder';
+import { MUSTER, resolveOf, shortOfStones } from '../core/Muster';
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
 import { BUILDING_NAMES, tableOf, type Faction } from '../core/defs';
@@ -99,7 +100,26 @@ peopleCells.coin = (base) => [
 const WONDER_ICON = `<svg viewBox="0 0 32 32"><path d="M2 29h28v-3H2z M5 26h22v-4H5z" fill="#a8905c" stroke="#3a2a12" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 22V10h14v12z" fill="#e0c890" stroke="#3a2a12" stroke-width="1.4"/><path d="M12 10l4-8 4 8z" fill="#c8a860" stroke="#3a2a12" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.6" fill="#f4ecd0" stroke="#3a2a12" stroke-width="1.4"/><path d="M16 16v-3.2M16 16l2.4 1.4" stroke="#3a2a12" stroke-width="1.4" stroke-linecap="round"/><path d="M10 11h12" stroke="#f4e4b0" stroke-width="1"/></svg>`;
 
 /** Cells every player sees while some side plays a people (the Rimeswarm's Thinning, the Empire's Wonder clock). */
-const sharedCells = (g: Game): ResCell[] => [...thinCell(g), ...wonderCell(g)];
+const sharedCells = (g: Game): ResCell[] => [...thinCell(g), ...wonderCell(g), ...musterCell(g)];
+
+/** The Muster's Resolve (Muster.ts): ours first, then each foe's. */
+const RESOLVE_ICON = `<svg viewBox="0 0 32 32"><path d="M5 29V9l3-5 3 5v20z M13 29V6l3-4 3 4v23z M21 29V11l3-4 3 4v18z" fill="#8a8476" stroke="#2a2620" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 6v12" stroke="#c4bca8" stroke-width="1.4"/><path d="M2 29h28" stroke="#4a3a22" stroke-width="2.4"/></svg>`;
+const musterCell = (g: Game): ResCell[] =>
+  resolveOf(g)
+    ? [
+        {
+          id: 'resolve',
+          icon: RESOLVE_ICON,
+          title: `Resolve, ours then the foe's: once the harvest is in, a side holding fewer Muster Stones than its foes loses ${MUSTER.bleed} a second for each stone short. At none, it is beaten.`,
+          value: (p, g) => {
+            const r = resolveOf(g)!,
+              a = g.alliance[p.team];
+            return [a, ...[...r.keys()].filter((k) => k !== a)].map((k) => Math.ceil(r.get(k) ?? 0)).join(' · ');
+          },
+          warn: (p, g) => g.time >= MUSTER.from && shortOfStones(g, g.alliance[p.team]),
+        },
+      ]
+    : [];
 
 const wonderCell = (g: Game): ResCell[] =>
   g.players.some((p) => p.faction === 'crown')

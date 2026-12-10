@@ -31,7 +31,9 @@ export type Mode =
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
-  | { kind: 'scroll'; pedlar: number; ware: WareKey };
+  | { kind: 'scroll'; pedlar: number; ware: WareKey }
+  /** Calling the Altars' Thunder down on a spot (core/Altars.ts). */
+  | { kind: 'favour' };
 
 /** A sanity bound only: armies are commanded in the hundreds. */
 const MAX_SEL = 500;
@@ -636,8 +638,9 @@ export class Input {
         this.ack(units, p, 'neutral', target);
         break;
       }
+      case 'favour':
       case 'scroll': {
-        const err = g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
+        const err = m.kind === 'favour' ? g.issue({ k: 'favour', f: 'bolt', x: p.x, z: p.z }) : g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
         if (err) {
           g.hud?.message(err, 'warn');
           g.sound.play('error');
