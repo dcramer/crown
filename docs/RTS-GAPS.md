@@ -45,7 +45,9 @@ The user wants every faction to have one or two "ultimate" units, each working t
 
 ## Tier 3: polish and longevity
 
-Campaign or scenarios · map editor · matchmaking and ranked play · an observer seat online · host migration · achievements · end-of-game APM.
+Campaign or scenarios · map editor · matchmaking and ranked play · ~~an observer seat online~~ · host migration · achievements · end-of-game APM.
+
+The observer seat is built: whoever finds no seat in a room watches, up to `MAX_OBSERVERS`, optionally some minutes behind (`src/net/session.ts`, the watchers box in `src/ui/Lobby.ts`).
 
 ## Decisions only the user can make
 

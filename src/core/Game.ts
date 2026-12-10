@@ -438,6 +438,7 @@ export class Game {
     this.byId.set(b.id, b);
     if (team !== NEUTRAL) this.players[team].buildings.push(b);
     if (faction === 'rime' && team !== NEUTRAL) this.rime.add(b);
+    this.sites.add(b);
     if (key === 'wall') this.refreshWalls(tx, tz);
     powerChanged(this, b);
     return b;
