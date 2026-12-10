@@ -19,6 +19,7 @@ import { foundryCancel, foundryQueue } from './Foundry';
 import { SKILLS, type Skill } from './Nell';
 import { CONTRACTS, type ContractKey } from './Company';
 import { pester } from './Sheep';
+import { drudgeRefusal, drudgeRefuses } from './Gnash';
 
 /** An `Order` with its entity references replaced by ids. */
 export type WireOrder =
@@ -264,8 +265,11 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'order': {
       const o = fromWire(g, c.o);
       if (!o) return null;
+      const us = units(c.u);
+      // a Drudge drops the order (Unit.command): say where the building comes from, rather than nothing
+      if (o.type === 'build' && us.some((u) => drudgeRefuses(u, o.key))) g.notify(team, drudgeRefusal(o.key), 'warn');
       // each unit gets its own copy: a unit edits its order as it works (a patrol's leg)
-      for (const u of units(c.u)) {
+      for (const u of us) {
         // only a caster who knows the spell takes a cast (the HUD offers no other; a forged command could)
         if (o.type === 'cast' && !u.knows(o.spell)) continue;
         if (c.q) u.enqueueOrder({ ...o });

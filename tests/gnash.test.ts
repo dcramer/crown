@@ -612,3 +612,46 @@ test('the Great Tusker tramples every foot soldier in its reach in one step, eve
   assert.equal(missed.length, 0, `${missed.length} of ${line.length} in reach were never trampled`);
   s.dispose();
 });
+
+test('a Drudge sent to raise a Spirit Well drops the order and says the Yurt places it; the sidebar raises one on stones and on a Black Seep', () => {
+  for (const map of [undefined, 'march'] as const) {
+    const s = scenario({ sides: ['horn', 'crown'], neutrals: true, ...(map ? { map } : {}) });
+    const g = s.game;
+    const stones = s.buildings(NEUTRAL as never, 'leystone');
+    // on the March, a seep: ley stones in the water, raised from the bank
+    const site = map ? stones.find((b) => g.map.seeps.some((p) => p.tx === b.tx && p.tz === b.tz))! : stones[0];
+    assert.ok(site, `ley stones on ${map ?? 'the default map'}`);
+    s.player(0).gold = 5000;
+    s.player(0).oil = 5000;
+    const heard: string[] = [];
+    g.notify = (_t, text) => void heard.push(text);
+    const w = s.spawn('worker', 0, site.cx, site.cz - 2 * TILE);
+    s.order(0, [w], { type: 'build', key: 'leywell', tx: site.tx, tz: site.tz });
+    assert.equal(w.order.type, 'idle', 'a Drudge took the order');
+    assert.ok(heard.some((t) => /sidebar/.test(t)), `no word of the sidebar: ${heard.join(' | ')}`);
+    assert.equal(s.issue(0, { k: 'yurt', b: s.buildings(0, 'hall')[0].id, key: 'leywell' }), null);
+    s.until(() => g.gnash.isReady(0, 'leywell'), 120, 'the well off the sidebar');
+    assert.equal(s.issue(0, { k: 'place', tx: site.tx, tz: site.tz, key: 'leywell' }), null);
+    s.until(() => s.buildings(0, 'leywell').some((b) => b.tx === site.tx && b.tz === site.tz && b.built), 60, `the well on ${map ?? 'the stones'}`);
+    s.dispose();
+  }
+});
+
+test('a Yurt rallied on ley stones sends its new Drudge there, not standing at the Yurt on a build it drops', () => {
+  const s = scenario({ sides: ['horn', 'crown'], neutrals: true });
+  const yurt = s.buildings(0, 'hall')[0];
+  const site = s.buildings(NEUTRAL as never, 'leystone').sort((a, b) => a.distTo(yurt.cx, yurt.cz) - b.distTo(yurt.cx, yurt.cz))[0];
+  s.player(0).gold = 5000;
+  // room for one more (a Power Drum)
+  const c = s.site(0, 'farm', yurt.cx - 8 * TILE, yurt.cz);
+  s.building('farm', 0, c.tx, c.tz);
+  assert.equal(s.issue(0, { k: 'rally', b: yurt.id, x: site.cx, z: site.cz }), null);
+  const before = new Set(s.units(0).map((u) => u.id));
+  assert.equal(s.issue(0, { k: 'queue', b: yurt.id, kind: 'unit', key: 'worker' }), null);
+  s.until(() => s.units(0).some((u) => !before.has(u.id)), 60, 'a Drudge');
+  const d = s.units(0).find((u) => !before.has(u.id))!;
+  const from = d.distTo(site.cx, site.cz);
+  s.step(5);
+  assert.ok(d.distTo(site.cx, site.cz) < from - TILE, `the Drudge stood: ${from.toFixed(1)} → ${d.distTo(site.cx, site.cz).toFixed(1)}`);
+  s.dispose();
+});

@@ -15,7 +15,7 @@ import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
 import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
-import { boarHidden, boarStrikes } from '../core/Gnash';
+import { boarHidden, boarStrikes, drudgeRefuses } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
 import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
@@ -297,7 +297,7 @@ export class Unit extends Entity {
     // a routed soldier hears no orders until it stops running
     if (this.dead || this.hidden || this.routUntil > this.game.time) return;
     // a Gnash Drudge seeds blossoms but raises nothing else: the Yurt's sidebar does (Gnash.ts)
-    if (o.type === 'build' && this.faction === 'horn' && this.isWorker && o.key !== 'mineworks') return;
+    if (o.type === 'build' && drudgeRefuses(this, o.key)) return;
     // a burrowed unit comes up for anything but standing, or a Lurcher's strike
     if (this.burrowed && o.type !== 'idle' && o.type !== 'standGround' && !(o.type === 'attack' && this.def.burrowStrike)) this.game.swarm.unburrow(this);
     if (!fromQueue) this.orderQueue = [];
