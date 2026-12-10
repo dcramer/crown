@@ -177,12 +177,7 @@ export class Swarm {
 
   /** Gone without dying: no corpse, no kill, no Thinning. */
   private vanish(u: Unit) {
-    const g = this.game;
-    u.hp = 0;
-    u.dead = true;
-    u.setSelected(false);
-    g.deselect(u);
-    u.dispose();
+    this.game.vanish(u);
   }
 
   // ---------------------------------------------------------------------------

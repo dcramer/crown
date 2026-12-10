@@ -7,10 +7,13 @@
  * from this machine's view shows up as a mismatch.
  *
  * The Cinderwaste's vents (src/core/Vents.ts): a band of each side stands round the vents on its own half and
- * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it.
+ * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it. Meanwhile side 0
+ * takes a Tar Derrick, an Old Watchfire and a Field Infirmary, hurt, and side 1 contests the first (the map's tech
+ * buildings, docs/MAP-HOMAGES.md).
  *
  * The Moot's wildfire (src/core/Wildfire.ts): Thornwild archers in a wood and Lionguard soldiers at its edge, on
- * both halves; lightning strikes beside them, and the fire burns through the wood round them.
+ * both halves; lightning strikes beside them, and the fire burns through the wood round them. Meanwhile both sides
+ * hold a Relic Shrine, a Monk lifts one's relic, and a band marches on the other (Shrines.ts).
  *
  * The Long Ice (src/core/Shifts.ts `thin`): a band of each side meets on the river's middle stretch, enough of
  * them to crack it; it breaks under them and they are hauled out.
@@ -34,6 +37,7 @@ import { DAY } from './core/Weather';
 import { TIDE, type ShiftKind } from './core/Shifts';
 import { dhypot } from './core/dmath';
 import { RUN } from './core/Wargs';
+import { drinkAtSprings, takeRuins } from './determinismHomages';
 
 /** Game times just before each kind's ground opens, and just before it closes again (the large maps' kinds are staged in determinismLarge.ts). */
 const TIMES: Partial<Record<ShiftKind, { open: number; close: number }>> = {
@@ -97,6 +101,7 @@ export const ventStage = {
     }
   },
   drive(g: Game) {
+    if (g.frameNo === 5 * 60) takeRuins(g);
     if (g.frameNo !== 50 * 60) return;
     // after the first minute: each band marches on the other half's vents
     for (const t of [0, 1] as Team[]) {
@@ -151,11 +156,25 @@ export const fireStage = {
     }
   },
   drive(g: Game) {
+    if (g.frameNo === 3 * 60) holdShrines(g);
     if (g.frameNo !== 2 * 60) return;
     const w = deepWood(g);
     if (w >= 0) for (const i of [w, (N - 1 - ((w / N) | 0)) * N + (N - 1 - (w % N))]) g.sites.fire?.ignite(i);
   },
 };
+
+/**
+ * The Moot's Relic Shrines: side 0 holds the first with a Monk, who lifts its relic and walks off with it, and a
+ * soldier; side 1 holds the second, and a band of side 0 marches on it.
+ */
+function holdShrines(g: Game) {
+  const [a, b] = g.entities.filter((e): e is Building => e instanceof Building && e.key === 'shrine');
+  if (!a || !b) return;
+  g.spawnUnit('caster', 0, 'crown', a.cx + 3, a.cz + 3);
+  g.apply(0, orderCmd([g.spawnUnit('melee', 0, 'crown', a.cx - 3, a.cz + 3)], { type: 'standGround' }));
+  g.apply(1, orderCmd([0, 1, 2].map((k) => g.spawnUnit('melee', 1, 'wild', b.cx - 3 + k * 2, b.cz + 3)), { type: 'standGround' }));
+  g.apply(0, moveCmd([0, 1, 2, 3].map((k) => g.spawnUnit('melee', 0, 'crown', a.cx + k * 2, a.cz - 6)), b.cx, b.cz, 'attackMove'));
+}
 
 export const thinStage = {
   setup(g: Game) {
@@ -195,6 +214,8 @@ export const wispStage = {
           if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
         }
     if (g.frameNo === 4 * 60) for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), l[t].x + 12, l[t].z, 'move'));
+    // and the Rush Bridges' springs and pools: hurt soldiers and spent casters of both sides meet at each
+    if (g.frameNo === 6 * 60) drinkAtSprings(g);
   },
 };
 

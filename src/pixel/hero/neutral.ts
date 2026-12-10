@@ -581,6 +581,78 @@ function watchStone(held: boolean) {
   };
 }
 
+const AETHER = [0x5a3e7a, 0x8a6ab8, 0xc8b4f0, 0xeee4ff];
+
+/**
+ * A Relic Shrine: a stepped stone dais, four broken posts at its corners. While its relic rests there a black-iron
+ * reliquary stands on it under a thin pale shaft (a relic's tell, hero/sites.ts); held, a pennant in the holder's colour.
+ */
+function shrine(full: boolean, held: boolean) {
+  return (p: Pix, F: number) => {
+    layer(p, (q) => q.ellipse(16, F + 20, 15, 8, (x, y) => (hash2(x, y, 81) < 0.25 ? EARTH[0] : hash2(x, y, 82) < 0.5 ? EARTH[1] : EARTH[2])), false);
+    layer(p, (q) => {
+      // the dais: two steps, lit along their top edges, a crack through the lower
+      q.rect(3, F + 14, 26, 8, (x, y) => (y === F + 14 ? DRESSED[3] : x < 5 ? DRESSED[0] : hash2(x, y, 83) < 0.1 ? MOSS[1] : DRESSED[1]));
+      q.rect(7, F + 9, 18, 6, (x, y) => (y === F + 9 ? DRESSED[3] : x < 9 ? DRESSED[1] : DRESSED[2]));
+      // the four posts, the far two shorter (broken)
+      for (const [x, y, h] of [[4, F + 15, 9], [26, F + 15, 7], [8, F + 9, 5], [22, F + 9, 6]] as const) q.rect(x, y - h, 2, h, (xx, yy) => (yy === y - h ? DRESSED[3] : xx === x ? DRESSED[1] : DRESSED[2]));
+    });
+    p.set(14, F + 17, INK);
+    p.set(15, F + 18, INK);
+    p.set(16, F + 20, INK);
+    if (full) {
+      // the shaft, thinning as it rises
+      for (let y = 0; y < F + 2; y++) {
+        const t = y / (F + 2);
+        if (t > 0.3 || hash2(16, y, 84) < t * 3) p.set(16, y, t > 0.45 ? AETHER[3] : AETHER[2]);
+        if (t > 0.6 || hash2(15, y, 85) < t) p.set(15, y, AETHER[2]);
+      }
+      layer(p, (q) => {
+        // the reliquary: a peaked iron casket, brass corners
+        q.rect(12, F + 1, 8, 9, (x, y) => (x === 12 ? 0x4e4c52 : y === F + 1 ? 0x5e5c62 : 0x2e2c32));
+        q.rect(13, F - 1, 6, 2, 0x3e3c42);
+        q.rect(15, F - 2, 2, 1, 0x3e3c42);
+        for (const [x, y] of [[12, F + 1], [19, F + 1], [12, F + 9], [19, F + 9]]) q.set(x, y, 0x8a6e3a);
+      });
+      for (let y = F + 3; y <= F + 6; y++) for (let x = 15; x <= 16; x++) p.set(x, y, (x + y) % 2 ? AETHER[2] : AETHER[1]);
+      p.set(15, F + 3, AETHER[3]);
+    }
+    if (held)
+      layer(p, (q) => {
+        q.rect(27, F - 6, 1, 14, TIMBER[1]);
+        for (let j = 0; j < 4; j++) q.rect(28, F - 5 + j, j === 3 ? 1 : 4 - (j >> 1), 1, TK[j === 0 ? 5 : 3]);
+      });
+  };
+}
+
+const SPRING_WATER = [0x2a4a5a, 0x4a7a8a, 0x8ab8c0, 0xd0ecee];
+/** The Still Pool's: aether, violet, darker and stiller. */
+const POOL_WATER = [0x2a1e44, 0x48327a, 0x8a6ac8, 0xd8c8f4];
+
+/** A Mending Spring: a round basin of worn stone brimming with pale water, a cracked spout, moss where it spills. */
+const spring = (p: Pix, F: number) => basin(p, F, SPRING_WATER);
+
+/** A basin of worn stone brimming with water of the given colours (pale for a spring, violet for a Still Pool). */
+function basin(p: Pix, F: number, SPRING_WATER: number[]) {
+  layer(p, (q) => q.ellipse(16, F + 18, 15, 9, (x, y) => (hash2(x, y, 91) < 0.3 ? MOSS[1] : hash2(x, y, 92) < 0.5 ? MOSS[0] : EARTH[1])), false);
+  layer(p, (q) => {
+    // the rim, lit along its back edge
+    q.ellipse(16, F + 14, 13, 7, (x, y) => (y < F + 11 ? DRESSED[3] : y < F + 15 ? DRESSED[2] : DRESSED[1]));
+    q.rect(4, F + 14, 25, 5, (x, y) => (x < 7 ? DRESSED[0] : hash2(x, y, 93) < 0.12 ? MOSS[1] : DRESSED[1]));
+    q.ellipse(16, F + 19, 12, 3, DRESSED[0]);
+    // the spout at the back: a squat stone post, a lip of bronze gone green
+    q.rect(14, F - 2, 5, 12, (x, y) => (y === F - 2 ? DRESSED[3] : x === 14 ? DRESSED[1] : DRESSED[2]));
+    q.rect(15, F + 3, 3, 2, 0x5a7a6a);
+  });
+  // the water, faintly lit from within, a thread falling from the spout
+  layer(p, (q) => q.ellipse(16, F + 14, 10, 5, (x, y) => (hash2(x, y, 94) < 0.15 ? SPRING_WATER[2] : y < F + 13 ? SPRING_WATER[1] : SPRING_WATER[0])), false);
+  for (let y = F + 5; y < F + 12; y++) p.set(16, y, y % 2 ? SPRING_WATER[3] : SPRING_WATER[2]);
+  p.set(13, F + 12, SPRING_WATER[3]);
+  p.set(20, F + 15, SPRING_WATER[3]);
+  // moss and a wet stain where it spills over the front
+  for (let x = 9; x < 23; x++) if (hash2(x, 5, 95) < 0.5) p.set(x, F + 19 + (x % 2), MOSS[1]);
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -616,6 +688,10 @@ function rockfall(cracks: number) {
 export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'watchstone') return hero(1, 22, watchStone(links > 0));
   if (k === 'rocks') return hero(4, 10, rockfall(links));
+  // (a shrine's links: 1 + its holder, or 0, plus 16 while its relic is on it)
+  if (k === 'shrine') return hero(2, 22, shrine(links >= 16, (links & 15) > 0));
+  if (k === 'spring') return hero(2, 8, spring);
+  if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
   if (k === 'goldmine' && links)
     return hero(3, 18, (p, F, S) => {
       goldMine(p, F, S);

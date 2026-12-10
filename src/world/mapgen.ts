@@ -4,7 +4,7 @@
  * Layout (south-west start vs north-east start):
  * - a meandering river runs corner to corner between the two halves, crossed by a bridge at the
  *   centre, a ford on each flank and a bridge out near each far corner;
- * - each base sits on a plateau with two ramps, and a hill on each side overlooks the centre;
+ * - each base sits on a plateau with two ramps, and a hill on each side overlooks the centre, a Mending Spring on it;
  * - mountain massifs split each half into north, centre and south lanes;
  * - marsh lines the river in the lowlands, woods belt the edges and fill the gaps;
  * - roads (two tiles wide) link the bases to every crossing.
@@ -116,4 +116,6 @@ const VALE: DuelSpec = {
 
 export function generateVale(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, VALE);
+  // the Warcraft homage (docs/MAP-HOMAGES.md): a Mending Spring on each half's hill, east of the road over it
+  map.springs.push({ tx: 106, tz: 160 }, { tx: 254 - 106, tz: 254 - 160 });
 }

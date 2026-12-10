@@ -1,4 +1,4 @@
-import { BUILDINGS, RESEARCH, START, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
+import { BUILDINGS, GLOOM, RESEARCH, START, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
 import { foundryFood } from './Foundry';
 import type { Building } from '../entities/Building';
@@ -170,6 +170,7 @@ export class Player {
         armor += ages;
       } else if (def.key === 'ranged' || def.key === 'longbow') piercing += ages;
     }
+    if (this.faction === 'crown' && def.key === 'worker' && r.has('gloom')) armor += GLOOM.armor;
     if (def.key === 'siege') basic += (r.has('siege1') ? 15 : 0) + (r.has('siege2') ? 15 : 0);
     return { basic, piercing, armor, range, sight };
   }

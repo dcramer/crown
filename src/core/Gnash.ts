@@ -704,11 +704,7 @@ export class Gnash {
     if (g.isVisible(b)) g.fx.seized(b, u.team);
     g.companies.seize(b, u.team as Team, 'by a Drudge');
     count(g, u.team, USE.captured);
-    u.hp = 0;
-    u.dead = true;
-    u.setSelected(false);
-    g.deselect(u);
-    u.dispose();
+    g.vanish(u);
   }
 
   /** The Prophet can't be trained while she is on her way back. */

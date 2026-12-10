@@ -7,7 +7,7 @@ import type { Game } from './Game';
 import type { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
-import { NEUTRAL, SPELLS, type Team } from './defs';
+import { GLOOM, NEUTRAL, SPELLS, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
@@ -117,15 +117,29 @@ export function breachTarget(g: Game, caster: Unit, x: number, z: number, r: num
 export const BREACH = { fuse: 3, damage: 400 };
 
 // ---------------------------------------------------------------------------
+// Gloom (the Villeins' Loom)
+
+/** A Villein of a side that knows Gloom takes more killing: one born with it (`u`), or every one standing the moment it's learnt. */
+export function gloom(g: Game, team: Team, u?: Unit) {
+  const p = g.players[team];
+  if (!p || p.faction !== 'crown' || !p.researched.has('gloom')) return;
+  for (const v of u ? [u] : p.units)
+    if (!v.dead && v.key === 'worker' && v.faction === 'crown') {
+      v.maxHp += GLOOM.hp;
+      v.hp += GLOOM.hp;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // The Monk's hymn
 
 /** The hymn's length, and how far the singer and the foe may drift apart before it breaks (tiles). */
 const HYMN = { time: 6, reach: 7 };
 const flare = new Vec3();
 
-/** Who can be sung over: soldiers and workers on the ground; not champions, beasts, machines or the summoned. */
+/** Who can be sung over: soldiers and workers on the ground; not champions, beasts, machines, the summoned, or a camp packed on the road (a building). */
 export function hearsHymn(t: Unit) {
-  return !t.dead && t.domain === 'land' && t.team !== NEUTRAL && !t.def.hero && !t.def.monster && !t.def.lifetime && t.key !== 'critter' && !(t.faction === 'well' && t.key !== 'worker');
+  return !t.dead && t.domain === 'land' && t.team !== NEUTRAL && !t.def.hero && !t.def.monster && !t.def.lifetime && t.key !== 'critter' && t.key !== 'camp' && !(t.faction === 'well' && t.key !== 'worker');
 }
 
 /** A Monk starts to sing at a foe (Combat's convert cast). */
@@ -158,9 +172,5 @@ export function hymnTick(f: Unit) {
   u.mana = t.mana;
   if (g.isVisible(t)) g.fx.healSwirl(t.aimPoint(flare));
   g.notify(t.team as Team, `A ${t.name} has gone over to the Empire`, 'bad');
-  t.hp = 0;
-  t.dead = true;
-  t.setSelected(false);
-  g.deselect(t);
-  t.dispose();
+  g.vanish(t);
 }

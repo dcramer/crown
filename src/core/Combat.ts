@@ -104,8 +104,9 @@ export class Combat {
       gout.copy(tmp);
       burning(() => {
         target.damage(damage(target), attacker);
-        // a gout poured on the ground spreads over the knot round its target (the Flame Tankard); a flier's breath doesn't
-        if (splash > 0 && attacker instanceof Unit && attacker.domain === 'land') this.splashDamage(gout, splash * TILE, attacker.team, (e) => Math.round(damage(e) * 0.5), attacker, target);
+        // a gout poured on the ground spreads over the knot round its target (the Flame Tankard, the Torcher's bombs);
+        // only weapons with a splash do it, and it never reaches a flier
+        if (splash > 0 && attacker instanceof Unit) this.splashDamage(gout, splash * TILE, attacker.team, (e) => Math.round(damage(e) * 0.5), attacker, target);
       });
       return;
     }

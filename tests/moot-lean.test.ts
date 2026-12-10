@@ -1,0 +1,74 @@
+/**
+ * The Moot's Age of Empires homage (docs/MAP-HOMAGES.md): two Relic Shrines on the hill, held by presence, their
+ * relics a sight boon to the holder or an Empire Monk's to carry home, switched off by `moot:-shrines`.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scenario } from './scenario';
+import { GameMap, N } from '../src/world/GameMap';
+import { NEUTRAL } from '../src/core/defs';
+import { SHRINE } from '../src/core/Shrines';
+import { carriesRelic } from '../src/core/Relics';
+import { orderCmd } from '../src/core/Commands';
+
+const shrineAt = (s: ReturnType<typeof scenario>, k = 0) => s.buildings(NEUTRAL as never, 'shrine')[k];
+
+test('the Moot has two Relic Shrines on open ground, turned half round, and moot:-shrines takes them away', () => {
+  for (let layout = 0; layout < 12; layout++) {
+    const m = new GameMap(7, 4, layout, 'moot');
+    assert.equal(m.shrines.length, 2);
+    const [a, b] = m.shrines;
+    assert.deepEqual([b.tx, b.tz], [N - 2 - a.tx, N - 2 - a.tz]);
+    const sites = [...m.mines.map((v) => ({ ...v, s: 3 })), ...m.villages.map((v) => ({ ...v, s: 3 })), ...m.leys.map((v) => ({ ...v, s: 2 })), ...m.lairs.map((v) => ({ ...v, s: 3 })), ...m.ruins.map((v) => ({ ...v, s: 2 }))];
+    for (const sh of m.shrines) {
+      for (let z = sh.tz; z < sh.tz + 2; z++) for (let x = sh.tx; x < sh.tx + 2; x++) assert.ok(m.landFree(x, z), `layout ${layout}: shrine tile ${x},${z} is open land`);
+      for (const o of sites) assert.ok(o.tx >= sh.tx + 3 || o.tx + o.s + 1 <= sh.tx || o.tz >= sh.tz + 3 || o.tz + o.s + 1 <= sh.tz, `layout ${layout}: a site at ${o.tx},${o.tz} crowds the shrine`);
+    }
+  }
+  assert.equal(new GameMap(7, 4, 0, 'moot', ['shrines']).shrines.length, 0);
+  const s = scenario({ map: 'moot', sides: ['crown', 'wild', 'horn', 'well'], featuresOff: ['shrines'] });
+  s.step(2);
+  assert.equal(s.game.sites.shrines, null);
+  assert.equal(s.buildings(NEUTRAL as never, 'shrine').length, 0);
+  s.dispose();
+});
+
+test("a Relic Shrine is held by whoever stands at it alone, and its holder's units nearby see a tenth farther", () => {
+  const s = scenario({ map: 'moot', sides: ['wild', 'horn', 'well', 'rime'] });
+  const g = s.game;
+  const sh = shrineAt(s);
+  s.step(1);
+  assert.equal(g.sites.shrines!.holder(sh), null);
+  s.spawn('melee', 0, sh.cx + 3, sh.cz + 3);
+  const near = s.spawn('ranged', 0, sh.cx + 12, sh.cz);
+  const sight = near.seeing;
+  s.step(2);
+  assert.equal(g.sites.shrines!.holder(sh), 0);
+  assert.ok(Math.abs(near.seeing - sight * SHRINE.sight) < 1e-9, `sees ${near.seeing} against ${sight}`);
+  // a foe beside it: nobody holds it, and the boon is gone
+  s.spawn('melee', 1, sh.cx - 3, sh.cz - 3);
+  s.step(2);
+  assert.equal(g.sites.shrines!.holder(sh), null, 'contested');
+  assert.equal(near.seeing, sight);
+  s.dispose();
+});
+
+test("an Empire Monk lifts a shrine's relic to carry home, and the bare shrine gives nothing after", () => {
+  const s = scenario({ map: 'moot', sides: ['crown', 'horn', 'well', 'rime'] });
+  const g = s.game;
+  // (the shrines are the Moot's two relics: no loose ones are seeded for the Empire)
+  assert.equal(s.buildings(NEUTRAL as never, 'relic').length, 0);
+  const sh = shrineAt(s);
+  const monk = s.spawn('caster', 0, sh.cx + 3, sh.cz + 3);
+  // (a soldier stands guard: the Monk sets off with what he lifted)
+  g.apply(0, orderCmd([s.spawn('melee', 0, sh.cx - 3, sh.cz + 3)], { type: 'standGround' }));
+  s.step(2);
+  assert.ok(carriesRelic(g, monk), 'the Monk carries it');
+  assert.equal(g.sites.shrines!.full(sh), false);
+  const near = s.spawn('melee', 0, sh.cx + 8, sh.cz);
+  const sight = near.seeing;
+  s.step(2);
+  assert.equal(g.sites.shrines!.holder(sh), 0, 'still held');
+  assert.equal(near.seeing, sight, 'but a bare shrine gives no sight');
+  s.dispose();
+});

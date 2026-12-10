@@ -7,10 +7,12 @@
  * - a channel runs the crease, crossed by fords and one bridge, the Rush Bridge, by the middle;
  * - marsh everywhere the halls aren't, and bog lights drifting over it (src/core/Wisps.ts): walk into one and stand
  *   lost a while.
+ * - by each Rush Bridge a Mending Spring and a Still Pool, one on either bank (src/core/Springs.ts).
  * Every seat is alike between the west and south halls (each is the other's reflection across the line from the
  * south-west corner to the middle); the corner hall sits on that line, and duel.ts mirrors all three for the far side.
  */
-import type { GameMap } from './GameMap';
+import { N, type GameMap } from './GameMap';
+import { dhypot } from '../core/dmath';
 import { generateDuel, type DuelSpec, type P } from './duel';
 
 const M = 255;
@@ -126,4 +128,28 @@ const MIREFIELDS: DuelSpec = {
 
 export function generateMirefields(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, MIREFIELDS);
+  // the medley's Warcraft nod (docs/MAP-HOMAGES.md): by the near Rush Bridge a Mending Spring on this side's bank and a
+  // Still Pool on the far one, each beside the bridge's foot, upstream; the far bridge has their half-turned twins, so
+  // each side has a spring at one bridge and a pool at the other
+  for (const [want, list] of [[[106, 120], map.springs], [[120, 106], map.pools]] as [P, { tx: number; tz: number }[]][]) {
+    const at = basinNear(map, want);
+    if (at) list.push({ tx: at[0], tz: at[1] }, { tx: M - 1 - at[0], tz: M - 1 - at[1] });
+  }
+}
+
+/** The nearest 2×2 spot to `want` (within 4 tiles) that is open land off the road with a tile clear round it, and clear
+ * of every site, whose half-turned twin is too. */
+function basinNear(map: GameMap, [wx, wz]: P): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 1; z < tz + 3; z++) for (let x = tx - 1; x < tx + 3; x++) if (!map.landFree(x, z) || map.road[z * N + x]) return false;
+    return sites.every((o) => o.tx >= tx + 5 || o.tx + o.s + 3 <= tx || o.tz >= tz + 5 || o.tz + o.s + 3 <= tz);
+  };
+  let best: P | null = null;
+  for (let tz = wz - 4; tz <= wz + 4; tz++)
+    for (let tx = wx - 4; tx <= wx + 4; tx++) {
+      if (!open(tx, tz) || !open(M - 1 - tx, M - 1 - tz)) continue;
+      if (!best || dhypot(tx - wx, tz - wz) < dhypot(best[0] - wx, best[1] - wz)) best = [tx, tz];
+    }
+  return best;
 }

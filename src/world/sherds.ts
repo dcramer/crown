@@ -5,6 +5,7 @@
  * - three shards of the old crust, each a broad mesa with two halls on it, its ramps facing its neighbours;
  * - between each pair of shards a canyon runs from the basin at the middle out to the rim, crossed by a stair;
  * - the basin holds the rich veins under lairs and the ruins; the canyon floors hold the villages.
+ * - a Watching Stone either side of each basin ramp's head (src/core/Stones.ts).
  * Twist: the Slides. Each canyon's stair is shut by rockfall in turn, four minutes each, so which shards border
  * each other changes as the match goes on (src/core/Shifts.ts, 'slide').
  */
@@ -98,6 +99,21 @@ const SHERDS: ManySpec = {
         }
       map.shifts.push({ kind: 'slide', tiles, phase: k });
     });
+    // the StarCraft II homage (docs/MAP-HOMAGES.md): a Watching Stone either side of the basin ramp's head on each
+    // shard's rim, a twin pair across the shard's middle line, each turned onto the nearest open mesa tile off the road
+    for (const p of [[123.5, 187.5], [132.5, 187.5]] as P[])
+      for (const [x, z] of t.copies(p)) {
+        let best: P | null = null;
+        for (let dz = -2; dz <= 2; dz++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const tx = Math.floor(x) + dx,
+              tz = Math.floor(z) + dz,
+              i = t.at(tx, tz);
+            if (map.level[i] !== 1 || map.trees[i] || map.road[i] || map.ground[i] !== Ground.Grass) continue;
+            if (!best || dhypot(tx + 0.5 - x, tz + 0.5 - z) < dhypot(best[0] + 0.5 - x, best[1] + 0.5 - z)) best = [tx, tz];
+          }
+        if (best) map.stones.push({ tx: best[0], tz: best[1] });
+      }
   },
 };
 

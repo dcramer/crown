@@ -5,7 +5,8 @@ Ranked candidates: real-time strategy tropes Crown doesn't parody yet.
 **Status** (2026-12-01):
 - **Built:** #1, #2, #3, #4, #6, #8 (the notice), #10, #11, #14, #16 in `src/ui/notices.ts` and `src/ui/quips.ts`; #12, #13, #15, #17, #21 in the lore files the codex reads. They're now rows in [PARODY.md](PARODY.md) ("Notices and quips").
 - **With the balance/AI session (low priority):** #7 the farm wall, #8 the rush's AI half.
-- **With art-audit:** #9 idle workers sitting, #18 the ping salute, #19 standing straighter.
+- **Built since:** #9, a worker idle for a minute sits down (`src/pixel/sprites.ts`, the `sit` pose; the idle-worker button is on the HUD); #18, a ping's nearest soldier salutes it (`src/ui/Pings.ts`).
+- **With art-audit:** #19 standing straighter.
 - **Parody pass, 2026-12-01:** shared-trope lines built (the "Not enough gold" asides, four go hungry, as advertised, nobody moved out, floating gold, the menu confirms, tooltip second lines, loading lines; rows in [PARODY.md](PARODY.md)), and three prop gags (gold bars at the vein, the mine works' queue rope, the relic's loot beam). Per-people renames and lines went to the faction-homages session, which owns each people's game homage. Further art gags are paused with the rest of the visuals: forge "+1" plates, a scaffold progress banner, supply-crate farms, a barracks tally, a two-tile strongbox with a "?" (on one tile it is four pixels and reads as noise).
 - **Awaiting owner:** #5 old words (needs an Input owner and a typed-input design; a strong Warcraft II nod), #20 tower defence (a map-event system, after balance and pacing settle), #22 the Tuskborn work grunt (audio).
 designed is in [PARODY.md](PARODY.md). Everything here is a proposal for the owner to pick from.

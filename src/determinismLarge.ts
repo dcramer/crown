@@ -45,7 +45,15 @@ const CASES: Case[] = [
     later: [24, SLUICE.first + SLUICE.bell - 3],
     alliances: [0, 0, 0, 0, 1, 1, 1, 1],
   },
-  { map: 'sherds', name: 'Sherds: a stair shuts on two bands crossing it', time: SLIDE.first - 9, bands: [[0, [67, 178], [54, 156]], [2, [54, 156], [67, 178]]], march: 1, alliances: [0, 0, 1, 1, 2, 2] },
+  {
+    map: 'sherds',
+    name: 'Sherds: a stair shuts on two bands crossing it, and a Watching Stone is held and fought over',
+    time: SLIDE.first - 9,
+    // (the last two: a band holds the stone west of the south shard's ramp head, and another comes for it)
+    bands: [[0, [67, 178], [54, 156]], [2, [54, 156], [67, 178]], [4, [123, 189], [123, 187]], [1, [134, 190], [123, 187]]],
+    march: 1,
+    alliances: [0, 0, 1, 1, 2, 2],
+  },
   { map: 'hearth', name: 'Hearthmouth: the pit spills at nightfall on a fight in the crater', time: DAY.day + DAY.dusk - 6, bands: [[0, pol(26, 0), pol(26, 180)], [4, pol(26, 180), pol(26, 0)]], march: 2 },
 ];
 

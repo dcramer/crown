@@ -13,7 +13,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, GLOOM, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
 import { CARRY } from '../core/Carry';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
@@ -61,6 +61,8 @@ import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
 import { attr, counterNote, kindWell, statsOf, unitStrip } from './selCard';
 import { mountStatTip } from './statTip';
+import { SHRINE } from '../core/Shrines';
+import { SPRING } from '../core/Springs';
 import { STONE } from '../core/Stones';
 import { SEAM, seamYield } from '../core/Seams';
 
@@ -2238,6 +2240,7 @@ export function researchDesc(k: ResearchKey, f?: Faction) {
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
   if (k === 'paladin') return 'Cavalry swear an oath: they gain aether and a spell.';
   if (k === 'burrow') return `Every ground soldier can dig in: ${BURROWED}`;
+  if (k === 'gloom') return `Villeins work on into the dark: +${GLOOM.hp} health and +${GLOOM.armor} armour, those standing included.`;
   // what an Age opens, read from the data that holds it back
   if (k === 'feudal' || k === 'castleage' || k === 'imperiousage') {
     const t = f ?? 'crown';
@@ -2276,6 +2279,8 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
     watchfire: `A Wellwright ruin, taken by standing soldiers beside it. Its holder sees ${BUILDINGS.watchfire.sight} tiles around it. Somebody keeps it lit.`,
     mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. The beds are still made.`,
+    derrick: `Taken by standing soldiers beside it. Pumps ${BUILDINGS.derrick.yields?.gold ?? 0} gold a second for its holder out of the tar under the Waste. Nobody asks how.`,
+    infirmary: `Taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. Bring your own bandages.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls (one levy a side, however many seats). Trains workers.`,
@@ -2285,6 +2290,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     crate: "Left in the wilds by someone who isn't coming back for it. The first to reach it claims it.",
     bridge: 'Timber on old stone piers. It burns; workers can repair it.',
     watchstone: `Stand beside it with no foe there and see ${STONE.sight} tiles around it. It wears its holder's colour for all to see, hidden or not.`,
+    spring: `Anyone's units within ${SPRING.reach} tiles heal ${SPRING.hp} health a second, foes included. Nobody owns it.`,
+    pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
+    shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
@@ -2349,6 +2357,8 @@ export function buildingCard(k: BuildingKey, f: Faction) {
     pumphouse: `A Wellwright ruin, held by standing beside it: draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second.`,
     watchfire: `A Wellwright ruin, held by standing beside it: its holder sees ${BUILDINGS.watchfire.sight} tiles round it.`,
     mendinghouse: "A Wellwright ruin, held by standing beside it: heals its holder's soldiers nearby.",
+    derrick: `Held by standing beside it: pumps ${BUILDINGS.derrick.yields?.gold ?? 0} gold a second.`,
+    infirmary: "Held by standing beside it: heals its holder's soldiers nearby.",
     rocks: 'Boulders shutting a way through the ridge. Break them and it is open for good.',
   };
   return d[k] ?? cardLine(buildingDesc(k, f));

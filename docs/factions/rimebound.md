@@ -82,7 +82,7 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the t
 | `cavalry` | Lurcher | Morphed from a Hydrolisk (700 + 50). Strikes only burrowed: a line of spines 2 tiles past its target. 120 hp, range 5. Upgraded as a shooter (decision 15). |
 | `sapper` | Brineling | Morphed from a Rimeling (150). 35 hp, quick; bursts for 120 in 1.5 tiles. |
 | `siege` | Cold Maw | A crawling jaw hatched for the Maw Pit: 26 to buildings a second, a quarter of that to the living. |
-| `caster` | Defroster | **Steal Warmth** (drains 30 hp, heals allies near it), **Whiteout** (spell2: a 3-tile cloud for 12 s; nobody inside sees out or is seen, towers inside fall silent), **Open the Sky** (spell3: 15 a second to everything in 2 tiles for 6 s; the swarm inside heals instead), **Consume** (eats one of its own Rimelings for 50 mana, into the Defroster's own store, not the side's aether). From the Hivemaw. |
+| `caster` | Defroster | **Steal Warmth** (drains 30 hp, heals allies near it), **Whiteout** (spell2: a 3-tile cloud for 12 s; nobody inside sees out or is seen, towers inside fall silent), **Open the Sky**, the defiler's plague (spell3: 15 a second to every foe in 2 tiles for 6 s, buildings too, down to 1 health and never past it, so the Defroster softens and the swarm kills; the swarm inside heals instead), **Consume** (eats one of its own Rimelings for 50 mana, into the Defroster's own store, not the side's aether). From the Hivemaw. |
 | `wearer` | Glacialisk | A hatched hulk plated in ice, with tusks: 500 hp, armour 4, slow, 900. From the Maw Pit with the Lairmaw. |
 | `air` | Mutelisk | From the Mute Spire (with the Lairmaw). Its blow leaps on to two more foes within 2 tiles, a third as hard each leap. |
 | `scout` | Overlorn | 200 hp, slow, unarmed, 800: 8 supply. Morphs into an Oversneer, which detects. |
@@ -160,9 +160,9 @@ Where it lives:
 
 **Carry** (2026-12-07): 24 games a pairing, seeds 100–123, Normal, carry against main's Frost Pit: the Empire 15–9 (14–10), the Tuskborn 14–10 (7–16), the Thornwild 13–11 (16–8), the Wellwrought 15–9 (16–8), the Free Companies 11–12 (11–13). The swarm's stuck units fell from 12.9 a game to 3.3 against the Empire (its longest stall 166 s to 44 s): the Frost Pit's corridor is gone. The first cut lost the Free Companies pairing 6–18, through the Colony-before-Den opening (the AI plan above). After the merge onto main's army and Gnash changes (e737ba44), with the spines: the Empire 17–7 (19–5 on main just before carry), the Tuskborn 12–12, the Thornwild 9–15, the Wellwrought 13–11, the Free Companies 14–10 (13–11).
 
+**Built 2026-12-09:** Rime Tumours are veiled (`veiled` in their def): a foe neither sees, remembers nor aims at one (area damage still finds it) until a detector of its own side (a Colony, the Empire's towers, a seer) has it in sight; each side by its own eyes in `Game.detected`, the AI's intel included, never this machine's view. The Defroster's plague is Open the Sky's rule (above): the homage's three are Whiteout (the swarm cloud), Open the Sky (the plague) and Consume, and the card has no slot for a fifth spell.
+
 **Not built yet:**
-- tumours hidden until detected: detection has landed (Colonies and the Empire's towers detect), but the engine hides only units, not buildings;
-- the Defroster's plague;
 - recorded voice.
 
 ## Open questions
