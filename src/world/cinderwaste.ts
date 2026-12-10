@@ -13,6 +13,7 @@
  */
 import { N, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
+import { layWild } from './bitterium';
 import { dcos, dsin } from '../core/dmath';
 
 const C = 127.5;
@@ -116,25 +117,6 @@ export function generateCinderwaste(map: GameMap, seed: number, layout = 0) {
   map.tech = true;
   // and its strongboxes (the crates) turn up twice as often
   map.crates = 2;
-  // and Wild Bitterium in the Scar: a field on each half, turned half round, nobody's, stinging infantry, stripped
-  // only by the Gnash's Hogvesters
-  const at = fieldAt(map, [106, 138]);
-  if (at) map.bitterium.push({ tx: at[0], tz: at[1], gold: WILD_GOLD }, { tx: N - 1 - at[0], tz: N - 1 - at[1], gold: WILD_GOLD });
-}
-
-/** All a wild field gives: a fifth blooms at once, the rest regrows into what's stripped. */
-const WILD_GOLD = 6000;
-
-/** The tile nearest `mark` whose field (7×7 round it) lies on open ground clear of every site, as does its twin's. */
-function fieldAt(map: GameMap, [mx, mz]: P): P | null {
-  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ x: v.tx + 1.5, z: v.tz + 1.5 })).concat([...map.leys, ...map.ruins, ...map.vents].map((v) => ({ x: v.tx + 0.5, z: v.tz + 0.5 })));
-  const open = (tx: number, tz: number) => {
-    for (let z = tz - 3; z <= tz + 3; z++) for (let x = tx - 3; x <= tx + 3; x++) if (!map.woodFree(x, z)) return false;
-    return sites.every((o) => Math.abs(o.x - tx - 0.5) > 6 || Math.abs(o.z - tz - 0.5) > 6);
-  };
-  for (let r = 0; r < 12; r++)
-    for (let dz = -r; dz <= r; dz++)
-      for (let dx = -r; dx <= r; dx++)
-        if (Math.max(Math.abs(dx), Math.abs(dz)) === r && open(mx + dx, mz + dz) && open(N - 1 - mx - dx, N - 1 - mz - dz)) return [mx + dx, mz + dz];
-  return null;
+  // and Wild Bitterium in the Scar: a field on each half, turned half round
+  layWild(map, [106, 138], ([x, z]) => [[x, z], [N - 1 - x, N - 1 - z]]);
 }

@@ -232,7 +232,10 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'swamp',
     sides: 2,
-    features: [{ id: 'tech', name: 'the Tar Derrick on the pier', off: (map) => void (map.derricks.length = 0) }],
+    features: [
+      { id: 'tech', name: 'the Tar Derrick on the pier', off: (map) => void (map.derricks.length = 0) },
+      { id: 'bitterium', name: 'the Wild Bitterium', off: (map) => void (map.bitterium.length = 0) },
+    ],
     generate: (map, seed, sides, layout) => generateWheelfen(map, seed, sides, layout),
   },
   {

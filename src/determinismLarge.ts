@@ -38,9 +38,10 @@ const CASES: Case[] = [
   { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands', time: TRUCE.ends - 8, bands: [[0, [104, 140], [104, 114]], [4, [104, 114], [104, 140]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
   {
     map: 'wheel',
-    name: 'Wheelfen: both causeways drain and flood under two bands',
+    name: 'Wheelfen: both causeways drain and flood under two bands, and a third walks through Wild Bitterium',
     time: SLUICE.first - 4,
-    bands: [[0, [106, 150], [150, 106]], [4, [106, 106], [150, 150]]],
+    // (the third through the south-west corner's field toward its first hall's ford: bitterium.ts)
+    bands: [[0, [106, 150], [150, 106]], [4, [106, 106], [150, 150]], [1, [62, 168], [76, 154]]],
     march: 6,
     later: [24, SLUICE.first + SLUICE.bell - 3],
     alliances: [0, 0, 0, 0, 1, 1, 1, 1],
