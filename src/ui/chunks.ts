@@ -12,6 +12,7 @@ export const chunks = {
   codex: () => import('./codex'),
   about: () => import('./about'),
   archive: () => import('../replay/archive'),
+  games: () => import('./openGames'),
   viewer: () => import('../replay/viewer'),
   tips: () => import('./Tips'),
   lore: () => import('./lore'),

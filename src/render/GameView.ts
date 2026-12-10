@@ -10,7 +10,7 @@ import { dhypot } from '../core/dmath';
 import type { Entity } from '../entities/Entity';
 import { TILE, tc } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
-import { GameRenderer, type PixelCamera } from './Renderer';
+import { GameRenderer, PPU, type PixelCamera } from './Renderer';
 import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
@@ -120,7 +120,7 @@ export class GameView {
     this.fogView.refresh();
     // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
     this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
-    this.looks.wide = this.renderer.scale <= 1;
+    this.looks.wide = this.renderer.scale <= 2;
     this.rig.update(dt, g.state !== 'paused');
     // the ground in view, in tiles (the painting lies flat: its rows are the view's rows), once the rig has placed
     // the camera: before it, a game's first frame painted wherever the camera stood before the rig's jump
@@ -138,6 +138,11 @@ export class GameView {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.sound.update(g, dt);
     g.hud?.update(dt);
+    // a man is ~18 screen px tall at 2x, still read; ~9 at 1x, too small: blips only. The glide between dithers the
+    // blips in over the bodies (resting part-way, a dithered blip over a body read as speckle)
+    this.sprites.icons = Math.min(1, Math.max(0, 2 - this.renderer.scale));
+    this.sprites.far = this.looks.far = this.sprites.icons >= 1;
+    this.sprites.blipK = PPU * this.renderer.scale;
     this.sprites.build(this.camera);
     this.renderer.render(dt);
   }

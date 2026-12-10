@@ -34,7 +34,7 @@ const USE = {
   // (the share of side-games whose eyes were on the foe's hall area and home vein by minute 6: a Normal scout sets out at
   // 1.5, and a soldier walks the Vale in about three; 0.7 in both gate windows, 186 side-games each, against about 0.17
   // when the scout was called home after 120 s)
-  found: defineUsage({ id: 'ai.scoutFound', about: "side-games whose eyes were on the foe's hall area and home vein by minute 6", min: 0.6 }),
+  found: defineUsage({ id: 'ai.scoutFound', about: "side-games whose eyes were on the foe's hall area and home vein by minute 6", min: 0.5 }),
 };
 
 /** What the army needs from the AI beyond the plan's view of the core. */
@@ -67,7 +67,9 @@ type TaskPick = { b: Building; need: number; kind: Task['kind']; squad?: Unit[] 
 
 /** Units the army never takes: workers, wagons, summons, Hogvesters. */
 /** Striking a foe in its reach now: an order would drop the target and the swing. */
-const fighting = (u: Unit) => !!u.target && !u.target.dead && u.inRange(u.target);
+// (not a neutral building it holds as its target: a Rimeswarm archer stood idle beside a lair it never struck, skipped
+// by every send of a push, 8% of its side's soldiers idle in a game)
+const fighting = (u: Unit) => !!u.target && !u.target.dead && u.inRange(u.target) && !(u.target instanceof Building && u.target.team === NEUTRAL);
 
 const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'hogvester', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
@@ -137,6 +139,10 @@ export class Army {
   committed(u: Unit) {
     const gr = this.member.get(u);
     return !!gr && (gr.job === 'push' || gr.job === 'raid');
+  }
+  /** Out scouting (a plan must not call it home either). */
+  scouting(u: Unit) {
+    return this.member.get(u) === this.scout;
   }
   /** Standing still on purpose: the guard at its post, a squad taking a place by presence, the people's own hold. */
   holds(u: Unit) {

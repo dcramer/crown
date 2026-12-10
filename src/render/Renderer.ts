@@ -9,6 +9,9 @@ export type Quality = 'high' | 'medium' | 'low';
 
 /** One world unit = 8 art pixels: a 2-unit tile is 16px, the art's native grid. */
 export const PPU = 8;
+/** A unit's art pixels per world unit: units stand at half the field's scale (small men, big buildings: the
+ *  user's call of 2026-12-09, toward SupCom and AoE2), their 2× generated texels one frame texel at density 4. */
+export const UPU = PPU * 2;
 /** The night light map's side: one texel per world unit, so a window's pool is a few texels wide. */
 export const LIGHT_N = N * 2;
 
@@ -51,14 +54,18 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~270 art rows and at least ~480 art columns on screen (4x at 1080p, 3x at
-   *  768p, 5x at 1440p, 8x at 4K), still about twice Warcraft II's field at 640x480. */
-  // (4x at 1080p, the user's call after the second review: at 3x roles blurred together in a melee; the
-  // width bound keeps phones and narrow windows from zooming in past a usable field; the wheel zooms out)
-  // (no cap above: capped at 5x, a 4K screen showed 2.6 times the 1080p field and every unit at half the size)
-  scale = Math.max(2, Math.round(Math.min(window.innerHeight / 270, window.innerWidth / 480)));
-  /** The closest the wheel zooms: 5x, or the screen's own opening zoom where that is closer (a 4K screen's 8x). */
-  readonly maxScale = Math.max(5, this.scale);
+  /** Screen pixels per art pixel: ~180 art rows and at least ~320 art columns on screen (6x at 1080p), a base and
+   *  its approaches in one view. May be fractional while the wheel glides (CameraRig); it rests on a whole one. */
+  // (6x at 1080p, after the user played the 10x opening of 2026-12-09, "hella far in": a man ~53 px tall, a
+  // building at its new size, the base and its approaches at once, as SupCom and AoE2 open. The width bound keeps
+  // phones and narrow windows from zooming in past a usable field; the wheel zooms out to icons at 1x and the war
+  // table past it)
+  scale = Math.max(4, Math.round(Math.min(window.innerHeight / 180, window.innerWidth / 320)));
+  /** The closest the wheel zooms: ~68 art rows on screen (16x at 1080p), or the opening zoom where that is closer. */
+  readonly maxScale = Math.max(this.scale, Math.round(window.innerHeight / 67.5));
+  /** The wheel's rungs: every whole scale, so a notch is a small step (odd ones set a unit's art pixels 2 and 3
+   *  screen pixels wide by turns; the glide passes through fractional ones anyway). */
+  readonly ladder = Array.from({ length: this.maxScale }, (_, i) => i + 1);
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -66,11 +73,12 @@ export class GameRenderer {
   rtW = 1;
   rtH = 1;
   /**
-   * Low-res frame texels per art pixel: 2 wherever a texel is at least a screen pixel, for the Empire's generated
-   * sheets (pixel/genArt.ts), which carry twice our pixel density; our 1× art covers 2×2 texels, unchanged.
+   * Low-res frame texels per art pixel: the largest power of two at or under the scale, up to 4. A unit stands at
+   * half the field's scale (UPU) in its 2× generated texels (pixel/genArt.ts), so at 4 one of them is one frame
+   * texel; our 1× art covers 4×4. Toward 1× units fade to blips (pixel/strategic.ts, GameView).
    */
   get density() {
-    return this.scale >= 2 ? 2 : 1;
+    return this.scale >= 4 ? 4 : this.scale >= 2 ? 2 : 1;
   }
   /**
    * Light on the ground, four bytes per texel (LIGHT_N², interleaved): night light as a colour (rgb, its
@@ -424,9 +432,14 @@ export class GameRenderer {
   outlineRemove(_o: THREE.Object3D) {}
 
   resize() {
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.frameSize();
+  }
+
+  /** The low-res frame for the scale (and the window), not the canvas: a zoom's glide sets it each step. */
+  private frameSize() {
     const w = window.innerWidth,
       h = window.innerHeight;
-    this.renderer.setSize(w, h);
     const k = this.scale / this.density;
     this.rtW = Math.ceil(w / k);
     this.rtH = Math.ceil(h / k);
@@ -447,7 +460,7 @@ export class GameRenderer {
 
   setScale(s: number) {
     this.scale = s;
-    this.resize();
+    this.frameSize();
   }
 
   onQuality: (q: Quality) => void = () => {};

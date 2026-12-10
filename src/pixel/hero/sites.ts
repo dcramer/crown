@@ -128,7 +128,8 @@ function cottage(p: Pix, x: number, base: number, w: number, wallH: number, roof
   });
 }
 
-function village(p: Pix, F: number) {
+/** A market village (core/Market.ts): its well gives way to two stalls under striped awnings in the holder's colour. */
+function village(p: Pix, F: number, market = false) {
   // trodden yard
   layer(
     p,
@@ -150,21 +151,40 @@ function village(p: Pix, F: number) {
   cottage(p, 26, F + 15, 19, 8, 10, 2);
   // (a longer house in front: three of one silhouette read as a stamp)
   cottage(p, 5, F + 39, 24, 8, 9, 3);
+  if (market) stalls(p, F);
   // the well: a round stone rim round dark water, two posts, a crossbar and a rope to the bucket
-  layer(p, (q) => {
+  else layer(p, (q) => {
     q.ellipse(37, F + 37, 6, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x2a3430 : y < F + 36 ? G1 : hash2(x, y, 3) < 0.5 ? G2 : G3));
     q.rect(33, F + 31, 1, 6, W3);
     q.rect(41, F + 31, 1, 6, W3);
     q.rect(33, F + 31, 9, 1, W2);
   });
-  for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
-  layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  if (!market) {
+    for (let y = F + 32; y < F + 35; y++) p.set(37, y, 0x8a7a5c);
+    layer(p, (q) => q.rect(36, F + 34, 3, 2, 0x6a4e36));
+  }
   // a barrel by the front house
   layer(p, (q) => {
     q.rect(29, F + 41, 3, 4, W2);
     q.rect(29, F + 42, 3, 1, W4);
   });
   banner(p, 46, F + 12, 22);
+}
+
+/** Two market stalls side by side in the yard: posts, a counter heaped with wares, an awning striped canvas and team. */
+function stalls(p: Pix, F: number) {
+  const WARES = [0x8a3a2a, 0xb08a3a, 0x6a7a3a, 0xc8b48a, 0x5a4a6a];
+  for (const [x, y] of [[30, F + 29], [38, F + 33]] as [number, number][])
+    layer(p, (q) => {
+      // the counter on two posts, its wares in clumps
+      q.rect(x, y + 4, 9, 3, (xx, yy) => (yy === y + 4 ? W1 : xx === x ? W4 : W2));
+      for (let k = 0; k < 7; k++) q.set(x + 1 + k, y + 3, WARES[Math.floor(hash2(x + k, y, 31) * WARES.length)]);
+      q.rect(x, y - 2, 1, 6, W3);
+      q.rect(x + 8, y - 2, 1, 6, W3);
+      // the awning, sloped down to the front: stripes of canvas and the holder's colour
+      for (let j = 0; j < 3; j++) for (let i = -1; i < 10; i++) q.set(x + i, y - 4 + j, ((i + 1) >> 1) % 2 ? 0xd8ccb0 : TK[j ? 2 : 4]);
+      for (let i = -1; i < 10; i += 2) q.set(x + i, y - 1, TK[1]);
+    });
 }
 
 /** Standing stones in a ring; the well variant raises a glowing ley shard in the middle. */
@@ -459,7 +479,9 @@ function relic(p: Pix, F: number) {
  * A monster lair: a jagged crag of dark stone over a ragged cave mouth, eyes in the dark, a ring of
  * sharpened stakes with skulls, bones and a ribcage strewn on trampled earth.
  */
-function lair(p: Pix, F: number) {
+/** A monster lair; a graded den (core/Dens.ts) shows how hungry by what it keeps at its mouth: a Restless Den more
+ * skulls on stakes, a Hungry Den a heap of them and two torn red banners besides. */
+function lair(p: Pix, F: number, grade = 0) {
   // trampled, dark earth
   layer(
     p,
@@ -527,8 +549,44 @@ function lair(p: Pix, F: number) {
     ])
       q.rect(x, y, 4, 1, BONE[2]);
   });
+  if (grade) denMarks(p, F, grade);
 }
 
+/** What a graded den keeps at its mouth: skulls on stakes at its corners, and at a Hungry Den more of them, a heap of
+ * skulls before the mouth and two torn red banners either side of it. */
+function denMarks(p: Pix, F: number, grade: number) {
+  const BONE = [0x6e665a, 0x9a9280, 0xc4bca4];
+  const RAG = [0x5a1410, 0x7a2018, 0x9a2c20];
+  // (the lair's own 5×4 skull: smaller read as a blob)
+  const skull = (x: number, y: number) => {
+    layer(p, (q) => {
+      q.rect(x - 2, y - 3, 5, 3, BONE[2]);
+      q.rect(x - 1, y, 3, 1, BONE[1]);
+      q.set(x + 2, y - 2, BONE[1]);
+    });
+    p.set(x - 1, y - 2, INK);
+    p.set(x + 1, y - 2, INK);
+    p.set(x, y, INK);
+  };
+  const stakes: [number, number, number][] = grade > 1 ? [[2, F + 43, 12], [46, F + 43, 12], [9, F + 46, 9], [39, F + 46, 9]] : [[2, F + 43, 12], [46, F + 43, 12]];
+  for (const [x, y, h] of stakes) {
+    layer(p, (q) => q.rect(x, y - h, 1, h, W4));
+    skull(x, y - h - 1);
+  }
+  if (grade < 2) return;
+  for (const [x, y] of [[18, F + 44], [24, F + 45], [30, F + 44], [21, F + 40], [27, F + 40], [24, F + 36]]) skull(x, y);
+  for (const x of [10, 37]) {
+    layer(p, (q) => {
+      q.rect(x, F + 2, 1, 32, W4);
+      q.rect(x - 1, F + 2, 3, 1, W3);
+      // the rag hangs from the crossbar, torn ragged at its foot
+      for (let c = 0; c < 5; c++) {
+        const len = 11 + Math.floor(hash2(x + c, 7, 151) * 5);
+        for (let y = 0; y < len; y++) q.set(x + 1 + c, F + 3 + y, c === 0 ? RAG[0] : y < 2 ? RAG[2] : RAG[1]);
+      }
+    });
+  }
+}
 /**
  * A bridge-warden's post at mid-span (the deck itself is painted with the terrain): a tarred,
  * iron-banded post with a gallows arm and a small hanging lantern, its glow the only warm light on
@@ -559,12 +617,18 @@ export function mineWorksVein(vein: Vein): Pix {
   return p;
 }
 
+/** A village on a Market Road (render/Looks.ts gives it links 1). */
+export const MARKET_VILLAGE = hero(3, 24, (p, F) => village(p, F, true), [{ x: 15, y: 23, kind: 'smoke' }]);
+
+/** A Restless and a Hungry Den (render/Looks.ts gives them links 1 and 2). */
+export const LAIR_GRADED = [1, 2].map((k) => hero(3, 12, (p, F) => lair(p, F, k), [{ x: 41, y: 6, kind: 'smoke' }]));
+
 export const SITES_HERO: Partial<Record<BuildingKey, Hero>> = {
   bridge: hero(1, 14, bridgePost),
   crate: hero(1, 4, crate),
   relic: hero(1, 30, relic, [{ x: 8, y: 22, kind: 'magic' }]),
-  lair: hero(3, 12, lair, [{ x: 41, y: 6, kind: 'smoke' }]),
-  village: hero(3, 24, village, [{ x: 15, y: 23, kind: 'smoke' }]),
+  lair: hero(3, 12, (p, F) => lair(p, F), [{ x: 41, y: 6, kind: 'smoke' }]),
+  village: hero(3, 24, (p, F) => village(p, F), [{ x: 15, y: 23, kind: 'smoke' }]),
   leystone: hero(2, 14, leyStones),
   leywell: hero(2, 28, leyWell, [{ x: 16, y: 12, kind: 'magic' }]),
   mineworks: hero(3, 30, mineWorks),

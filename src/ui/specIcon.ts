@@ -1,31 +1,37 @@
 /**
- * A command icon for art drawn from a people's spec (docs/factions/IDENTITY.md §6): the field art itself, never a
- * separate design. A unit is shown whole (its idle, three-quarter from the front), a building framed on its tell
+ * A command icon for anything in generated art (docs/factions/IDENTITY.md §6): the field art itself, never a
+ * separate design. A people not yet redrawn from its spec shows its current generated art the same way, so an icon
+ * always matches what is on the field. A unit is shown whole (its idle, three-quarter from the front), a building framed on its tell
  * (`tell` in its gen meta); either cropped tight, lifted a step with a one-texel light rim on its sky side, on a
  * mid-value plate tinted by its people, so a dark people reads as clearly as a light one.
  */
 import { FACTIONS, type BuildingKey, type Faction, type Side, type UnitKey } from '../core/defs';
-import { genAnchor, genBuilding, genTell, genUnit } from '../pixel/genArt';
+import { genBuilding, genTell, genUnit } from '../pixel/genArt';
 import type { Pix } from '../pixel/Pix';
 import { upscale } from './fine';
 
-const FACE = ['', 'm0', 'gun', 'gun0'];
+// the look an icon shows: a gun before its crew, a squad's first man, an Age's first look (the Empire's Archer is
+// variant 1), and an Uprooted Ancient as the Ancient of Woes it walked out of
+const FACE = ['', 'gun', 'gun0', 'm0', '1', '2', 'barracks'];
 
-/** The look's art for its icon (2× texels), or null where it isn't drawn from its spec. */
-function art(kind: 'unit' | 'building', key: string, f: Faction): { p: Pix; box: [number, number, number, number] | null } | null {
+/** The look's art for its icon (2× texels), or null where it has no generated art. */
+function art(kind: 'unit' | 'building', key: string, f: Faction, look: number): { p: Pix; box: [number, number, number, number] | null } | null {
   if (kind === 'unit') {
-    for (const v of FACE) {
+    // (the look it's trained in first: an Empire soldier's helm steps up with the Ages, its look being its variant)
+    for (const v of look ? [String(look), ...FACE] : FACE) {
       const g = genUnit(f, key as UnitKey, v);
-      if (g?.ay !== undefined) return { p: g.frames[1][0], box: null };
+      if (g) return { p: g.frames[1][0], box: null };
     }
     return null;
   }
-  const g = genBuilding(f, key as BuildingKey, 0);
-  return g && genAnchor(f, key as BuildingKey, 0) !== undefined ? { p: g, box: genTell(f, key as BuildingKey) } : null;
+  // (the first Age that has it: most of the Empire's buildings stand only from the Feudal Age on)
+  const g = [0, 16, 32, 48].map((links) => genBuilding(f, key as BuildingKey, links)).find((p) => p) ?? null;
+  // (one redrawn from its spec is framed on its tell; older generated art shows the whole building, cropped tight)
+  return g ? { p: g, box: genTell(f, key as BuildingKey) } : null;
 }
 
-export function specIcon(kind: 'unit' | 'building', key: string, f: Faction, team: Side, w: number, h: number): HTMLCanvasElement | null {
-  const a = art(kind, key, f);
+export function specIcon(kind: 'unit' | 'building', key: string, f: Faction, team: Side, w: number, h: number, look = 0): HTMLCanvasElement | null {
+  const a = art(kind, key, f, look);
   if (!a) return null;
   const src = a.p.toCanvas(team);
   // tight to the figure, or to the tell's share of the building's own box

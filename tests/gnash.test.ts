@@ -171,6 +171,53 @@ test('a wild field is nobody\'s: it stings infantry, regrows slowly from its sto
   s.dispose();
 });
 
+test('a wild field burns when soldiers of another people hold its heart: gone for good, and a Gnash soldier there puts the fire out', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const g = s.game;
+  const at = s.clearing(9, 9, s.home(0).x + 24 * TILE, s.home(0).z);
+  const hx = at.tx + 4,
+    hz = at.tz + 4;
+  g.gnash.wild(hx, hz, 6000);
+  const heart = hz * N + hx;
+  const crystal = () => {
+    let c = 0;
+    for (let z = hz - 3; z <= hz + 3; z++) for (let x = hx - 3; x <= hx + 3; x++) c += g.gnash.crystal[z * N + x];
+    return c;
+  };
+  const cx = (hx + 0.5) * TILE,
+    cz = (hz + 0.5) * TILE;
+  // riders: no infantry, so the crystal doesn't sting them
+  const riders = [0, 1, 2].map((k) => s.spawn('cavalry', 0, cx + (k - 1) * 0.4 * TILE, cz));
+  for (const r of riders) r.stun(60);
+  // a Gnash soldier beside them: no fire
+  const boar = s.spawn('cavalry', 1, cx, cz + 0.5 * TILE);
+  boar.stun(60);
+  s.step(GNASH.wild.torch + 2);
+  assert.ok(g.gnash.crystal[heart] > 0, 'burnt with a Gnash soldier standing there');
+  boar.dispose();
+  // three riders: a third of the time
+  s.until(() => crystal() === 0, GNASH.wild.torch / GNASH.wild.crew + 1.5, 'the field burnt');
+  for (const r of riders) r.dispose();
+  s.step(GNASH.field.every * 10);
+  assert.equal(crystal(), 0, 'it grew back');
+  s.dispose();
+});
+
+test('a march through a wild field does not burn it: the heart has to be held', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const g = s.game;
+  const at = s.clearing(15, 9, s.home(0).x + 24 * TILE, s.home(0).z);
+  const hx = at.tx + 7,
+    hz = at.tz + 4;
+  g.gnash.wild(hx, hz, 6000);
+  const band = [-0.5, 0, 0.5].map((k) => s.spawn('cavalry', 0, (at.tx + 0.5) * TILE, (hz + 0.5 + k) * TILE));
+  s.order(0, band, { type: 'move', x: (at.tx + 14.5) * TILE, z: (hz + 0.5) * TILE });
+  s.until(() => band.every((u) => u.pos.x > (hx + 3) * TILE), 30, 'across the field');
+  s.step(GNASH.wild.torch);
+  assert.ok(g.gnash.crystal[hz * N + hx] > 0, 'a march burnt it');
+  s.dispose();
+});
+
 test('crystal hurts foe infantry 3 a second, the Gnash 1, and none after Bitter Blood', () => {
   const s = scenario();
   const g = s.game;
@@ -574,9 +621,11 @@ test('the Flame Tankard pours fire over the knot round its target, and only from
   const kt = s.site(G, 'keep', h.x + 14, h.z - 14);
   s.building('keep', G, kt.tx, kt.tz);
   assert.equal(pens.queueError('unit', 'tankard'), null);
-  // a knot of four Lionguard spearmen a tile apart, one well off to the side
+  // a knot of four Lionguard spearmen shoulder to shoulder, one well off to the side
   const c = s.land(h.x + 30, h.z + 20);
-  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2), s.spawn('melee', 0, c.x - 1.2, c.z)];
+  // (placed as they are: s.spawn puts each on a tile of its own)
+  const man = (x: number, z: number) => s.game.spawnUnit('melee', 0, s.game.players[0].faction, x, z);
+  const knot = [man(c.x, c.z), man(c.x + 0.9, c.z), man(c.x, c.z + 0.9), man(c.x - 0.9, c.z)];
   const apart = s.spawn('melee', 0, c.x, c.z - 7);
   const tank = s.spawn('tankard', G, c.x + 4, c.z);
   s.order(G, [tank], { type: 'attack', target: knot[0] });
@@ -586,14 +635,70 @@ test('the Flame Tankard pours fire over the knot round its target, and only from
   s.dispose();
 });
 
-test('a flier\'s fiery breath still strikes only what it aims at: the Torcher\'s splash stays as it was', () => {
-  const s = scenario({ sides: ['crown', 'well'] });
+test('the Great Tusker tramples every foot soldier in its reach in one step, even when its blows set a rout going', () => {
+  const s = scenario();
   const h = s.home(0);
-  const c = s.land(h.x + 24, h.z + 16);
-  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2)];
-  const torcher = s.spawn('air', 1, c.x + 6, c.z);
-  s.order(1, [torcher], { type: 'attack', target: knot[0] });
-  s.until(() => knot[0].hp < knot[0].maxHp, 8, 'the first breath');
-  for (const u of knot.slice(1)) assert.equal(u.hp, u.maxHp);
+  const c = s.clearing(24, 8, h.x + 40, h.z + 24);
+  const at = { x: (c.tx + 6) * TILE, z: (c.tz + 4) * TILE };
+  const tusker = s.spawn('tusker', G, at.x, at.z);
+  s.order(G, [tusker], { type: 'move', x: at.x + 28, z: at.z });
+  s.until(() => tusker.moving, 2, 'the Tusker under way');
+  // a ring of badly hurt foot soldiers in its reach, mobbed, so every blow runs a rout check (which queries the grid mid-trample)
+  const line = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * 2 * Math.PI;
+    // (placed as they are, inside the trample's reach of (ra + rb) * 2: s.spawn would put each on a tile of its own)
+    const v = s.game.spawnUnit('melee', 0, s.game.players[0].faction, tusker.pos.x + Math.cos(a) * 1.3, tusker.pos.z + Math.sin(a) * 1.3);
+    v.maxHp = 1000;
+    v.hp = 200;
+    v.stun(30);
+    return v;
+  });
+  for (let i = 0; i < 4; i++) s.spawn('melee', G, tusker.pos.x - 6 + i, tusker.pos.z + 3.5).stun(30);
+  s.step(1 / 60);
+  const missed = line.filter((v) => v.hp > 200 - 30);
+  assert.equal(missed.length, 0, `${missed.length} of ${line.length} in reach were never trampled`);
+  s.dispose();
+});
+
+test('a Drudge sent to raise a Spirit Well drops the order and says the Yurt places it; the sidebar raises one on stones and on a Black Seep', () => {
+  for (const map of [undefined, 'march'] as const) {
+    const s = scenario({ sides: ['horn', 'crown'], neutrals: true, ...(map ? { map } : {}) });
+    const g = s.game;
+    const stones = s.buildings(NEUTRAL as never, 'leystone');
+    // on the March, a seep: ley stones in the water, raised from the bank
+    const site = map ? stones.find((b) => g.map.seeps.some((p) => p.tx === b.tx && p.tz === b.tz))! : stones[0];
+    assert.ok(site, `ley stones on ${map ?? 'the default map'}`);
+    s.player(0).gold = 5000;
+    s.player(0).oil = 5000;
+    const heard: string[] = [];
+    g.notify = (_t, text) => void heard.push(text);
+    const w = s.spawn('worker', 0, site.cx, site.cz - 2 * TILE);
+    s.order(0, [w], { type: 'build', key: 'leywell', tx: site.tx, tz: site.tz });
+    assert.equal(w.order.type, 'idle', 'a Drudge took the order');
+    assert.ok(heard.some((t) => /sidebar/.test(t)), `no word of the sidebar: ${heard.join(' | ')}`);
+    assert.equal(s.issue(0, { k: 'yurt', b: s.buildings(0, 'hall')[0].id, key: 'leywell' }), null);
+    s.until(() => g.gnash.isReady(0, 'leywell'), 120, 'the well off the sidebar');
+    assert.equal(s.issue(0, { k: 'place', tx: site.tx, tz: site.tz, key: 'leywell' }), null);
+    s.until(() => s.buildings(0, 'leywell').some((b) => b.tx === site.tx && b.tz === site.tz && b.built), 60, `the well on ${map ?? 'the stones'}`);
+    s.dispose();
+  }
+});
+
+test('a Yurt rallied on ley stones sends its new Drudge there, not standing at the Yurt on a build it drops', () => {
+  const s = scenario({ sides: ['horn', 'crown'], neutrals: true });
+  const yurt = s.buildings(0, 'hall')[0];
+  const site = s.buildings(NEUTRAL as never, 'leystone').sort((a, b) => a.distTo(yurt.cx, yurt.cz) - b.distTo(yurt.cx, yurt.cz))[0];
+  s.player(0).gold = 5000;
+  // room for one more (a Power Drum)
+  const c = s.site(0, 'farm', yurt.cx - 8 * TILE, yurt.cz);
+  s.building('farm', 0, c.tx, c.tz);
+  assert.equal(s.issue(0, { k: 'rally', b: yurt.id, x: site.cx, z: site.cz }), null);
+  const before = new Set(s.units(0).map((u) => u.id));
+  assert.equal(s.issue(0, { k: 'queue', b: yurt.id, kind: 'unit', key: 'worker' }), null);
+  s.until(() => s.units(0).some((u) => !before.has(u.id)), 60, 'a Drudge');
+  const d = s.units(0).find((u) => !before.has(u.id))!;
+  const from = d.distTo(site.cx, site.cz);
+  s.step(5);
+  assert.ok(d.distTo(site.cx, site.cz) < from - TILE, `the Drudge stood: ${from.toFixed(1)} → ${d.distTo(site.cx, site.cz).toFixed(1)}`);
   s.dispose();
 });

@@ -4,14 +4,15 @@
  * Layout (south-west start vs north-east start):
  * - a meandering river runs corner to corner between the two halves, crossed by a bridge at the
  *   centre, a ford on each flank and a bridge out near each far corner;
- * - each base sits on a plateau with two ramps, and a hill on each side overlooks the centre;
+ * - each base sits on a plateau with two ramps, and a hill on each side overlooks the centre, a Mending Spring on it;
  * - mountain massifs split each half into north, centre and south lanes;
  * - marsh lines the river in the lowlands, woods belt the edges and fill the gaps;
- * - roads (two tiles wide) link the bases to every crossing.
+ * - roads (two tiles wide) link the bases to every crossing;
+ * - the Fold Doors: an arch in each half's north lane, each stepping out of the other (src/core/Doors.ts).
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
-import type { GameMap } from './GameMap';
-import { generateDuel, type DuelSpec } from './duel';
+import { N, type GameMap } from './GameMap';
+import { generateDuel, type DuelSpec, type P } from './duel';
 
 const VALE: DuelSpec = {
   river: { bridges: [0.5, 0.14, 0.86], fords: [0.31, 0.69] },
@@ -116,4 +117,34 @@ const VALE: DuelSpec = {
 
 export function generateVale(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, VALE);
+  // the Warcraft homage (docs/MAP-HOMAGES.md): a Mending Spring on each half's hill, east of the road over it
+  map.springs.push({ tx: 106, tz: 160 }, { tx: 254 - 106, tz: 254 - 160 });
+  // and the Fold Doors: an arch in the north lane's clearing, its twin the same arch turned half round, on the far half
+  const at = doorAt(map, [40, 114]);
+  if (at) map.doors.push({ tx: at[0], tz: at[1] }, { tx: N - 2 - at[0], tz: N - 2 - at[1] });
+}
+
+/** The 2×2 spot nearest `mark` on land of one level with two tiles clear round it (wood is cut) and off the road, clear
+ * of every site, as is its half-turned twin. */
+function doorAt(map: GameMap, [mx, mz]: P): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 2; z < tz + 4; z++)
+      for (let x = tx - 2; x < tx + 4; x++) {
+        const i = z * N + x;
+        if (!map.woodFree(x, z) || map.road[i] || map.level[i] !== map.level[tz * N + tx]) return false;
+      }
+    return sites.every((o) => o.tx >= tx + 6 || o.tx + o.s + 4 <= tx || o.tz >= tz + 6 || o.tz + o.s + 4 <= tz);
+  };
+  for (let r = 0; r < 16; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const tx = mx + dx,
+          tz = mz + dz;
+        if (!open(tx, tz) || !open(N - 2 - tx, N - 2 - tz)) continue;
+        for (const [x0, z0] of [[tx, tz], [N - 2 - tx, N - 2 - tz]]) for (let z = z0 - 2; z < z0 + 4; z++) for (let x = x0 - 2; x < x0 + 4; x++) map.trees[z * N + x] = 0;
+        return [tx, tz];
+      }
+  return null;
 }

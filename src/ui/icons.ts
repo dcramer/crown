@@ -35,8 +35,8 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
   const id = `${kind}:${key}:${faction}:${team}:${size}:${look}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
-  // art drawn from its people's spec shows itself whole, or framed on its tell (IDENTITY.md §6)
-  const spec = specIcon(kind, key, faction, team, ICON[size].w, ICON[size].h);
+  // generated art shows itself whole, or framed on its tell (IDENTITY.md §6)
+  const spec = specIcon(kind, key, faction, team, ICON[size].w, ICON[size].h, look);
   if (spec) {
     const url = spec.toDataURL('image/png');
     iconCache.set(id, url);
@@ -448,7 +448,7 @@ export function gradeCanvas(c: HTMLCanvasElement) {
 
 /** A research's glyph name: the kit it betters, or the spell it teaches. */
 export function researchGlyph(k: ResearchKey, f: Faction) {
-  if (k === 'bitterblood') return 'armor';
+  if (k === 'bitterblood' || k === 'gloom') return 'armor';
   if (k === 'exactor2') return 'harvest';
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';

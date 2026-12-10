@@ -297,8 +297,17 @@ export class CompaniesPlan extends Plan {
     for (const m of men) if (site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 && (!at || m.order.type === 'standGround')) at = m;
     if (at) {
       if (at.order.type !== 'standGround') at.command({ type: 'standGround' });
-      // (a squad holding the far stake stands as a body, as a post: at ease, its men chased what came and won fewer fights)
-      for (const m of men) if (m !== at && (guard ? m.order.type === 'idle' && site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 : m.order.type === 'standGround')) m.command({ type: guard ? 'standGround' : 'idle' });
+      if (!guard) {
+        for (const m of men) if (m !== at && m.order.type === 'standGround') m.command({ type: 'idle' });
+        return;
+      }
+      // a squad holding the far stake stands as a body, as a post (at ease, its men chased what came and won fewer
+      // fights), anywhere about it: held to the planting reach, the men a few tiles off stood idle there for minutes
+      for (const m of men) {
+        if (m === at || m.order.type !== 'idle') continue;
+        if (site.distTo(m.pos.x, m.pos.z) <= 5 * TILE) m.command({ type: 'standGround' });
+        else this.g.issueMove([m], at.pos.x, at.pos.z, 'move');
+      }
       return;
     }
     const dx = lead.pos.x - site.cx,
@@ -396,7 +405,8 @@ export class CompaniesPlan extends Plan {
     for (const sq of co.squads) {
       if (sq.team !== p.team || sq.key === 'worker' || this.refit.has(sq.id) || sq.men.length * 3 > sq.size) continue;
       const lead = sq.men[0];
-      if (lead.hidden || hall.distTo(lead.pos.x, lead.pos.z) < 14 * TILE) continue;
+      // (nor its man out scouting: a squad short of men, its one far off on the walk, ran home with him before he'd seen the foe)
+      if (lead.hidden || hall.distTo(lead.pos.x, lead.pos.z) < 14 * TILE || sq.men.some((m) => this.core.scouting(m))) continue;
       if (g.apply(p.team, { k: 'retreat', u: sq.men.map((m) => m.id) }) === null) {
         this.refit.set(sq.id, g.time + 60);
         this.duty.delete(sq.id);
@@ -559,7 +569,7 @@ export class CompaniesPlan extends Plan {
       let mark: Unit | null = null,
         bd = 40 * TILE;
       for (const { u: e, x, z } of this.foeUnits()) {
-        if (e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.5) continue;
+        if (e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.25) continue;
         const d = dhypot(x - u.pos.x, z - u.pos.z);
         if (d < bd) {
           bd = d;

@@ -83,6 +83,8 @@ const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15,
 /** The howdah's spears: reach (tiles), rhythm (s), and the blow (thrown, so Pierce). */
 const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
 const trampled = new WeakMap<Unit, number>();
+/** The trample's hits, copied out of the grid's shared array (reused, so nothing is allocated a step). */
+const underfoot: Entity[] = [];
 const throws = new WeakMap<Unit, number>();
 const howdah = new Vec3();
 
@@ -110,11 +112,15 @@ export function tuskerTick(u: Unit, dt: number) {
   // it walks through foot soldiers, not round them; in a stampede it doesn't care whose
   const wild = g.time < u.stampedeUntil;
   if (!u.moving && !wild) return;
-  // (foot soldiers keep twice their combined radii from it, so that is how close it comes)
-  for (const e of g.spatial.near(u.pos.x, u.pos.z, u.radius * 2 + 2)) {
+  // (foot soldiers keep twice their combined radii from it, so that is how close it comes; the hits are copied
+  // first, since a blow's rout check queries the grid and refills the shared array)
+  const near = g.spatial.near(u.pos.x, u.pos.z, u.radius * 2 + 2);
+  underfoot.length = 0;
+  for (const e of near) underfoot.push(e);
+  for (const e of underfoot) {
     if (e === u || e.dead || e.kind !== 'unit') continue;
     const v = e as Unit;
-    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.5 || v.key === 'critter') continue;
+    if (v.domain !== 'land' || v.hidden || v.def.radius > 0.25 || v.key === 'critter') continue;
     if (!wild && (g.allied(v.team, u.team) || (v.team === NEUTRAL && !g.isMonster(v)))) continue;
     if (dhypot(v.pos.x - u.pos.x, v.pos.z - u.pos.z) > (u.radius + v.radius) * 2 + 0.2 || (trampled.get(v) ?? -1) > g.time) continue;
     trampled.set(v, g.time + 1);

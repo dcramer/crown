@@ -7,7 +7,8 @@
  * One instance each in one batch, drawn under the sprites and under the selection ring.
  */
 import * as THREE from 'three';
-import { PPU } from './Renderer';
+// (drawn on the units' grid, UPU: a mark's stroke stays the screen width it was before units halved, 2026-12-09)
+import { UPU as PPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
 import type { UnitSprite } from '../pixel/unitBatch';
 

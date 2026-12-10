@@ -6,7 +6,9 @@
  * - a mountain ridge splits each pair of neighbours, broken by a pass halfway along;
  * - in each gap between neighbours, nearer the middle: a village, then a lair guarding a rich vein;
  * - a lake fills the heart of the realm, ringed with marsh: open water, and the long way round;
- * - roads run from every hall to the lake shore, woods fill what's left.
+ * - roads run from every hall to the lake shore, woods fill what's left;
+ * - a Relic Shrine by the shore in each sector (src/core/Shrines.ts), and a Wayside Altar between each pair of
+ *   neighbours (src/core/Altars.ts).
  * Noise is read in a sector's own mirrored angle, so every side gets the same ground.
  */
 import { createNoise2D } from 'simplex-noise';
@@ -250,6 +252,12 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
   place(polar(startR - 14, a + 0.22), 2, map.leys); // home ley stone: every layout
   place(polar(lakeR + L.leyR, a + sector * L.leyA), 2, map.leys); // contested, down by the shore
   place(polar(lakeR + L.lairR, a + sector * L.lairA), 3, map.lairs); // beside the rich vein
+  // the Age of Mythology homage (docs/MAP-HOMAGES.md): a Relic Shrine by the shore in each sector, a quarter round
+  // from its ley stone toward the neighbour on the left (src/core/Shrines.ts)
+  place(polar(lakeR + 7, a - sector * 0.25), 2, map.shrines);
+  // and a Wayside Altar between each pair of neighbours, on the line between their sectors short of the ridge's inner
+  // end, the same walk from both (src/core/Altars.ts)
+  place(polar(ridgeIn - 7, a + sector / 2), 2, map.altars);
   // Wellwright ruins: one of each kind per sector, clear of every other site
   for (let k = 0; k < 3; k++) {
     const want = polar(L.ruinR[k], a + sector * L.ruinA[k]);

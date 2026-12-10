@@ -26,17 +26,29 @@ Three affect every people:
    [scale-silhouette.png](../art/production/identity/scale-silhouette.png). The art is today's, fitted to each sheet's
    target sizes. A gold tick on each house marks where the Age of Empires II man would stand.
 
-   **Chosen: B, units at 0.75 (the user, 2026-12-09), provisionally.** The user's worry: "i worry about visually being
-   able to identify them at scale". At true screen size
-   ([screen-colour.png](../art/production/identity/screen-colour.png): 1080p, camera scale 4, so each pixel at 1× is
-   4 screen pixels), a man at B is about 70 screen pixels tall, so the risk is look-alikes, not size. It holds only if:
-   - **the tell is at least 3 px at 1× in its smallest dimension** (12 screen pixels at scale 4, 9 at scale 3, a
-     1366×768 laptop), and changes the silhouette (§4);
-   - **the silhouette lineup passes a read at B before any art is generated**: mixed crowds of every people at true
-     size, at camera scale 3 and 4, by day and night, against the role bar in DISTINCTNESS (≥90% for worker, caster,
-     siege, cavalry and ranged). If it fails, units go back to 0.85, not to A.
+   **Chosen: units at half the field's scale (the user, 2026-12-09: "make buildings bigger tho. like we're aiming for
+   kind of a diff scale", "i want units to feel a little realistic, and we'll use zoom out and/or larger maps"),
+   toward SupCom, past AoE2.** It replaces B (units at 0.75), chosen earlier the same day. Every look keeps its
+   sheet. A unit is drawn at 16 px per world unit (`UPU` in `src/render/Renderer.ts`), a building, a tree and the
+   ground at 8 (`PPU`). So an 18 px man stands 9 of the field's pixels, about 0.35 of a 26 px house, near AoE2's 0.4.
+   The sim halved with it: every unit's `radius` (`defs.ts`) and its stature (`stature.ts`). Speeds, ranges and
+   areas stayed in world units.
 
-   AoE2's full 0.4 would make a man 10 px at 1×, too few for our pixel art.
+   The user's worry ("i worry about visually being able to identify them at scale") is met by the camera, not the
+   art ([the plates](../art/production/director/r22/scale/README.md)):
+   - **The opening zoom is 6× at 1080p** (scaled with the screen), a base and its approaches in one view, as SupCom
+     and AoE2 open; a man stands about 53 screen pixels tall. The first cut opened at 10× (a man 90 px tall, as at
+     the old 5×); the user played it as "hella far in" (2026-12-10).
+   - **Generated texels match on screen.** The 2× generated art lands one texel per frame texel (`Renderer.density`
+     4: 1.5 screen pixels at 6×, 2.5 at 10×).
+   - **The wheel:** every whole scale from 1× to 16×, so a notch is a small step, gliding between them in 0.13 s
+     with the ground under the pointer held still (`CameraRig`). Units stay sprites down to 2× (a man ~18 px) and
+     are strategic blips at 1× (~9 px), dithered in over the bodies on the glide between; the war table opens past 1×.
+   - **The tell rule:** a role's tell is at least 3 of the unit's own pixels in its smallest dimension (15 screen
+     pixels at 10×, 9 at 6×), and changes the silhouette (§4).
+   - **The silhouette lineup** is read at the opening zoom and at 6×, by day and night, against the role bar in
+     DISTINCTNESS (≥90% for worker, caster, siege, cavalry and ranged).
+
 2. **Foot-unit icons: whole figure or head and shoulders.** Three sheets ask. Everything that isn't on foot is shown
    whole either way. **Recommended:** whole figures throughout, cropped tight, the Age of Empires II way. A bust hides
    the posture and kit that now tell the foot units apart.
@@ -133,8 +145,9 @@ Nothing is redrawn piecemeal. A unit or building that misses its row of the shee
 ## 1. Size: Age of Empires II's ladder
 
 A player must see at a glance which units are big deals. Age of Empires II does it with four plain steps, and so do we.
-Sizes are height × length at 1× (8 px per world unit, a tile is 16 px), with units at 0.75 (the user's pick, above):
-a man is 18 px and a house (2×2) is 32 × 26.
+Sizes are height × length in each look's own pixels: a unit's at 16 per world unit, a building's at 8 (a tile is 16
+px). A man is 18 px, 1.1 world units tall, and a house (2×2) is 32 × 26, 3.25 world units tall, so a man stands about
+0.35 of a house (decision 1).
 
 | Step | What | AoE2 | Height × length |
 |---|---|---|---|

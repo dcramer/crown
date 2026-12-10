@@ -5,12 +5,17 @@
  * - each side's two halls sit in its corner of the map, the west hall and the south hall, sharing a pocket vein
  *   between them; the far side's two are their 180° mirror;
  * - the Moot Hill stands in the middle of an open field, a ramp toward each hall, with the rich veins on top;
- * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn.
+ * - lightning sets the dry woods alight now and then (src/core/Wildfire.ts), so the field widens as they burn;
+ * - two Relic Shrines on the hill (src/core/Shrines.ts), each on the line between the corners;
+ * - a Boar Wallow in each side's half of the field, on that line too (src/core/Wallows.ts);
+ * - a stray flock of sheep in the field before each hall (src/core/Flocks.ts);
+ * - a Market Road between each side's two field villages (src/core/Market.ts).
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
-import type { GameMap } from './GameMap';
-import { generateDuel, type DuelSpec, type P } from './duel';
+import { N, type GameMap } from './GameMap';
+import { generateDuel, strayFlocks, type DuelSpec, type P } from './duel';
+import { dhypot } from '../core/dmath';
 
 const M = 255;
 /** A point's reflection across the line from the south-west corner to the middle (a tile centre's is N − the other). */
@@ -127,4 +132,44 @@ const MOOT: DuelSpec = {
 
 export function generateMoot(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, MOOT);
+  // the Age of Empires homage (docs/MAP-HOMAGES.md): a Relic Shrine on the hill toward each side, both on the line
+  // between the corners, so a side's two halls walk alike to each; the far one is the near one turned half round
+  map.shrines.push({ tx: 124, tz: 130 }, { tx: M - 1 - 124, tz: M - 1 - 130 });
+  // and a Boar Wallow in each side's half of the field, on the same line (Wallows.ts): the open tile nearest the mark
+  const w = wallowAt(map);
+  if (w) map.wallows.push({ tx: w[0], tz: w[1] }, { tx: M - 1 - w[0], tz: M - 1 - w[1] });
+  // and a stray flock out in the field before each hall (Flocks.ts): the west hall's, its reflection for the south
+  // hall, and both turned half round for the far side (twins next to each other, so their sheep stand turned too)
+  map.flocks.push(...strayFlocks(map, [62, 120]));
+  // and the Market Road (Market.ts): a side's two field villages, the west hall's and the south hall's (its reflection,
+  // as the generator reflects a village's spot, give or take its drift), the pair nearest the middle; the far side's
+  // the same villages turned half round
+  const near = (x: number, z: number) => map.villages.find((o) => Math.abs(o.tx - x) <= 8 && Math.abs(o.tz - z) <= 8);
+  const mid = (v: { tx: number; tz: number }) => dhypot(v.tx + 1.5 - N / 2, v.tz + 1.5 - N / 2);
+  const pairs = map.villages
+    .filter((v) => v.tz > v.tx + 8)
+    .flatMap((v) => {
+      const r = near(M + 1 - v.tz, M + 1 - v.tx);
+      const t = near(M - 2 - v.tx, M - 2 - v.tz);
+      const tr = r && near(M - 2 - r.tx, M - 2 - r.tz);
+      return r && r !== v && t && tr ? [{ v, r, t, tr }] : [];
+    })
+    .sort((a, b) => mid(a.v) + mid(a.r) - mid(b.v) - mid(b.r) || a.v.tx - b.v.tx);
+  if (pairs.length) map.markets.push([pairs[0].v, pairs[0].r], [pairs[0].t, pairs[0].tr]);
+}
+
+/** The 2×2 spot on the line between the corners (tx + tz = M − 1) nearest [92, 162] that is open land off the road
+ * with a tile clear round it and clear of every site, as is its half-turned twin. */
+function wallowAt(map: GameMap): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins, ...map.shrines].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 1; z < tz + 3; z++) for (let x = tx - 1; x < tx + 3; x++) if (!map.landFree(x, z) || map.road[z * N + x]) return false;
+    return sites.every((o) => o.tx >= tx + 6 || o.tx + o.s + 4 <= tx || o.tz >= tz + 6 || o.tz + o.s + 4 <= tz);
+  };
+  for (let d = 0; d < 24; d++)
+    for (const tx of [92 + d, 92 - d]) {
+      const tz = M - 1 - tx;
+      if (open(tx, tz) && open(M - 1 - tx, M - 1 - tz)) return [tx, tz];
+    }
+  return null;
 }

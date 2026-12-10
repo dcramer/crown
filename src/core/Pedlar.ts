@@ -4,7 +4,7 @@
  * stock of each, which comes back over time, and it hires out lairbreakers (in their own make, so a
  * hired one earns no Free Company shares: Companies.isCompany). Buying is the `buy` command.
  */
-import { NEUTRAL, PEDLAR_REACH, UNITS, WARES, WARE_NAMES, type Team, type WareKey } from './defs';
+import { NEUTRAL, PEDLAR_REACH, WARES, WARE_NAMES, unitDef, type Team, type WareKey } from './defs';
 import type { Game } from './Game';
 import { Unit } from '../entities/Unit';
 import { N, TILE, tc, toTile } from '../world/GameMap';
@@ -143,7 +143,7 @@ export class Pedlar {
     if (!s.n) return `Sold out: more in ${Math.ceil(s.at - this.g.time)} seconds`;
     const p = this.g.players[team];
     const hire = WARES[k].hire;
-    if (hire && p.foodUsed + UNITS[hire.unit].food > p.foodCap) return 'Not enough supply';
+    if (hire && p.foodUsed + unitDef(hire.faction, hire.unit).food > p.foodCap) return 'Not enough supply';
     const lack = cost && p.lacking(WARES[k].cost);
     if (lack) return `Not enough ${lack === 'oil' ? 'aether' : lack}`;
     return null;

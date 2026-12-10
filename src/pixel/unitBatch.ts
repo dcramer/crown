@@ -9,13 +9,15 @@
 import * as THREE from 'three';
 import { NEUTRAL } from '../core/defs';
 import { WORLD } from '../world/GameMap';
-import { PPU, type PixelCamera } from '../render/Renderer';
+import { PPU, UPU, type PixelCamera } from '../render/Renderer';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { LIGHT_CYAN, toTeamHue } from './mw';
 import { TEAM_RAMPS } from './palette';
 import { QuadBatch as Batch } from '../render/QuadBatch';
 import { StatusMarks } from './statusMarks';
+import { BLIP, BLIP_CELLS, blipAtlas } from './strategic';
+import { TEAM_CSS } from './palette';
 
 /** What a sheet needs to be drawn from (pixel/sprites.ts `unitSheet`). */
 export interface BatchSheet {
@@ -69,6 +71,9 @@ export class UnitSprite {
   head = 0;
   headF = 0;
   headY = 0;
+  /** Its strategic icon's cell (pixel/strategic.ts), drawn instead of the body at the far zooms, and whether it is selected. */
+  icon = 0;
+  picked = false;
   /** The body's offset from the root, in world units. */
   readonly ox: number;
   readonly oy: number;
@@ -83,8 +88,8 @@ export class UnitSprite {
     this.root = root;
     this.base = domain === 'land';
     this.air = domain === 'air';
-    this.ox = (sheet.fw / 2 - sheet.ax) / PPU;
-    this.oy = (sheet.ay - sheet.fh / 2) / PPU;
+    this.ox = (sheet.fw / 2 - sheet.ax) / UPU;
+    this.oy = (sheet.ay - sheet.fh / 2) / UPU;
     // (in step with the frame: sized for the old three-quarter units, the ring hid under the full-size feet)
     // (a flyer's shadow and ring grow with its frame: capped at the infantry's 28, the larger flyers sat over a
     // shadow too small to belong to them)
@@ -501,10 +506,10 @@ attribute vec4 aPos; // root x, y, z; width (world units)
 varying vec2 vUv;
 varying float vW;
 void main() {
-  vec3 wp = aPos.xyz + vec3(0.1, -0.05, -0.01) + vec3(position.x * aPos.w, position.y * ${(6 / PPU).toFixed(4)}, 0.0);
+  vec3 wp = aPos.xyz + vec3(0.1, -0.05, -0.01) + vec3(position.x * aPos.w, position.y * ${(6 / UPU).toFixed(4)}, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vUv = uv;
-  vW = aPos.w * ${PPU.toFixed(1)};
+  vW = aPos.w * ${UPU.toFixed(1)};
 }`;
 
 // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
@@ -542,6 +547,47 @@ void main() {
 }`;
 
 /** The batched unit sprites of one game's scene. */
+
+const BLIP_VERT = /* glsl */ `
+attribute vec4 aPos; // root x, y, z; atlas cell
+attribute vec3 aFill;
+attribute vec3 aEdge;
+uniform float uK; // screen pixels a world unit
+varying vec2 vUv;
+varying vec3 vFill;
+varying vec3 vEdge;
+void main() {
+  // one icon pixel a screen pixel, on the screen's grid: the middle on a pixel's centre (x, and height less depth)
+  vec3 c = vec3((floor(aPos.x * uK) + 0.5) / uK, (floor(aPos.y * uK) + 0.5) / uK, floor(aPos.z * uK) / uK);
+  gl_Position = projectionMatrix * viewMatrix * vec4(c + vec3(position.xy * ${BLIP.toFixed(1)} / uK, 0.0), 1.0);
+  vUv = vec2((uv.x + aPos.w) / ${BLIP_CELLS.toFixed(1)}, uv.y);
+  vFill = aFill;
+  vEdge = aEdge;
+}`;
+const BLIP_FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform float uFade;
+varying vec2 vUv;
+varying vec3 vFill;
+varying vec3 vEdge;
+void main() {
+  vec3 m = texture2D(map, vUv).rgb;
+  if (m.r + m.g + m.b < 0.5) discard;
+  // fading in over the body: an ordered dither on the frame's grid, as SupCom's icons fade over its models (the
+  // alpha channel is the grade's tag, not coverage)
+  vec2 q = mod(floor(gl_FragCoord.xy), 4.0);
+  vec2 lo = mod(q, 2.0), hi = floor(q / 2.0);
+  float bayer = (4.0 * mod(2.0 * lo.x + 3.0 * lo.y, 4.0) + mod(2.0 * hi.x + 3.0 * hi.y, 4.0) + 0.5) / 16.0;
+  if (bayer >= uFade) discard;
+  // (the fill tagged as team paint, the rest as a unit: the screen grade keeps a side's colour whole)
+  gl_FragColor = m.b > 0.5 ? vec4(1.0, 0.965, 0.878, 0.0) : m.g > 0.5 ? vec4(vEdge, 0.0) : vec4(vFill, 12.0 / 255.0);
+}`;
+
+const hex3 = (c: number): [number, number, number] => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+/** A side's blip fill and outline: its HUD colour (palette.ts TEAM_CSS), edged in its ramp's dark step, as the war table draws it. */
+const blipColours = (team: number) =>
+  team === NEUTRAL ? [hex3(0x7a7466), hex3(0x3a3630)] : [hex3(parseInt(TEAM_CSS[team].slice(1), 16)), hex3(TEAM_RAMPS[team][1])];
+
 export class UnitSprites {
   private list: UnitSprite[] = [];
   /** By sheet texture (`unitSheet` hands each unit its own copy of the sheet record). */
@@ -549,6 +595,13 @@ export class UnitSprites {
   private bases = new Map<number, Batch>();
   private used: Batch[] = [];
   private status: StatusMarks;
+  /** At the widest zoom the living draw only as strategic blips, a screen pixel an icon pixel (`blipK` screen
+   *  pixels a world unit); short of it, `icons` (0–1) is how much of each blip is dithered in over the body. */
+  far = false;
+  icons = 0;
+  blipK = 1;
+  private blips: Batch | null = null;
+  private blipTeams = new Map<number, number[][]>();
   constructor(private scene: THREE.Scene) {
     this.status = new StatusMarks(scene, nightU);
     this.used.push(...this.status.batches);
@@ -572,7 +625,7 @@ export class UnitSprites {
         fragmentShader: FRAG,
         uniforms: {
           map: { value: sh.tex },
-          uSheet: { value: new THREE.Vector4(sh.cols, sh.rows, sh.fw / PPU, sh.fh / PPU) },
+          uSheet: { value: new THREE.Vector4(sh.cols, sh.rows, sh.fw / UPU, sh.fh / UPU) },
           uOff: { value: new THREE.Vector3(s.ox, s.oy, 0) },
           uCanopy: canopyU,
           uLight: lightU,
@@ -668,14 +721,14 @@ export class UnitSprites {
         if (i === j) continue;
         const sj = a[j];
         // (near-full separation: at 0.7 of their widths two flyers still half-covered each other at night)
-        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / PPU) * 0.95,
-          h = ((si.sheet.fh + sj.sheet.fh) / 2 / PPU) * 0.7;
+        const w = ((si.sheet.fw + sj.sheet.fw) / 2 / UPU) * 0.95,
+          h = ((si.sheet.fh + sj.sheet.fh) / 2 / UPU) * 0.7;
         const ddx = si.x - sj.x,
           ddy = si.z - si.y - si.dy - (sj.z - sj.y - sj.dy);
         if (Math.abs(ddy) >= h || Math.abs(ddx) >= w) continue;
         target += ((w - Math.abs(ddx)) / 2) * (ddx > 0 || (ddx === 0 && i > j) ? 1 : -1);
       }
-      const cap = (si.sheet.fw / PPU) * 1.5;
+      const cap = (si.sheet.fw / UPU) * 1.5;
       si.dx += (Math.max(-cap, Math.min(cap, target)) - si.dx) * 0.15;
     }
   }
@@ -712,6 +765,10 @@ export class UnitSprites {
       // off screen: the screen's y is height less depth (render/Renderer.ts PixelCamera)
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
+      if (this.icons > 0 && !dead && s.root) {
+        this.blip(s);
+        if (this.far) continue;
+      }
       this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x + s.dx, s.y, s.z);
       if ((s.feet || s.head) && !dead && s.root) this.status.put(s, s.x + s.dx, s.y, s.z);
       if (s.base && !dead && s.root) {
@@ -720,9 +777,51 @@ export class UnitSprites {
         b.d[o] = s.x;
         b.d[o + 1] = s.y;
         b.d[o + 2] = s.z;
-        b.d[o + 3] = s.baseW / PPU;
+        b.d[o + 3] = s.baseW / UPU;
       }
     }
     for (const b of this.used) b.finish();
+  }
+
+  private blip(s: UnitSprite) {
+    if (!this.blips) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: BLIP_VERT,
+        fragmentShader: BLIP_FRAG,
+        uniforms: { map: { value: blipAtlas() }, uK: { value: 1 }, uFade: { value: 1 } },
+        transparent: true,
+        blending: THREE.NoBlending,
+        depthTest: false,
+        depthWrite: false,
+      });
+      this.blips = new Batch(this.scene, mat, [
+        ['aPos', 4],
+        ['aFill', 3],
+        ['aEdge', 3],
+      ]);
+      // over the bodies, flyers and selection marks; under the order marks (ui/Input.ts) and the fog
+      this.blips.mesh.renderOrder = 35;
+      this.used.push(this.blips);
+    }
+    const b = this.blips;
+    const u = (b.mesh.material as THREE.ShaderMaterial).uniforms;
+    u.uK.value = this.blipK;
+    u.uFade.value = this.icons;
+    let tc = this.blipTeams.get(s.team);
+    if (!tc) this.blipTeams.set(s.team, (tc = blipColours(s.team)));
+    const [fill, edge] = tc;
+    const o = b.next() * 10,
+      d = b.d;
+    d[o] = s.x + s.dx;
+    // (on the body's middle, not its feet)
+    d[o + 1] = s.y + s.oy;
+    d[o + 2] = s.z;
+    d[o + 3] = s.icon;
+    d[o + 4] = fill[0];
+    d[o + 5] = fill[1];
+    d[o + 6] = fill[2];
+    d[o + 7] = s.picked ? 1 : edge[0];
+    d[o + 8] = s.picked ? 0.965 : edge[1];
+    d[o + 9] = s.picked ? 0.878 : edge[2];
   }
 }

@@ -1,3 +1,12 @@
+import { WALLOW } from '../core/Wallows';
+import { WRECK } from '../core/Wrecks';
+import { DOOR } from '../core/Doors';
+import { DENS } from '../core/Dens';
+import { HIRE } from '../core/Hirelings';
+import { MUSTER } from '../core/Muster';
+import { postCmds, postSide } from './postCard';
+import { altarCmds, altarSide } from './altarCard';
+import { ALTAR } from '../core/Altars';
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
@@ -13,7 +22,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, GLOOM, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
 import { CARRY } from '../core/Carry';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
@@ -49,7 +58,7 @@ const BURROWED = 'hidden from all but detectors, and unable to move or strike. A
 
 /** What a Maw's own card hatches; the rest of its list is on the larvae card. */
 const MAW_CARD: UnitKey[] = ['worker', 'scout', 'hild'];
-import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs } from './endGraphs';
+import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs, ordersPerMinute } from './endGraphs';
 import { onSettings } from '../core/settings';
 import { applyGrid, bound, cameraLetters, keyLabel, keyWord, letterTaken, orderKey, orderLetters, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
@@ -61,6 +70,8 @@ import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
 import { attr, counterNote, kindWell, statsOf, unitStrip } from './selCard';
 import { mountStatTip } from './statTip';
+import { SHRINE } from '../core/Shrines';
+import { SPRING } from '../core/Springs';
 import { STONE } from '../core/Stones';
 import { SEAM, seamYield } from '../core/Seams';
 
@@ -490,6 +501,8 @@ export class HUD {
     if (!sel.length && !g.opts.spectate) return this.idleCmds(out);
     if (g.opts.spectate) return this.sideCmds(out);
     if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Building && sel[0].key === 'post') return postCmds(g, sel[0], out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Building && sel[0].key === 'altar') return altarCmds(g, this.input, out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
@@ -1230,6 +1243,8 @@ export class HUD {
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
+      if (b.key === 'post' && !g.opts.spectate) extra += postSide(g);
+      if (b.key === 'altar' && !g.opts.spectate) extra += altarSide(g);
       // (the Company raises no works or wells: it stakes the site with a squad)
       // (a carrying people's workers dig the vein itself: Carry.ts)
       const raise = (k: 'mineworks' | 'leywell') =>
@@ -1861,8 +1876,12 @@ export class HUD {
     const me = g.players[g.localTeam];
     const foes = g.players.filter((p) => p !== me);
     const foe = foes[0];
-    const stat = (p: (typeof g.players)[number]): number[] => [p.stats.unitsTrained, p.stats.unitsLost, p.stats.kills, p.stats.buildingsBuilt, p.stats.razed, Math.round(p.stats.gold), Math.round(p.stats.oil)];
-    const names = ['Troops mustered', 'Troops lost', 'Enemies slain', 'Buildings raised', 'Buildings razed', 'Gold earned', 'Aether drawn'];
+    // orders a minute, from the command log: a row only when someone gave orders (the computer gives none: a dash)
+    const opm = ordersPerMinute(g);
+    const orders = opm.some((x) => x !== null);
+    const stat = (p: (typeof g.players)[number]): (number | null)[] => [p.stats.unitsTrained, p.stats.unitsLost, p.stats.kills, p.stats.buildingsBuilt, p.stats.razed, Math.round(p.stats.gold), Math.round(p.stats.oil), ...(orders ? [opm[p.team]] : [])];
+    const names = ['Troops mustered', 'Troops lost', 'Enemies slain', 'Buildings raised', 'Buildings razed', 'Gold earned', 'Aether drawn', ...(orders ? ['Orders a minute'] : [])];
+    const num = (x: number | null) => (x === null ? '—' : x.toLocaleString());
     const m = Math.floor(g.time / 60),
       s = Math.floor(g.time % 60);
     const many = g.players.length > 2;
@@ -1873,11 +1892,11 @@ export class HUD {
       : `${sideName(g, me)} have fallen.`;
     const table = many
       ? `<table><tr><th></th>${g.players.map((p) => `<th style="color:${TEAM_CSS[p.team]}">${sideShort(g, p)}${p === me && !g.opts.spectate ? ' (you)' : ''}</th>`).join('')}</tr>
-        ${names.map((n, r) => `<tr><td>${n}</td>${g.players.map((p) => `<td class="num">${stat(p)[r].toLocaleString()}</td>`).join('')}</tr>`).join('')}</table>`
+        ${names.map((n, r) => `<tr><td>${n}</td>${g.players.map((p) => `<td class="num">${num(stat(p)[r])}</td>`).join('')}</tr>`).join('')}</table>`
       : `<table><tr><th></th><th style="color:${TEAM_CSS[a.team]}">${sideShort(g, a)}</th><th></th><th style="color:${TEAM_CSS[b.team]}">${sideShort(g, b)}</th></tr>
       ${names
         .map((n, r) => [n, stat(a)[r], stat(b)[r]] as const)
-        .map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`)
+        .map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${num(x)}</td><td class="bars"><div class="b0" style="width:${((x ?? 0) / Math.max(1, x ?? 0, y ?? 0)) * 100}%"></div><div class="b1" style="width:${((y ?? 0) / Math.max(1, x ?? 0, y ?? 0)) * 100}%"></div></td><td class="num">${num(y)}</td></tr>`)
         .join('')}
       </table>`;
     // watching, the tally names who won: the seat the camera sat behind isn't "you"
@@ -1886,7 +1905,7 @@ export class HUD {
     const head = g.opts.spectate ? (v ? `${victors.map((p) => sideShort(g, p)).join(' and ')} ${victors.length > 1 ? 'Win' : 'Wins'}` : 'No One Wins') : won ? 'Victory' : 'Defeat';
     const sub = g.opts.spectate ? (v ? `${sideName(g, v)} hold the field. ${ENDINGS[v.faction].victory}` : 'Every side is broken.') : `${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat}`;
     const el = h('div', `modal end ${won || g.opts.spectate ? 'won' : 'lost'}`);
-    const verdict = `<h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
+    const verdict = `<h1>${head}</h1><p class="sub">${sub} ${watch ? 'Fell at' : 'Time'} ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
     el.innerHTML = `<div class="panel wide end-board">${endHeroHtml(g, verdict)}<div class="end-body">${keyMomentsHtml(g)}<div class="end-main">${endTabsHtml(table)}</div></div><div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
@@ -2238,6 +2257,7 @@ export function researchDesc(k: ResearchKey, f?: Faction) {
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
   if (k === 'paladin') return 'Cavalry swear an oath: they gain aether and a spell.';
   if (k === 'burrow') return `Every ground soldier can dig in: ${BURROWED}`;
+  if (k === 'gloom') return `Villeins work on into the dark: +${GLOOM.hp} health and +${GLOOM.armor} armour, those standing included.`;
   // what an Age opens, read from the data that holds it back
   if (k === 'feudal' || k === 'castleage' || k === 'imperiousage') {
     const t = f ?? 'crown';
@@ -2276,15 +2296,26 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,
     watchfire: `A Wellwright ruin, taken by standing soldiers beside it. Its holder sees ${BUILDINGS.watchfire.sight} tiles around it. Somebody keeps it lit.`,
     mendinghouse: `A Wellwright ruin, taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. The beds are still made.`,
+    derrick: `Taken by standing soldiers beside it. Pumps ${BUILDINGS.derrick.yields?.gold ?? 0} gold a second for its holder out of the tar under the Waste. Nobody asks how.`,
+    infirmary: `Taken by standing soldiers beside it. Its holder's soldiers within ${MENDING.reach} tiles heal ${MENDING.hp} health a second. Bring your own bandages.`,
     smith: 'Researches weapons and armour. Needed for siege.',
     tower: `Lookout post. Upgrade into a ${BUILDING_NAMES[f].guardtower} or a ${BUILDING_NAMES[f].cannontower}.`,
     hall: `Seat of power: levies ${tax} gold a second in tolls (one levy a side, however many seats). Trains workers.`,
     leystone: 'Old standing stones where aether pools. Raise a well on them.',
-    lair: 'A sour pool and its brood. Break it and claim the relic it leaves.',
+    lair: `A sour pool and its brood. Break it and claim the relic it leaves. Where dens are graded, the bones at the mouth tell how hungry: a Quiet Den keeps a ${DENS[0].pack.length}-warg brood and a purse of ${DENS[0].purse} gold instead of a relic, a Hungry Den a bigger brood and a champion's item as well.`,
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
     crate: "Left in the wilds by someone who isn't coming back for it. The first to reach it claims it.",
     bridge: 'Timber on old stone piers. It burns; workers can repair it.',
     watchstone: `Stand beside it with no foe there and see ${STONE.sight} tiles around it. It wears its holder's colour for all to see, hidden or not.`,
+    spring: `Anyone's units within ${SPRING.reach} tiles heal ${SPRING.hp} health a second, foes included. Nobody owns it.`,
+    wallow: `Two wild boars keep to this mud. Strike one and it fights back; each slain pays ${WALLOW.gold} gold.`,
+    wreck: `An engine of the last war, frozen where it fell, gold still in it. Workers standing beside it strip it, ${WRECK.rate} gold a second each (Ingeneers twice that), up to ${WRECK.crew} at once, unless a foe stands there too.`,
+    door: `One of a pair of old stone arches, folded into each other. Anything that stands at one, still, for ${DOOR.wait} seconds steps out of its twin across the vale. Anyone may use either.`,
+    post: `Sellswords of the brood, a troll and two wargs, wait here for whoever brings a soldier and ${HIRE.cost.gold} gold. Once a side has hired, it waits ${HIRE.again} seconds for more.`,
+    muster: `A ring of old standing stones where the levies muster. Stand soldiers beside it, with no foe there, to take it; it stays yours until a foe takes it back. Once the harvest is in, every side holding fewer stones than its foes loses ${MUSTER.bleed} Resolve a second for each stone short, out of ${MUSTER.resolve}. At none, it is beaten.`,
+    altar: `A low stone table where a flame still gutters for the old powers. Hold the altars ${ALTAR.hold} seconds in all, soldiers by one with no foe there, and they grant one Favour for the game: the realm laid bare, your army mended, or lightning where you choose. Every side may earn one.`,
+    pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
+    shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
@@ -2349,6 +2380,8 @@ export function buildingCard(k: BuildingKey, f: Faction) {
     pumphouse: `A Wellwright ruin, held by standing beside it: draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second.`,
     watchfire: `A Wellwright ruin, held by standing beside it: its holder sees ${BUILDINGS.watchfire.sight} tiles round it.`,
     mendinghouse: "A Wellwright ruin, held by standing beside it: heals its holder's soldiers nearby.",
+    derrick: `Held by standing beside it: pumps ${BUILDINGS.derrick.yields?.gold ?? 0} gold a second.`,
+    infirmary: "Held by standing beside it: heals its holder's soldiers nearby.",
     rocks: 'Boulders shutting a way through the ridge. Break them and it is open for good.',
   };
   return d[k] ?? cardLine(buildingDesc(k, f));
@@ -2384,6 +2417,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Ping for your allies';
     case 'scroll':
       return `Read ${WARE_NAMES[m.ware]}`;
+    case 'favour':
+      return 'Where should the Thunder fall?';
     default:
       return m.kind[0].toUpperCase() + m.kind.slice(1);
   }

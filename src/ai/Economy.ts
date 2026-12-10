@@ -260,6 +260,12 @@ export class Economy {
       w.ejectFrom(works);
     }
     w.command({ type: 'build', key, tx: spot[0], tz: spot[1] });
+    // its gold is held from now, not from the next think: in this one the army spent it on a soldier, the builder came
+    // to a site it couldn't pay for and gave up, and an Empire's Houses waited a minute, capped (once bodies halved and
+    // the first House went a walk off the hall instead of beside it)
+    const c = this.bdef(key).cost;
+    this.reserve.gold += c.gold;
+    this.reserve.oil += c.oil;
     // time allowed to get a site going: the walk there (at a worker's pace) plus a minute's slack
     const walk = dhypot(w.pos.x - cx, w.pos.z - cz) / Math.max(0.5, w.def.speed);
     this.buildOrders.set(w, { t: this.g.time, key: `${key}:${spot[0]},${spot[1]}`, limit: 60 + walk * 1.6 });

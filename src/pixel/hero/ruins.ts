@@ -1,6 +1,7 @@
 /**
  * The Wellwright ruins (Sites.ts): pale dressed stone gone to moss, bronze gone to verdigris, and each
- * still doing the one thing it was built for. Neutral, they fly a grey rag; held, the holder's colours
+ * still doing the one thing it was built for. The Cinderwaste dresses two of them as tech buildings instead (a timber
+ * Tar Derrick, a Field Infirmary's tent). Neutral, they fly a grey rag; held, the holder's colours
  * (the team placeholder ramp, swapped at bake time). `F` is the y of the footprint's top row.
  */
 import type { BuildingKey } from '../../core/defs';
@@ -192,10 +193,181 @@ function mendinghouse(p: Pix, F: number) {
   rag(p, 30, F + 4, 12);
 }
 
+const TAR = [0x0e0d0c, 0x1c1a18, 0x34302c, 0x6a645c]; // tar, deep → its sheen
+const CANVAS = [0x5a5444, 0x7a725c, 0x9a9076, 0xb4aa8c];
+// (an oxblood no brighter than 90 red: the bake turns any brighter red cyan on side 0's art, mw.ts toCyan)
+const BLOOD = [0x3a1410, 0x4c1a12, 0x5a2016];
+
+/** Black ground round a tar pit: oiled dirt, a few spilled pools. */
+function tarYard(p: Pix, F: number, seed: number) {
+  layer(p, (q) => q.ellipse(16, F + 22, 15, 9, (x, y) => (hash2(x, y, seed) < 0.18 ? TAR[1] : hash2(x, y, seed + 1) < 0.5 ? 0x4a4234 : 0x5a5040)), false);
+  for (let k = 0; k < 3; k++) {
+    const x = 4 + Math.floor(hash2(k, seed, 3) * 24),
+      y = F + 24 + Math.floor(hash2(k, seed, 5) * 5);
+    p.rect(x, y, 2 + (k % 2), 1, TAR[1]);
+  }
+}
+
+/** The Tar Derrick: a timber lattice tower over a pit of tar, a nodding beam drawing it up, barrels stacked by. */
+function derrick(p: Pix, F: number) {
+  tarYard(p, F, 31);
+  // the pit, glossy black with one bright sheen
+  layer(p, (q) => {
+    q.ellipse(14, F + 20, 8, 4, (x, y) => (y < F + 18 ? W[0] : TAR[1]));
+    q.ellipse(14, F + 20, 6, 2, (x, y) => (hash2(x, y, 33) < 0.15 ? TAR[2] : TAR[0]));
+  });
+  p.rect(11, F + 19, 2, 1, TAR[3]);
+  // the tower: two splayed legs, cross-braced, a crown block at the top
+  layer(p, (q) => {
+    q.line(6, F + 18, 12, F - 22, W[1]);
+    q.line(7, F + 18, 13, F - 22, W[2]);
+    q.line(22, F + 18, 16, F - 22, W[1]);
+    q.line(21, F + 18, 15, F - 22, W[0]);
+    for (const y of [F + 10, F + 1, F - 8, F - 16]) {
+      const t = (F + 18 - y) / 40,
+        l = Math.round(7 + 6 * t),
+        r = Math.round(21 - 6 * t);
+      q.line(l, y, r, y, W[1]);
+    }
+    q.line(8, F + 10, 19, F + 1, W[0]);
+    q.line(9, F + 1, 18, F - 8, W[0]);
+    q.line(11, F - 8, 17, F - 16, W[0]);
+    q.rect(11, F - 25, 7, 3, W[2]);
+    q.rect(12, F - 24, 5, 1, W[1]);
+  });
+  // the pump beside it: a beam on a post, its horse-head dipping over the pit
+  layer(p, (q) => {
+    q.rect(24, F + 6, 2, 12, W[1]);
+    q.line(19, F + 9, 31, F + 3, W[2]);
+    q.line(19, F + 10, 31, F + 4, W[1]);
+    q.rect(17, F + 9, 3, 4, ST[0]);
+    q.rect(29, F + 2, 3, 3, ST[1]);
+    q.rect(18, F + 13, 1, 6, ST[0]);
+  });
+  // tar run down the legs, a barrel or two
+  for (const [x, y0] of [[8, F + 6], [20, F + 9]]) for (let y = y0; y < y0 + 6; y++) p.set(x, y, TAR[1]);
+  layer(p, (q) => {
+    q.rect(25, F + 19, 4, 5, (x, y) => (y === F + 21 ? ST[0] : x === 25 ? W[0] : W[1]));
+    q.rect(29, F + 21, 3, 4, (x, y) => (y === F + 23 ? ST[0] : W[0]));
+  });
+  rag(p, 31, F - 2, 12);
+}
+
+/** The Field Infirmary: a sagging canvas tent, its flap tied back, cots inside, a striped banner on a pole. */
+function infirmary(p: Pix, F: number) {
+  rubbleYard(p, F, 41);
+  layer(p, (q) => {
+    // the tent: a ridge pole, canvas falling to both sides, stained at the hem
+    q.poly(
+      [
+        [2, F + 18],
+        [9, F - 4],
+        [23, F - 6],
+        [30, F + 16],
+      ],
+      (x, y) => {
+        if (y > F + 14) return CANVAS[0];
+        const lit = x < 16 ? CANVAS[2] : CANVAS[1];
+        return hash2(x, y, 43) < 0.08 ? CANVAS[0] : (x + y) % 7 === 0 ? CANVAS[1] : lit;
+      },
+    );
+    q.line(9, F - 4, 23, F - 6, CANVAS[3]);
+    // the open flap, dark inside, a cot's end showing
+    q.poly(
+      [
+        [11, F + 18],
+        [15, F + 2],
+        [20, F + 18],
+      ],
+      0x2a2620,
+    );
+    q.rect(13, F + 14, 6, 2, CANVAS[1]);
+    q.rect(13, F + 16, 1, 2, W[0]);
+    q.rect(18, F + 16, 1, 2, W[0]);
+    // the tied-back flap
+    q.poly(
+      [
+        [15, F + 2],
+        [10, F + 18],
+        [8, F + 17],
+      ],
+      CANVAS[3],
+    );
+    // guy ropes and pegs
+    q.line(2, F + 18, 0, F + 22, W[0]);
+    q.line(30, F + 16, 31, F + 21, W[0]);
+  });
+  // a stretcher on trestles out front, a stained sheet on it
+  layer(p, (q) => {
+    q.rect(20, F + 20, 9, 2, CANVAS[2]);
+    q.rect(23, F + 20, 3, 1, BLOOD[0]);
+    q.rect(20, F + 22, 1, 2, W[0]);
+    q.rect(28, F + 22, 1, 2, W[0]);
+  });
+  // the banner: a pole by the door, a cloth of red and white quarters (faded, frayed)
+  layer(p, (q) => {
+    q.rect(5, F - 16, 1, 30, W[1]);
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 7 - (j === 7 ? 2 : 0); i++) q.set(6 + i, F - 15 + j, (i < 3) !== j < 4 ? BLOOD[j < 2 ? 2 : 1] : j < 2 ? 0xc8c0aa : 0xa89e88);
+  });
+  rag(p, 30, F + 2, 12);
+}
+
+/** A Muster Stone (Muster.ts): a ring of three grey menhirs on trodden turf, a levy's banner pole in their midst flying the
+ * holder's colours (a grey rag while nobody holds it). */
+function muster(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 20, 15, 9, (x, y) => (hash2(x, y, 41) < 0.2 ? MOSS[0] : hash2(x, y, 42) < 0.5 ? 0x6a5a3a : 0x7a6a44)), false);
+  // the back stone, then the two in front of the pole (so the pole stands among them)
+  const menhir = (x: number, base: number, h: number, seed: number) =>
+    layer(p, (q) => {
+      for (let y = 0; y < h; y++) {
+        const w = y < 2 ? 3 : y < 4 ? 5 : 6;
+        const x0 = x - (w >> 1) + (y < 3 && hash2(seed, 1, 43) < 0.5 ? 1 : 0);
+        q.rect(x0, base - h + y, w, 1, (xx) => (xx === x0 ? ST[3] : xx >= x0 + w - 2 ? ST[0] : hash2(xx, y, seed) < 0.12 ? MOSS[1] : ST[2]));
+      }
+      q.rect(x - 2, base - 1, 6, 1, ST[0]);
+    });
+  menhir(11, F + 14, 17, 1);
+  rag(p, 22, F + 20, 28);
+  menhir(5, F + 26, 14, 2);
+  menhir(27, F + 25, 15, 3);
+}
+
+/** A Wayside Altar (Altars.ts): a low slab of old stone on two squat legs, worn offerings at its foot and a bronze bowl
+ * on top where a flame still gutters (the emitter keeps it alive). */
+function altar(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 19, 14, 8, (x, y) => (hash2(x, y, 51) < 0.25 ? MOSS[0] : hash2(x, y, 52) < 0.5 ? 0x6a5a3a : 0x7a6a44)), false);
+  layer(p, (q) => {
+    // the legs, then the slab: a lit top, a dressed face
+    q.rect(7, F + 15, 5, 7, (x) => (x === 7 ? ST[3] : x === 11 ? ST[0] : ST[1]));
+    q.rect(20, F + 15, 5, 7, (x) => (x === 20 ? ST[3] : x === 24 ? ST[0] : ST[1]));
+    q.rect(4, F + 10, 24, 3, (x, y) => (y === F + 10 ? ST[4] : hash2(x, y, 53) < 0.1 ? MOSS[1] : ST[3]));
+    q.rect(4, F + 13, 24, 3, (x, y) => ((x + (y === F + 14 ? 3 : 0)) % 7 === 6 ? ST[0] : hash2(x, y, 54) < 0.12 ? MOSS[1] : ST[2]));
+    // a carved band of old marks along its face
+    for (let x = 6; x < 26; x += 4) q.set(x, F + 14, VERD[0]);
+  });
+  // the bowl and its flame
+  layer(p, (q) => {
+    q.rect(12, F + 7, 8, 3, (x, y) => (y === F + 7 ? BRONZE[3] : x < 14 ? BRONZE[2] : BRONZE[1]));
+    q.rect(14, F + 3, 4, 4, (x, y) => (y < F + 5 ? (x === 15 ? 0xfff0b0 : 0xffb040) : 0xe06a20));
+    q.set(15, F + 2, 0xffd070);
+  }, false);
+  // offerings at its foot: a cup and a few stones
+  layer(p, (q) => {
+    q.rect(5, F + 22, 3, 2, BRONZE[2]);
+    q.rect(24, F + 23, 2, 1, ST[3]);
+    q.rect(27, F + 22, 2, 2, ST[2]);
+  });
+}
+
 export const RUINS_HERO: Partial<Record<BuildingKey, Hero>> = {
+  muster: hero(22, muster),
+  altar: hero(8, altar, [{ x: 16, y: 3, kind: 'fire' }]),
   // (emitters stand from the footprint's top row F, as every hero's do: counted from the canvas top, the Watchfire's
   // flame burned halfway down the tower's face and the basins' motes rose out of the yard below them)
   pumphouse: hero(16, pumphouse, [{ x: 10, y: 22, kind: 'magic' }]),
   watchfire: hero(28, watchfire, [{ x: 16, y: -25, kind: 'fire' }]),
   mendinghouse: hero(10, mendinghouse, [{ x: 16, y: 15, kind: 'magic' }]),
+  derrick: hero(26, derrick, [{ x: 14, y: -26, kind: 'smoke' }]),
+  infirmary: hero(16, infirmary),
 };

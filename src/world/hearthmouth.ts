@@ -6,10 +6,11 @@
  * - a narrow back pass through each ridge, near the rim: the only way to a neighbour that misses the middle;
  * - every valley opens through a gap in a crater wall onto the Hearth floor, the richest ground on the map;
  * - at the very heart, the Hearthmouth itself: a pit where the Deep Hearth's heat leaks up.
+ * - the Hearth floor's veins are Bright Seams (src/core/Seams.ts).
  * Twist: the Spill (src/core/Spill.ts). The pit spills its brood on whoever stands strongest, and late in the war on the weakest.
  */
 import type { GameMap } from './GameMap';
-import { dcos, dsin } from '../core/dmath';
+import { dcos, dhypot, dsin } from '../core/dmath';
 import { generateMany, type ManySpec, type P } from './many';
 
 /** A point `r` tiles from the centre, `deg` degrees round from the south (sector 0's middle), clockwise from above. */
@@ -70,6 +71,9 @@ const HEARTHMOUTH: ManySpec = {
   drift: 3,
   after(map) {
     map.spill = { x: 128, z: 128, r: HEARTH.pit };
+    // the tower-defence medley's StarCraft nod (docs/MAP-HOMAGES.md): the Hearth floor's veins, inside the crater wall,
+    // are Bright Seams (src/core/Seams.ts)
+    for (const v of map.mines) if (dhypot(v.tx + 1.5 - 128, v.tz + 1.5 - 128) < HEARTH.wall) map.seams.push({ tx: v.tx, tz: v.tz });
   },
 };
 

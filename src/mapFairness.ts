@@ -320,6 +320,30 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   // the Winterfold's homage (docs/MAP-HOMAGES.md §6): its stones, its Rockfalls' heaps, and the land with them broken
   const stones = m.stones.map((v) => ({ ...v, size: 1 }));
   const heaps = m.rocks.map((v) => ({ ...v, size: BUILDINGS.rocks.size }));
+  const shrines = m.shrines.map((v) => ({ ...v, size: BUILDINGS.shrine.size }));
+  const springs = m.springs.map((v) => ({ ...v, size: BUILDINGS.spring.size }));
+  const pools = m.pools.map((v) => ({ ...v, size: BUILDINGS.pool.size }));
+  const wallows = m.wallows.map((v) => ({ ...v, size: BUILDINGS.wallow.size }));
+  const derricks = m.derricks.map((v) => ({ ...v, size: BUILDINGS.derrick.size }));
+  const flocks = m.flocks.map((v) => ({ ...v, size: 1 }));
+  const wrecks = m.wrecks.map((v) => ({ ...v, size: BUILDINGS.wreck.size }));
+  const seeps = m.seeps.map((v) => ({ ...v, size: 2 }));
+  const doors = m.doors.map((v) => ({ ...v, size: BUILDINGS.door.size }));
+  const posts = m.posts.map((v) => ({ ...v, size: BUILDINGS.post.size }));
+  const fields = m.bitterium.map((v) => ({ ...v, size: 1 }));
+  const musters = m.musters.map((v) => ({ ...v, size: BUILDINGS.muster.size }));
+  const altars = m.altars.map((v) => ({ ...v, size: BUILDINGS.altar.size }));
+  // the Tithefields' Bocage: open tiles where a Company man is dug in (in a crater, or beside a bank: Company.ts)
+  const cover: number[] = [];
+  if (m.banks.some((v) => v) || m.craters.some((v) => v))
+    for (let i = 0; i < N * N; i++) {
+      const x = i % N,
+        z = (i / N) | 0;
+      if (!land(x, z)) continue;
+      let dug = m.craters[i] === 1;
+      for (let dz = -1; dz <= 1 && !dug; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(x + dx, z + dz) && m.banks[(z + dz) * N + x + dx]) dug = true;
+      if (dug) cover.push(i);
+    }
   const broken = new Set(m.rocks.flatMap((r) => r.shut));
   for (const h of heaps) for (let z = h.tz; z < h.tz + h.size; z++) for (let x = h.tx; x < h.tx + h.size; x++) broken.add(z * N + x);
   const opened = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && broken.has(z * N + x));
@@ -396,11 +420,22 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     if (shore.length) out.twistGround = fin(reach(f, shore).d);
     if (road.length) out.runRoad = fin(reach(f, road).d);
     // the walk to the nearer and the farther Watching Stone and Rockfall, and Bright Seam gold within a walk
-    for (const [key, xs] of [['stone', stones], ['rocks', heaps]] as const) {
+    for (const [key, xs] of [['stone', stones], ['rocks', heaps], ['shrine', shrines], ['spring', springs], ['pool', pools], ['wallow', wallows], ['derrick', derricks], ['flock', flocks], ['wreck', wrecks], ['seep', seeps], ['door', doors], ['post', posts], ['bitterium', fields], ['altar', altars]] as const) {
       if (!xs.length) continue;
       const ds = xs.map((x) => dTo(x)).sort((a, b) => a - b);
       out[`${key}Near`] = fin(ds[0]);
       out[`${key}Far`] = fin(ds[ds.length - 1]);
+    }
+    // the Bocage: the walk to the nearest cover, and how much of it lies within a walk of home
+    if (cover.length) {
+      out.bocageNear = fin(reach(f, cover).d);
+      for (const band of BANDS.slice(1)) out[`bocage<${band}`] = cover.filter((i) => f.dist[i] < band).length;
+    }
+    // the Muster Stones stand in the Tithe Wall: the walk to them once it is down
+    if (musters.length && turnedF) {
+      const ds = musters.map((x) => dTo(x, turnedF[t], turned)).sort((a, b) => a - b);
+      out.musterNear = fin(ds[0]);
+      out.musterFar = fin(ds[ds.length - 1]);
     }
     if (m.seams.length) {
       const seams = ms.filter((x) => m.seams.some((v) => v.tx === x.s.tx && v.tz === x.s.tz));
@@ -422,8 +457,8 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       if (m.wisps) out.marsh60 = marsh;
     }
     // what the rebuilt peoples lean on (docs/BALANCE.md, "Static checks"): floors, judged in tools/fastsim/fairness.mjs
-    // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs; shrines once built)
-    const relics = lairs.map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);
+    // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs and Relic Shrines)
+    const relics = [...lairs, ...shrines].map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);
     out.relicTime = fin(relics[0] ?? Infinity);
     // the Company's stakes: sites a chain of links within STAKE_LINK tiles can hold from the hall, counted to
     // STAKE_ENOUGH (past that a chain is the whole map, and seats differing there is noise)

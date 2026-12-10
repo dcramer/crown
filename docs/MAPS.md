@@ -75,7 +75,6 @@ Each is a `DuelSpec` for `duel.ts`. A team map writes one hall's quarter and ref
   - 1920 captures (`tools/audit/map.mjs`).
   - Balance rows in BALANCE.md.
 - **Not done:**
-  - The online room plays the map the home screen chose, but the host can't change it inside the room.
   - The new terrain looks (ice, swamp, wasteland) are first passes for the terrain session to tune.
 
 ## The maps for many players (built)
@@ -165,9 +164,35 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
     - **Sim step.** With eight AIs thinking, the Ring and the new maps all run 6.5–8 ms a step at 500–620 units. That's over the 4 ms-at-400 budget, and the Ring is too. It's the cost of eight AIs, not of any one map, and an open item for whoever owns the AI and the hot paths.
     - **The twists.** They add no per-frame work: they tick once a second, and land connectivity is recomputed only when a wall, a stair or a causeway changes.
 
-## Map homages (proposed)
+## Map homages
 
-Each map leaning toward one classic RTS, or a medley, and a palette of neutral map features that parody them: `docs/MAP-HOMAGES.md`. It's a design for the user to approve; nothing is built.
+Each map leaning toward one classic RTS, or a medley, and a palette of neutral map features that parody them: `docs/MAP-HOMAGES.md`, approved by the user on 2026-12-01. Built so far, each behind its own feature id:
+- the Winterfold as StarCraft (`winter:-stones`, `-rocks`, `-seams`): Watching Stones, Rockfalls and Bright Seams;
+- the Cinderwaste's tech buildings (`waste:-tech`): its Pumphouses stand as Tar Derricks, paying gold, and its Mending Houses as Field Infirmaries.
+- the Cinderwaste's strongboxes (`waste:-crates`): twice as often, up to eight at once.
+- the Moot's Relic Shrines (`moot:-shrines`): two relics on the hill, held for sight or lifted by an Empire Monk.
+- the Vale's Mending Springs (`vale:-spring`): a basin on each hill that mends anyone beside it.
+- the Sherds' Watching Stones (`sherds:-stones`): a pair on each shard's rim, by the basin ramp.
+- the Hearthmouth's Bright Seams (`hearth:-seams`): the Hearth floor's eight veins.
+- the Mirefields' Mending Springs and Still Pools (`mire:-spring`, `mire:-pool`): one of each by each Rush Bridge.
+- the Moot's Boar Wallows (`moot:-boars`): two boars in a mud pit in each side's half of the field, 150 gold each.
+- the Moot's Stray Flocks (`moot:-flocks`): three sheep before each hall, claimed by the first side to reach them, walked home for 100 gold each.
+- The Cinderwaste's Wild Bitterium (`waste:-bitterium`): a field on each half of the Scar, nobody's, stinging infantry, stripped only by Hogvesters.
+- The Tithefields' Muster Stones (`tithe:-muster`): three stones on the Tithe Wall's line; once the harvest is in, the side holding fewer bleeds Resolve, and at none is beaten.
+- The Wheelfen's Wild Bitterium (`wheel:-bitterium`): a field toward each hall's ford in every corner's fen.
+- Hollowcrown's Hireling Posts (`crown:-posts`): a troll and two wargs for 500 gold at the foot of each hill ramp, once every 150 seconds a side.
+- Hollowcrown's den grades (`crown:-dens`): Quiet, Restless and Hungry Dens, by how far out they lie, each with its own brood and spoils.
+- the Vale's Fold Doors (`vale:-doors`): two arches, each stepping out of the other, for anyone who stands still at one for 3 seconds.
+- the Drowned March's Black Seeps (`march:-seeps`): ley sites in the water at the bank, raised from the shore.
+- the Moot's Market Road (`moot:-market`): a Tribute Cart between a side's two field villages while one alliance holds both.
+- the Mirefields' Stray Flocks (`mire:-flocks`): the same, in the reeds before each of the six halls.
+- the Long Ice's Shallow Seams (`longice:-shallow`): a row of three small veins on each side's line to the middle.
+- the Long Ice's Old Battlefield (`longice:-wrecks`): wrecks along each bank, stripped of their gold by workers standing beside them.
+- the Wheelfen's Tar Derrick (`wheel:-tech`): on the Wheel's pier, reached over whichever causeway is drained.
+- the Crowned Ring's Relic Shrines (`ring:-shrines`): one by the lake shore in each sector.
+- the Crowned Ring's Wayside Altars (`ring:-altars`): one between each pair of neighbours. A minute held earns a side one Favour for the game: Far Sight, Mending or Thunder.
+
+The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 
 ## Later
 

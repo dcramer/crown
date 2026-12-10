@@ -27,6 +27,7 @@ import { MAX_OBSERVERS, MAX_PLAYERS } from './signal-protocol';
 import { mapById, type MapId } from '../world/maps';
 import { MAX_TEAMS, MODES, TEAM_BASE, allianceOf, fits, mapsFor, modeById, seatRange, sideOrder, teamOf, type ModeId } from '../world/modes';
 import type { LinkStatus, Transport } from './transport';
+import { quiet } from '../replay/log';
 
 type Difficulty = GameOptions['difficulty'];
 const DIFFS: Difficulty[] = ['easy', 'normal', 'hard'];
@@ -77,11 +78,13 @@ export interface RoomSettings {
   speed: number;
   /** The opening purse (GameOptions.purse). */
   purse: Purse;
+  /** On the public list (the title's Open Games), else only those with the code find it. */
+  listed: boolean;
 }
 /** The watch delays a room offers: none, as SC2 and AoE offer, up to five minutes. */
 export const DELAYS = [0, 60, 120, 300];
 /** A fresh room: a one-against-one on the Vale, as the home screen's default. */
-const FRESH: RoomSettings = { mode: '1v1', map: 'vale', n: 2, together: true, lock: false, delay: 0, speed: 1, purse: 'default' };
+const FRESH: RoomSettings = { mode: '1v1', map: 'vale', n: 2, together: true, lock: false, delay: 0, speed: 1, purse: 'default', listed: true };
 
 /** People watching a room rather than playing (MAX_OBSERVERS): they get the seed and the command stream, and see everything. */
 export interface Observer {
@@ -135,7 +138,7 @@ export interface MatchStart {
 
 /** Guest → host and host → guest messages. Parsed where they arrive; anything else is dropped. */
 type Msg =
-  | { t: 'hello'; name: string; faction: Faction }
+  | { t: 'hello'; name: string; faction: Faction; playing?: boolean }
   | { t: 'pick'; faction?: Faction; alliance?: number }
   | { t: 'watch'; on: boolean }
   | { t: 'sit'; i: number }
@@ -145,6 +148,9 @@ type Msg =
   | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number; map?: MapId; speed?: number; delay?: number; purse?: Purse }
   | { t: 'c'; c: Command[] }
   | { t: 'b'; f: number; c: Stamped[] }
+  /** A match already playing, for someone back from a refresh or a late watcher: its log in parts, then where it stands. */
+  | { t: 'log'; c: Stamped[] }
+  | { t: 'resume'; s: MatchStart; f: number; watch: boolean }
   | { t: 'h'; f: number; h: number }
   | { t: 'a'; f: number }
   | { t: 'wait'; who: string[]; left: number }
@@ -181,6 +187,8 @@ const MAX_STEPS = 8;
 /** The host stops this many frames ahead of the slowest guest's ack (about 2 s at `TEMPO`). */
 const MAX_LEAD = 180;
 const HASH_EVERY = 60;
+/** A rejoining machine's log comes in parts of about this many characters (a data channel's message has a ceiling). */
+const LOG_PART = 48_000;
 
 export interface NetView {
   /** Who the match is waiting for, and how long until they're dropped. */
@@ -212,6 +220,16 @@ export class NetSession implements Lockstep {
   private late: Stamped[] = [];
   game: Game | null = null;
   team: Team = 0;
+  /** The match as it began (the host answers a rejoin with it). */
+  private match: MatchStart | null = null;
+  /** Begun: a bundle means something only after the start (or a resume). */
+  private started = false;
+  /** A machine that joined a match already playing: it has the battle so far to re-run before it shows it (`catchUp`). */
+  resuming = false;
+  /** A guest: the log of a match it is rejoining, as it arrives. */
+  private backlog: Stamped[] = [];
+  /** Host: players back from a refresh, and the frame each must reach before the match plays on. */
+  private rejoining = new Map<string, number>();
   private status: LinkStatus = 'connecting';
   private detail = '';
   private refused = '';
@@ -259,7 +277,7 @@ export class NetSession implements Lockstep {
           this.slots = Array.from({ length: this.max }, (_, i): Slot => (i === 0 ? { kind: 'human', peer: t.self, ...this.me, alliance: 0 } : i < this.settings.n ? { kind: 'open' } : { kind: 'closed' }));
           this.realign();
         }
-        if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me });
+        if (s === 'open' && !this.isHost()) this.post({ t: 'hello', ...this.me, ...(this.game ? { playing: true } : {}) });
         this.lobby();
       },
       links: (peers) => this.onLinks(peers),
@@ -466,6 +484,7 @@ export class NetSession implements Lockstep {
     if (DELAYS.includes(c.delay!)) s.delay = c.delay!;
     if (Number.isSafeInteger(c.speed) && c.speed! >= 0 && c.speed! < SPEEDS.length) s.speed = c.speed!;
     if (PURSE_KEYS.includes(c.purse!)) s.purse = c.purse!;
+    if (typeof c.listed === 'boolean') s.listed = c.listed;
     this.settings = s;
     for (let i = was.n; i < s.n; i++) if (this.slots[i]?.kind === 'closed') this.vacate(i);
     for (let i = s.n; i < this.slots.length; i++) {
@@ -521,10 +540,12 @@ export class NetSession implements Lockstep {
     this.begin(s);
   }
 
-  private begin(s: MatchStart) {
+  private begin(s: MatchStart, watch = false) {
+    this.match = s;
+    this.started = true;
     this.seats = s.seats;
     this.observers = s.observers ?? [];
-    this.observer = !s.seats.some((x) => x.peer === this.t.self);
+    this.observer = watch || !s.seats.some((x) => x.peer === this.t.self);
     // a watcher draws side 0's screen with everything revealed (main builds it as a spectator)
     this.team = (this.observer ? 0 : s.seats.findIndex((x) => x.peer === this.t.self)) as Team;
     this.pace = (SPEEDS[s.speed ?? 1] ?? SPEEDS[1]).x * TEMPO;
@@ -575,11 +596,11 @@ export class NetSession implements Lockstep {
     switch (m.t) {
       case 'hello': {
         if (!host) return;
+        const name = String(m.name).slice(0, 24);
         if (this.game) {
-          if (!this.seats.some((s) => s.peer === from)) this.post({ t: 'refuse', why: 'This match has already begun' }, from);
+          if (!m.playing) this.rejoin(from, name);
           return;
         }
-        const name = String(m.name).slice(0, 24);
         const faction = ALL_FACTIONS.includes(m.faction) ? m.faction : 'crown';
         const seat = this.slots.find((sl): sl is Extract<Slot, { kind: 'human' }> => sl.kind === 'human' && sl.peer === from);
         const watcher = this.observers.find((o) => o.peer === from);
@@ -650,8 +671,21 @@ export class NetSession implements Lockstep {
         for (const c of m.c.slice(0, 64)) if (validCommand(c)) this.pending.push({ f: 0, t: team as Team, c });
         return;
       }
+      case 'log':
+        if (!host && !this.started && Array.isArray(m.c)) for (const s of m.c) if (validCommand(s.c) && Number.isSafeInteger(s.f) && s.f >= 0) this.backlog.push(s);
+        return;
+      case 'resume': {
+        const s = m.s;
+        if (host || this.started || !Number.isSafeInteger(m.f) || !s || !Number.isSafeInteger(s.seed) || !Array.isArray(s.seats)) return;
+        for (const x of this.backlog) if (x.f < m.f) this.byFrame.get(x.f)?.push(x) ?? this.byFrame.set(x.f, [x]);
+        this.backlog = [];
+        this.confirmed = m.f;
+        this.resuming = true;
+        this.begin({ seed: s.seed, seats: s.seats, observers: Array.isArray(s.observers) ? s.observers : [], ...(Number.isSafeInteger(s.layout) ? { layout: s.layout } : {}), ...(mapById(s.map) ? { map: s.map } : {}), speed: Number(s.speed) | 0, delay: Number(s.delay) | 0, ...(PURSE_KEYS.includes(s.purse!) ? { purse: s.purse } : {}) }, m.watch === true);
+        return;
+      }
       case 'b':
-        if (host || !Number.isSafeInteger(m.f) || !Array.isArray(m.c)) return;
+        if (host || !this.started || !Number.isSafeInteger(m.f) || !Array.isArray(m.c)) return;
         for (const s of m.c) if (validCommand(s.c) && Number.isSafeInteger(s.f) && s.f >= this.confirmed) this.byFrame.get(s.f)?.push(s) ?? this.byFrame.set(s.f, [s]);
         this.confirmed = Math.max(this.confirmed, m.f);
         return;
@@ -708,6 +742,73 @@ export class NetSession implements Lockstep {
   }
 
   /**
+   * Host: a hello to a match already playing, from a player back from a refresh or a dropped tab, or from someone
+   * who would watch. They get the start and the command log so far, re-run it without drawing (`catchUp`), and
+   * join the stream; a player's return holds the match, as their silence did, until they have caught up. A player
+   * the match has dropped (their side yielded) comes back to watch.
+   */
+  private rejoin(peer: string, name: string) {
+    const g = this.game!;
+    const side = this.seats.findIndex((x) => x.peer === peer && !x.ai);
+    const player = side >= 0 && !this.dropped.has(peer) && !g.players[side]?.defeated;
+    if (!this.match || g.state !== 'playing') return this.post({ t: 'refuse', why: 'This match is over' }, peer);
+    if (!player && !this.observers.some((o) => o.peer === peer)) {
+      if (this.observers.length >= MAX_OBSERVERS) return this.post({ t: 'refuse', why: 'This match has all the watchers it can take' }, peer);
+      this.observers.push({ peer, name });
+    }
+    // a player picks up where the battle stands, a watcher where the watch delay has it
+    const upto = player ? g.frameNo : Math.max(0, g.frameNo - this.delayFrames);
+    let part: Stamped[] = [],
+      size = 0;
+    for (const x of g.commandLog ?? []) {
+      if (x.f >= upto) break;
+      part.push(x);
+      size += JSON.stringify(x.c).length + 16;
+      if (size > LOG_PART) {
+        this.post({ t: 'log', c: part }, peer);
+        part = [];
+        size = 0;
+      }
+    }
+    if (part.length) this.post({ t: 'log', c: part }, peer);
+    this.post({ t: 'resume', s: { ...this.match, observers: this.observers }, f: upto, watch: !player }, peer);
+    if (player) {
+      this.rejoining.set(peer, upto);
+      this.acks.set(peer, 0);
+    }
+    console.info(`[net] ${name} ${player ? 'rejoins' : 'joins to watch'} at frame ${upto}: ${g.commandLog?.length ?? 0} commands sent`);
+  }
+
+  /**
+   * Back in a match already playing: re-run the battle so far (the log the host sent, and the stream since) as
+   * fast as this machine can, without drawing or sound, until it's level with the stream. `progress` gets 0–1.
+   * Resolves false if `stop` says to give up.
+   */
+  async catchUp(progress: (k: number) => void, stop: () => boolean): Promise<boolean> {
+    const g = this.game!;
+    const from = g.frameNo;
+    const t0 = performance.now();
+    const loud = quiet(g);
+    try {
+      while (this.confirmed - g.frameNo > 6) {
+        const t0 = performance.now();
+        while (g.frameNo < this.confirmed && performance.now() - t0 < 40 && g.state === 'playing') this.stepOne(g);
+        progress((g.frameNo - from) / Math.max(1, this.confirmed - from));
+        // (the host holds the match for a player until this reaches where it stands)
+        this.post({ t: 'a', f: g.frameNo });
+        await new Promise((r) => setTimeout(r, 0));
+        if (stop() || g.life.signal.aborted) return false;
+        if (g.state !== 'playing') break;
+      }
+      console.info(`[net] caught up ${g.frameNo - from} frames in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+      return true;
+    } finally {
+      loud();
+      this.resuming = false;
+    }
+  }
+
+  /**
    * Say a line to everyone in the match, or (`team`) to this side's allies. The host relays it to whoever hears
    * it (a guest's goes through the host, star-wise). Watchers listen; they don't speak to the players.
    */
@@ -748,6 +849,7 @@ export class NetSession implements Lockstep {
 
   private keepAlive() {
     this.post({ t: 'ping' });
+    if (this.isHost()) this.advertise();
     if (!this.game || this.isHost() || this.view.hostLost) return;
     const host = this.t.host;
     const quiet = host ? performance.now() - (this.heard.get(host) ?? 0) : 0;
@@ -759,6 +861,28 @@ export class NetSession implements Lockstep {
     }
     this.hostQuiet = quiet > SILENT_MS ? { who: [this.seats[0]?.name ?? 'the host'], left: Math.ceil((DROP_MS - quiet) / 1000) } : null;
     this.showWait();
+  }
+
+  /**
+   * Host: the room on the public list as it stands (its seats, or the match under way, which late comers watch), or
+   * off it when the host unlisted it or the match is over. The transport sends only changes, a few seconds apart.
+   */
+  private advertise() {
+    const g = this.game;
+    if (!this.t.advertise || this.status !== 'open') return;
+    if (!this.settings.listed || (g && g.state !== 'playing') || this.view.desync) return this.t.advertise(null);
+    const seats = this.slots.slice(0, this.settings.n);
+    this.t.advertise({
+      room: this.room,
+      host: this.me.name.replace(/[<>\u0000-\u001f\u007f]/g, '').slice(0, 24),
+      mode: this.settings.mode,
+      map: this.settings.map,
+      filled: this.match ? this.seats.length : seats.filter((sl) => sl.kind === 'human' || sl.kind === 'ai').length,
+      seats: this.match ? this.seats.length : this.settings.n,
+      open: this.match ? 0 : seats.filter((sl) => sl.kind === 'open').length,
+      watchers: this.observers.length,
+      playing: !!this.match,
+    });
   }
 
   /** A guest waits on the host itself, or on whoever the host says the match waits for. */
@@ -812,7 +936,14 @@ export class NetSession implements Lockstep {
         left = Math.min(left, DROP_MS - (now - since));
       } else this.waitSince.delete(s.peer);
     }
-    const waiting = silent.length ? { who: silent, left: Math.ceil(left / 1000) } : null;
+    // players back from a refresh, still re-running the battle: the match holds for them (no drop while they catch up)
+    for (const [peer, to] of this.rejoining) {
+      const s = this.seats.find((x) => x.peer === peer);
+      const at = this.acks.get(peer) ?? 0;
+      if (!s || this.dropped.has(peer) || at >= to) this.rejoining.delete(peer);
+      else if (!silent.includes(s.name)) silent.push(`${s.name} (catching up, ${Math.floor((100 * at) / Math.max(1, to))}%)`);
+    }
+    const waiting = silent.length ? { who: silent, left: left < DROP_MS ? Math.ceil(left / 1000) : 0 } : null;
     if (JSON.stringify(waiting) !== JSON.stringify(this.view.waiting)) {
       this.view.waiting = waiting;
       this.post({ t: 'wait', who: waiting?.who ?? [], left: waiting?.left ?? 0 });
@@ -850,7 +981,8 @@ export class NetSession implements Lockstep {
     if (n || now - this.lastSent > 250) {
       this.lastSent = now;
       const b: Msg = { t: 'b', f: g.frameNo, c: out };
-      if (!this.delayFrames || !this.observers.length) this.post(b);
+      // (held back even with nobody watching yet: a late watcher picks the stream up where the delay has it)
+      if (!this.delayFrames) this.post(b);
       else {
         // the players get every frame as it's played; the watchers the same stream, the delay behind
         for (const s of this.seats) if (!s.ai && s.peer !== this.t.self) this.post(b, s.peer);
@@ -874,7 +1006,7 @@ export class NetSession implements Lockstep {
     if (this.outbox.length) {
       this.post({ t: 'c', c: this.outbox.splice(0, 64) });
     }
-    if (this.stopped()) return;
+    if (this.stopped() || this.resuming) return;
     this.acc = Math.min(this.acc + dt * this.pace, MAX_STEPS * Game.STEP);
     let steps = Math.floor(this.acc / Game.STEP);
     const behind = this.confirmed - g.frameNo;
@@ -886,22 +1018,25 @@ export class NetSession implements Lockstep {
       return;
     }
     this.acc = Math.max(0, this.acc - steps * Game.STEP);
-    for (let i = 0; i < steps && g.state === 'playing'; i++) {
-      const f = g.frameNo;
-      for (const s of this.byFrame.get(f) ?? []) g.apply(s.t, s.c);
-      this.byFrame.delete(f);
-      g.step();
-      if (g.frameNo % HASH_EVERY === 0) {
-        const h = g.stateHash();
-        this.hashes.set(g.frameNo, h);
-        this.hashes.delete(g.frameNo - HASH_EVERY * 120 - this.delayFrames);
-        this.post({ t: 'h', f: g.frameNo, h });
-      }
-    }
+    for (let i = 0; i < steps && g.state === 'playing'; i++) this.stepOne(g);
     const now = performance.now();
     if (now - this.lastAck > 100) {
       this.lastAck = now;
       this.post({ t: 'a', f: g.frameNo });
+    }
+  }
+
+  /** A guest steps one frame the host has covered, and reports its hash every HASH_EVERY. */
+  private stepOne(g: Game) {
+    const f = g.frameNo;
+    for (const s of this.byFrame.get(f) ?? []) g.apply(s.t, s.c);
+    this.byFrame.delete(f);
+    g.step();
+    if (g.frameNo % HASH_EVERY === 0) {
+      const h = g.stateHash();
+      this.hashes.set(g.frameNo, h);
+      this.hashes.delete(g.frameNo - HASH_EVERY * 120 - this.delayFrames);
+      this.post({ t: 'h', f: g.frameNo, h });
     }
   }
 

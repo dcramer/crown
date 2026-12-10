@@ -225,7 +225,7 @@ export class RimePlan extends Plan {
       }
     }
     if (p.has('barracks') && this.count('melee') > 6) {
-      const foot = this.seenFoes().filter(({ u }) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.5).length;
+      const foot = this.seenFoes().filter(({ u }) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.25).length;
       if (this.count('sapper') < Math.min(8, 1 + Math.floor(foot / 6) + this.core.pushes)) {
         const r = p.units.find((u) => !u.dead && !u.hidden && u.key === 'melee' && !this.core.committed(u) && !g.swarm.morphing(u));
         if (r && this.core.canSpend(MORPHS.melee!.cost)) g.swarm.morph(r);
@@ -257,6 +257,16 @@ export class RimePlan extends Plan {
   override reserve() {
     return this.hildDue() ? this.held('hild') : 0;
   }
+  /**
+   * A Mutelisk spends a bank only from gold to spare: it takes 1,800 gold for its 250 aether, and bought past
+   * the build's reserve (as the spender does once the bank stands high) a Spire hatched 20 of them, 36,000 gold
+   * the ground army went without, and Normal games went long and were lost. (Never saved for, either: once the
+   * spender holds gold for it, that gold is reserved, so it drops out until the spare gold is there again.)
+   */
+  override aetherSinks() {
+    const sinks = super.aetherSinks();
+    return this.core.canSpend(unitDef('rime', 'air').cost) ? sinks : sinks.filter((s) => s.key !== 'air');
+  }
 
   override think(spells: boolean) {
     const p = this.p;
@@ -264,6 +274,9 @@ export class RimePlan extends Plan {
     this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
     // a Mute Spire once the foe takes to the air
     if (!this.tech.some((t) => t[0] === 'aviary') && this.foeAir()) this.tech.splice(1, 0, ['aviary', 1]);
+    // and first, once aether banks with nothing to spend it on: the rime pays it by the tile, and with no Spire its
+    // sinks (a Mutelisk, a Defroster) had nowhere to hatch, so 2,000-5,000 stood unspent; a Mutelisk takes 250 a time
+    if (!this.tech.some((t) => t[0] === 'aviary') && this.core.aetherStuck()) this.tech.unshift(['aviary', 1]);
     // the Hivemaw standing: the Defroster Mound next, as their spells are what thin the sky for the Hand
     const mound = this.tech.findIndex((t) => t[0] === 'arcane');
     if (mound > 0 && p.has('castle')) this.tech.unshift(...this.tech.splice(mound, 1));

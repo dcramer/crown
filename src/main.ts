@@ -279,6 +279,8 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   await frames(2);
   if (my !== token) return () => session?.close();
   const game = new Game(app, replay ? { ...opts, replay: true } : opts);
+  // every match keeps its command log: the replay, the end screen's orders a minute, a returning player's catch-up
+  game.commandLog = [];
   world = game;
   veil.progress(0.7);
   session?.attach(game);
@@ -299,6 +301,14 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   if (pb && replay) {
     const to = Math.min(replay.at, replay.rec.frames);
     if (!(await pb.catchUp(to, (f) => veil.progress(0.7 + (0.25 * f) / Math.max(1, to)), () => my !== token))) return gone;
+  }
+  // back in a match already playing (a refresh, a dropped tab, a late watcher): the battle so far, re-run unseen
+  if (session?.resuming) {
+    if (!(await session.catchUp((k) => veil.progress(0.7 + 0.25 * k), () => my !== token))) {
+      session.close();
+      return gone;
+    }
+    hud.message(session.observer ? 'You join the battle as a watcher' : 'You are back in the battle', 'info');
   }
   // (a page older than the site can't load the viewer: back to the title, which offers the refresh)
   const view = replay ? await chunks.viewer().catch(noteStale) : null;
@@ -370,7 +380,7 @@ function netBanner(session: NetSession) {
       return;
     }
     el.classList.toggle('hidden', !v.waiting);
-    if (v.waiting) el.textContent = `Waiting for ${v.waiting.who.join(', ')}… ${v.waiting.left}s`;
+    if (v.waiting) el.textContent = `Waiting for ${v.waiting.who.join(', ')}…${v.waiting.left ? ` ${v.waiting.left}s` : ''}`;
   };
   return el;
 }

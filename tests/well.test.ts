@@ -6,7 +6,7 @@ import { CLAWS } from '../src/core/Well';
 import { WARD } from '../src/core/Ward';
 import { TILE } from '../src/world/GameMap';
 import { ASSIST } from '../src/core/Assist';
-import { MARK2, leyPay, powered } from '../src/core/Well';
+import { MARK2, leyPay, powered, siphon, undertow } from '../src/core/Well';
 import { FOUNDRY, foundryOf } from '../src/core/Foundry';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
@@ -323,5 +323,54 @@ test('a raging ley storm pays the Council’s Cisterns ×3 (decision 16), half a
   s.game.weather.storm = 'raging';
   assert.equal(leyPay(s.game, 'well'), 3);
   assert.equal(leyPay(s.game, 'crown'), 2);
+  s.dispose();
+});
+
+test('Siphon and Undertow spare an allied side: only foes lose aether or are dragged', () => {
+  const s = scenario({ sides: ['well', 'crown', 'horn'], alliances: [0, 0, 1] });
+  const h = s.home(0);
+  const c = s.clearing(16, 6, h.x + 30, h.z + 20);
+  const at = { x: (c.tx + 6) * TILE, z: (c.tz + 3) * TILE };
+  const caster = s.spawn('caster', 0, at.x - 6, at.z);
+  caster.mana = 0;
+  const friend = s.spawn('caster', 1, at.x + 2, at.z),
+    foe = s.spawn('caster', 2, at.x - 2, at.z);
+  friend.mana = foe.mana = 100;
+  s.step(0.1); // (the grid takes them up)
+  siphon(s.game, caster, at.x, at.z, 4 * TILE);
+  // (aether comes back a little each step: the foe gives up its 50, the ally nothing)
+  assert.ok(friend.mana >= 100, 'the ally lost aether');
+  assert.ok(foe.mana < 51, `the foe kept ${foe.mana}`);
+  const f0 = { x: friend.pos.x, z: friend.pos.z },
+    e0 = { x: foe.pos.x, z: foe.pos.z };
+  undertow(s.game, caster, at.x + 6, at.z, 10 * TILE);
+  assert.deepEqual({ x: friend.pos.x, z: friend.pos.z }, f0, 'the ally was dragged');
+  assert.notDeepEqual({ x: foe.pos.x, z: foe.pos.z }, e0, 'the foe stayed put');
+  s.dispose();
+});
+
+test('the Torcher’s fire spreads on the ground round its target, and spares fliers there', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const h = s.home(1);
+  const c = s.clearing(10, 6, h.x - 30, h.z);
+  const at = { x: (c.tx + 5) * TILE, z: (c.tz + 3) * TILE };
+  const target = s.spawn('melee', 1, at.x, at.z),
+    beside = s.spawn('melee', 1, at.x + 1.2, at.z),
+    flier = s.spawn('air', 1, at.x - 1, at.z);
+  for (const u of [target, beside, flier]) {
+    u.maxHp = u.hp = 5000;
+    u.stun(30);
+  }
+  // (spawns take free tiles; stand them in the knot by hand)
+  beside.pos.x = at.x + 1.2;
+  beside.pos.z = target.pos.z;
+  flier.pos.x = at.x - 1;
+  flier.pos.z = target.pos.z;
+  const torcher = s.spawn('air', 0, at.x - 8, at.z);
+  s.order(0, [torcher], { type: 'attack', target });
+  s.until(() => target.hp < 5000, 15, 'the first bomb');
+  s.step(1);
+  assert.ok(beside.hp < 5000, 'the fire never spread to the man beside the target');
+  assert.equal(flier.hp, 5000, 'the splash reached a flier');
   s.dispose();
 });

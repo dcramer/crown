@@ -35,17 +35,27 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands', time: TRUCE.ends - 8, bands: [[0, [104, 140], [104, 114]], [4, [104, 114], [104, 140]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
+  // (the third band stands at the hill's Muster Stone and takes it as the wall comes down, so the north bleeds: Muster.ts)
+  { map: 'tithe', name: 'Tithefields: the Tithe Wall comes down between two bands, and a third takes a Muster Stone', time: TRUCE.ends - 8, bands: [[0, [104, 140], [104, 114]], [4, [104, 114], [104, 140]], [1, [122, 138], [128, 133]]], march: 10, alliances: [0, 0, 0, 0, 1, 1, 1, 1] },
   {
     map: 'wheel',
-    name: 'Wheelfen: both causeways drain and flood under two bands',
+    name: 'Wheelfen: both causeways drain and flood under two bands, and a third walks through Wild Bitterium',
     time: SLUICE.first - 4,
-    bands: [[0, [106, 150], [150, 106]], [4, [106, 106], [150, 150]]],
+    // (the third through the south-west corner's field toward its first hall's ford: bitterium.ts)
+    bands: [[0, [106, 150], [150, 106]], [4, [106, 106], [150, 150]], [1, [62, 168], [76, 154]]],
     march: 6,
     later: [24, SLUICE.first + SLUICE.bell - 3],
     alliances: [0, 0, 0, 0, 1, 1, 1, 1],
   },
-  { map: 'sherds', name: 'Sherds: a stair shuts on two bands crossing it', time: SLIDE.first - 9, bands: [[0, [67, 178], [54, 156]], [2, [54, 156], [67, 178]]], march: 1, alliances: [0, 0, 1, 1, 2, 2] },
+  {
+    map: 'sherds',
+    name: 'Sherds: a stair shuts on two bands crossing it, and a Watching Stone is held and fought over',
+    time: SLIDE.first - 9,
+    // (the last two: a band holds the stone west of the south shard's ramp head, and another comes for it)
+    bands: [[0, [67, 178], [54, 156]], [2, [54, 156], [67, 178]], [4, [123, 189], [123, 187]], [1, [134, 190], [123, 187]]],
+    march: 1,
+    alliances: [0, 0, 1, 1, 2, 2],
+  },
   { map: 'hearth', name: 'Hearthmouth: the pit spills at nightfall on a fight in the crater', time: DAY.day + DAY.dusk - 6, bands: [[0, pol(26, 0), pol(26, 180)], [4, pol(26, 180), pol(26, 0)]], march: 2 },
 ];
 

@@ -6,7 +6,7 @@ import { BUILDINGS, FACTIONS, UNITS, unitDef, type BuildingKey, type Faction, ty
 import { STATURE, stuffOf } from '../src/core/stature';
 import { unitFrames } from '../src/pixel/sprites';
 import { MW_TOP } from '../src/pixel/mwBuildings';
-import { PPU } from '../src/render/Renderer';
+import { PPU, UPU } from '../src/render/Renderer';
 import { loadMW } from '../src/pixel/mw';
 
 await loadMW();
@@ -38,7 +38,7 @@ function measure() {
     const units: Partial<Record<UnitKey, number>> = {};
     for (const k of Object.keys(UNITS) as UnitKey[]) {
       try {
-        units[k] = (ownAnchor(f, k) ?? unitFrames(f, k, 0).spec.ay) / PPU;
+        units[k] = (ownAnchor(f, k) ?? unitFrames(f, k, 0).spec.ay) / UPU;
       } catch {
         // no art for this key in this people: it never takes the field as theirs
       }

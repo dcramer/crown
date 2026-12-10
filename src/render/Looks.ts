@@ -4,6 +4,10 @@
  * stage, its hurt, its dying) and lets off the smoke, fire and motes that go with it. The sim never sees any
  * of it; a headless game has none.
  */
+import { herder } from '../core/Flocks';
+import { WRECK } from '../core/Wrecks';
+import { isMarket } from '../core/Market';
+import { denGrade } from '../core/Dens';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -30,11 +34,12 @@ import type { Titan } from '../fx/ultimateFx';
 import { TITANS } from '../pixel/sprites';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
+import { iconCell } from '../pixel/strategic';
 import type { BatchSheet, UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
 import { SelectMarks, type MarkKind } from './SelectMarks';
 import { HeroRings } from './HeroRings';
-import { PPU } from './Renderer';
+import { PPU, UPU } from './Renderer';
 import { coinLook } from './companyLook';
 import { poseStatus } from './statusLook';
 
@@ -124,6 +129,8 @@ export class Looks {
    * whatever zoom: at 1× a packed army's corners and bars were a lattice no one could read man by man.
    */
   crowded = false;
+  /** The far zooms: units draw as strategic blips (pixel/unitBatch.ts), whose light outline is a selected one's mark. */
+  far = false;
   /** This frame's selected and drawn, marked once the selection's crowding is known. */
   private chosen: Look[] = [];
   /** Their tags on screen, in art pixels (y down it): middle, row, half breadth; sorted by left edge in `order`. */
@@ -136,7 +143,7 @@ export class Looks {
   /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
   private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
 
-  /** At 1× the marks' lines go two art pixels wide (render/GameView.ts sets it each frame). */
+  /** At 2× and under the marks' lines go two of the units' pixels wide (render/GameView.ts sets it each frame). */
   set wide(v: boolean) {
     this.marks.wide = v;
   }
@@ -168,10 +175,11 @@ export class Looks {
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       // a hero's ground ring wherever its body is drawn (render/HeroRings.ts), as the selection mark is
-      if (e instanceof Unit && e.def.hero && !e.dead && l.model.sprite && l.model.root.visible) this.heroRing(l);
+      if (e instanceof Unit && e.def.hero && !e.dead && l.model.sprite && l.model.root.visible && !this.far) this.heroRing(l);
       const sel = e.selected && !e.dead;
-      if (sel && l.model.root.visible) this.chosen.push(l);
+      if (sel && l.model.root.visible && !(this.far && e instanceof Unit)) this.chosen.push(l);
       l.model.setSelected?.(sel);
+      if (l.model.sprite) l.model.sprite.picked = sel;
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
         l.model.flash?.();
@@ -185,7 +193,7 @@ export class Looks {
       b.t += real;
       const l = this.all.get(b.e);
       if (!l || b.e.dead || b.t > 1) b.e = null;
-      else if (SelectMarks.blink(b.t) && l.model.root.visible) this.mark(l, b.e, b.kind, this.marks.wide ? 3 : 2);
+      else if (SelectMarks.blink(b.t) && l.model.root.visible && !(this.far && b.e instanceof Unit)) this.mark(l, b.e, b.kind, this.marks.wide ? 3 : 2);
     }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
     this.marks.finish();
@@ -295,10 +303,10 @@ export class Looks {
       // a flyer's round its shadow on the ground (pixel/sprites.ts), as SC2 draws it: at the flyer's own height the
       // body, drawn over everything, hid it
       const y = s.air ? 0 : p.y - 0.05;
-      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, kind, w);
+      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / UPU, 6 / UPU, kind, w);
       // and the top corners of its box over the head, which a crowd can't hide: the tag's, round its bar
       const r = l.ring;
-      if (box) this.marks.brackets(r.position.x, r.position.y + 0.5 / PPU, r.position.z, r.scale.x / 2, kind, this.g.selection.length > 24);
+      if (box) this.marks.brackets(r.position.x, r.position.y + 0.5 / UPU, r.position.z, r.scale.x / 2, kind, this.g.selection.length > 24);
       return;
     }
     const b = e as Building;
@@ -317,7 +325,8 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
+      model = this.art.unit(e.key, tableOf(e.faction), drawnSide(e), unitVariant(e) || undefined);
+      if (model.sprite) model.sprite.icon = iconCell(e);
     } else {
       const links = this.linksOf(e as Building);
       model = this.art.building((e as Building).key, tableOf(e.faction), drawnTeam(e as Building, links), links);
@@ -376,7 +385,7 @@ export class Looks {
     if (variant !== l.key) {
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.key = variant) || undefined);
+      l.model = this.art.unit(u.key, tableOf(u.faction), drawnSide(u), (l.key = variant) || undefined);
       place(l.model.root, u.pos);
       l.model.root.visible = vis;
       this.show(l);
@@ -411,11 +420,11 @@ export class Looks {
       p = l.model.root.position;
     const d = drawnBox(s.sheet, s.row, u.burrowed ? s.col : 0);
     const w = d.x1 - d.x0;
-    const hw = Math.max(Math.max(1.4, u.def.radius * 2.2 + 0.2) / 2, (0.3 * w) / PPU, 7 / PPU) + 1 / PPU;
+    const hw = Math.max(Math.max(0.7, u.def.radius * 2.2 + 0.1) / 2, (0.3 * w) / UPU, 7 / UPU) + 1 / UPU;
     // over the drawn body's middle on a beast or a titan, which can stand well off its anchor; over a man's anchor,
     // which a spear or a bow held out would pull aside
-    const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / PPU : 0;
-    l.ring.position.set(p.x + s.dx + cx, p.y + s.dy + (s.sheet.ay - d.y0 + 1.5) / PPU, p.z + 0.01);
+    const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / UPU : 0;
+    l.ring.position.set(p.x + s.dx + cx, p.y + s.dy + (s.sheet.ay - d.y0 + 1.5) / UPU, p.z + 0.01);
     l.ring.scale.set(2 * hw, 0, 1);
   }
 
@@ -424,6 +433,8 @@ export class Looks {
    * high bits (hero/empire.ts), with a Monastery's housed relics in the low ones.
    */
   private linksOf(b: Building) {
+    // (a Market Road's village draws its stalls)
+    if (b.key === 'village') return isMarket(this.g, b) ? 1 : 0;
     if (b.neutral) return featureLinks(this.g, b);
     const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
     // (a Council Mass Exactor's Mark II is drawn as its variant)
@@ -465,7 +476,8 @@ export class Looks {
       m.root.visible = vis;
       this.dress(l, b, m);
     }
-    m.root.visible = b.team === g.viewTeam || g.fog.isExplored(b.cx, b.cz);
+    // (a veiled building, a Rime Tumour, only while it's seen: no memory of one on explored ground)
+    m.root.visible = b.team === g.viewTeam || (b.def.veiled ? g.isVisible(b) : g.fog.isExplored(b.cx, b.cz));
     if (b.dead) {
       // it comes down: after the first blasts it slumps into its footprint, shaking, over the rubble the sim laid as
       // it fell, and rolls dust out along its foot (it used to blink out and the rubble pop in after it)
@@ -551,6 +563,8 @@ export class Looks {
   private builtStage(b: Building): Stage {
     // a Company camp packing strikes its canvas a stage at a time over the pack
     if (b.packAt >= 0 && strikes(b.faction, b.key)) return STRIKES[Math.min(2, Math.floor(((this.g.time - b.packAt) / PACK.pack) * 3))];
+    // (a Shallow Seam looks thin from the start: it is)
+    if (b.key === 'goldmine' && b.gold > 0 && this.g.map.shallow.some((s) => s.tx === b.tx && s.tz === b.tz)) return 'thin';
     if (b.key === 'goldmine' || (b.key === 'mineworks' && !isCamp(b))) return veinLook(b.gold);
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
@@ -559,17 +573,35 @@ export class Looks {
 
 /**
  * A map feature's state as its look's variant (pixel/hero/neutral.ts `featureHero`): a Watching Stone's holder
- * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1).
+ * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1), a Relic Shrine's holder
+ * as a stone's, plus 16 while its relic is on it.
  */
 function featureLinks(g: Game, b: Building): number {
   if (b.key === 'watchstone') return (g.sites.stones?.holder(b) ?? -1) + 1;
+  if (b.key === 'shrine') {
+    const sh = g.sites.shrines;
+    return (sh?.holder(b) ?? -1) + 1 + (sh?.full(b) ?? true ? 16 : 0);
+  }
   if (b.key === 'rocks') return b.hp > (b.maxHp * 2) / 3 ? 0 : b.hp > b.maxHp / 3 ? 1 : 2;
   if (b.key === 'goldmine') return seamYield(g, b) > 1 ? 1 : 0;
+  // a lair's grade, by the bones at its mouth (Dens.ts)
+  if (b.key === 'lair') return denGrade(g, b) ?? 0;
+  // a ley site in the shallows is a Black Seep's tar pool
+  if (b.key === 'leystone') return g.map.seeps.some((s) => s.tx === b.tx && s.tz === b.tz) ? 1 : 0;
+  // a wreck: a golem if it lay with the most gold in it, else a trebuchet; past half stripped, picked over
+  if (b.key === 'wreck') {
+    const w = g.map.wrecks.find((v) => v.tx === b.tx && v.tz === b.tz);
+    return w ? (w.gold >= WRECK.golem ? 1 : 0) | (b.gold < w.gold / 2 ? 2 : 0) : 0;
+  }
   return 0;
 }
 
-/** A held Watching Stone wears its holder's colour; everything else its own side's. */
-const drawnTeam = (b: Building, links: number) => (b.key === 'watchstone' && links ? ((links - 1) as Team) : b.team);
+/** A stray sheep walking home wears its herder's ribbon (Flocks.ts); every other unit its own side's colour. */
+const drawnSide = (u: Unit) => (u.key === 'critter' ? herder(u.game, u) : u.team);
+
+/** A held Watching Stone or Relic Shrine wears its holder's colour; everything else its own side's. */
+const drawnTeam = (b: Building, links: number) =>
+  b.key === 'watchstone' && links ? ((links - 1) as Team) : b.key === 'shrine' && links & 15 ? (((links & 15) - 1) as Team) : b.team;
 
 /** An Empire unit's look (pixel/empireUnits.ts `EMPIRE_LOOKS`), from the plain state of its side and itself. */
 export function unitLook(u: Unit): number {
@@ -588,6 +620,7 @@ export function unitLook(u: Unit): number {
     case 'siege': {
       // packed while it rolls, the frame raised as it stands, the weight hung once it may throw (Unit `unlimber`)
       const still = g.time - u.stillAt;
+      if (u.packUntil > g.time) return u.packUntil - g.time > 0.5 ? 1 : 0;
       return still >= (u.def.unlimber ?? 0) ? 2 : still >= 0.5 ? 1 : 0;
     }
   }
@@ -605,6 +638,7 @@ export function trainedLook(f: Make, key: string, r: ReadonlySet<ResearchKey> | 
 
 /** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
 export function unitVariant(u: Unit): string {
+  if (u.key === 'critter') return herder(u.game, u) === NEUTRAL ? '' : `herd${herder(u.game, u)}`;
   // a Company camp wagon is loaded with the camp it will set up as
   if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);

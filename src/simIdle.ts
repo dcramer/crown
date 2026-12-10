@@ -74,6 +74,13 @@ const ULTIMATES = new Set(['tusker', 'colossus', 'priestess', 'hand']);
 const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout', 'ancient']);
 /** A worker standing idle, not counting a Night Elm Whisp resting in a tree: that is its aether (Elms.ts). */
 /** Does this people have anything to spend aether on: a building, a unit it trains or a research that costs some? */
+/**
+ * A people whose aether has no sink light on gold before a tier: its bank is judged only once that tier stands.
+ * The Rimeswarm earns aether by the rime tile, and until the Hivemaw its sinks are the Defroster (behind the Mound)
+ * and the 1,800-gold Mutelisk; buying those out of the gold saved for the Hivemaw lost Normal games (docs/AI.md).
+ */
+const AETHER_FROM: Partial<Record<Faction, BuildingKey>> = { rime: 'castle' };
+
 function spendsAether(f: Faction) {
   const keys: BuildingKey[] = ['hall', 'keep', 'castle', ...BUILD_MENU[f].basic, ...BUILD_MENU[f].advanced];
   return keys.some((k) => {
@@ -142,7 +149,7 @@ export class IdleSampler {
   }
 
   private acc() {
-    return { workers: 0, soldiers: 0, held: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, oil: 0, capped: 0, cappedN: 0, producers: 0, workersSpent: 0 };
+    return { workers: 0, soldiers: 0, held: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, oil: 0, oilN: 0, capped: 0, cappedN: 0, producers: 0, workersSpent: 0 };
   }
 
   /** Call after every step. */
@@ -209,8 +216,13 @@ export class IdleSampler {
       if (g.time >= 8 * 60) {
         const reserve = g.ais.find((a) => a.player === p)?.econ.reserve;
         s.gold += Math.max(0, p.gold - (reserve?.gold ?? 0));
-        s.oil += Math.max(0, p.oil - (reserve?.oil ?? 0));
         s.goldN++;
+        // (nor while broke: every aether sink costs gold, and a falling base with free aether isn't idle wealth)
+        const spare = p.gold - (reserve?.gold ?? 0);
+        if ((!AETHER_FROM[p.faction] || p.has(AETHER_FROM[p.faction]!)) && spare >= 500) {
+          s.oil += Math.max(0, p.oil - (reserve?.oil ?? 0));
+          s.oilN++;
+        }
       }
       // (every side starts capped: four workers on a hall's four supply, until the first farm stands)
       if (g.time >= 120) {
@@ -293,7 +305,7 @@ export class IdleSampler {
       heldShare: r2(s.held / Math.max(1, s.soldierN)),
       idleLong: r2(s.idleLong / Math.max(1, s.soldierN)),
       goldLate: Math.round(s.gold / Math.max(1, s.goldN)),
-      aetherLate: spendsAether(this.game.players[team].faction) ? Math.round(s.oil / Math.max(1, s.goldN)) : null,
+      aetherLate: spendsAether(this.game.players[team].faction) && s.oilN ? Math.round(s.oil / s.oilN) : null,
       capped: r2(s.capped / Math.max(1, s.cappedN)),
       firstSoldier: this.first[team] === null ? null : r2(this.first[team]!),
       producers: r2(s.producers / n),

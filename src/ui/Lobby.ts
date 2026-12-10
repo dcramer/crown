@@ -137,6 +137,7 @@ export class Lobby {
         : k === 'together' ? { together: !set.together }
         : k === 'lock' ? { lock: !set.lock }
         : k === 'delay' ? { delay: cycle(DELAYS, set.delay) }
+        : k === 'listed' ? { listed: !set.listed }
         : {};
       if (k === 'n') {
         const [lo, hi] = seatRange(modeById(set.mode), mapById(set.map)!);
@@ -198,6 +199,7 @@ export class Lobby {
     setOpt(col, 'together', set.together ? 'Yes' : 'Apart', host, teams && !map.sides);
     setOpt(col, 'lock', set.lock ? 'Yes' : 'No', host, teams);
     setOpt(col, 'delay', set.delay ? `${set.delay / 60} min` : 'None', host);
+    setOpt(col, 'listed', set.listed ? 'Open Games' : 'Invite only', host);
     // the seats, in their boxes: side colours in the order the halls are taken
     const order = s.seats.map((x) => s.slots.findIndex((sl) => (sl.kind === 'human' || sl.kind === 'ai') && sl.peer === x.peer));
     const me = this.mine();

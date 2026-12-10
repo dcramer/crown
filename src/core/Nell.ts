@@ -223,13 +223,7 @@ export class Nell {
       if (a.dead) this.hired.delete(a);
       else if (g.time >= until) {
         this.hired.delete(a);
-        a.hp = 0;
-        a.dead = true;
-        a.setSelected(false);
-        // (it leaves its squad as at a death)
-        g.companies.onDeath(a, null);
-        g.released(a);
-        a.dispose();
+        g.vanish(a);
       }
     }
     // she comes back to the camp

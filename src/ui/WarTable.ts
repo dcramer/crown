@@ -17,6 +17,7 @@ import type { Game } from '../core/Game';
 import type { Input } from './Input';
 import { Ground, N, TILE, type GameMap } from '../world/GameMap';
 import { hash2 } from '../pixel/Pix';
+import { strategicIcon } from '../pixel/strategic';
 import { moveCmd } from '../core/Commands';
 import { NEUTRAL } from '../core/defs';
 
@@ -210,7 +211,7 @@ export class WarTable {
 
     const me = g.localTeam;
     // a building is remembered once its ground is explored; a vein or village out in the blank is not yet known
-    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (g.fog.revealAll || g.fog.isExplored(e.cx, e.cz)));
+    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && !e.def.veiled && (g.fog.revealAll || g.fog.isExplored(e.cx, e.cz)));
     // seals: buildings and sites
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead || e.removed || !seen(e)) continue;
@@ -339,18 +340,14 @@ export class WarTable {
 
   // ---- glyphs -----------------------------------------------------------------
 
-  /**
-   * A strategic icon: the frame says where it fights (a square on the ground, a delta in the air, a diamond for a
-   * champion or a walking engine), the mark inside what it does (a cross builds, a bar closes in, a dot shoots,
-   * a ring throws from afar, nothing for a scout).
-   */
+  /** A strategic icon (pixel/strategic.ts), drawn on the parchment. */
   private strategic(x: number, y: number, u: Unit, team: number, picked: boolean, s = 5) {
     const ctx = this.ctx;
-    const d = u.def;
-    const big = !!d.hero || u.key === 'colossus' || u.key === 'golem';
+    const { frame, mark } = strategicIcon(u);
+    const big = frame === 'big';
     const r = big ? s * 1.4 : s;
     ctx.beginPath();
-    if (u.domain === 'air') {
+    if (frame === 'air') {
       ctx.moveTo(x, y - r);
       ctx.lineTo(x + r * 1.15, y + r * 0.8);
       ctx.lineTo(x - r * 1.15, y + r * 0.8);
@@ -367,23 +364,23 @@ export class WarTable {
     ctx.strokeStyle = picked ? '#fff6d8' : TEAM_DK(team);
     ctx.stroke();
     const m = r * 0.5;
-    const my = u.domain === 'air' ? y + r * 0.2 : y;
+    const my = frame === 'air' ? y + r * 0.2 : y;
     ctx.strokeStyle = ctx.fillStyle = '#fff6e0';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    if (d.worker) {
+    if (mark === 'cross') {
       ctx.moveTo(x - m, my);
       ctx.lineTo(x + m, my);
       ctx.moveTo(x, my - m);
       ctx.lineTo(x, my + m);
       ctx.stroke();
-    } else if (d.range >= 6) {
+    } else if (mark === 'ring') {
       ctx.arc(x, my, m * 0.8, 0, Math.PI * 2);
       ctx.stroke();
-    } else if (d.range >= 2) {
+    } else if (mark === 'dot') {
       ctx.arc(x, my, m * 0.55, 0, Math.PI * 2);
       ctx.fill();
-    } else if (d.basic + d.piercing > 0) {
+    } else if (mark === 'bar') {
       ctx.moveTo(x - m, my);
       ctx.lineTo(x + m, my);
       ctx.stroke();

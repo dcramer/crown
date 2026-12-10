@@ -48,7 +48,7 @@ function simOpts(g: Game): GameOptions {
  * `update` every frame and `finish` on leaving.
  */
 export function keepReplay(g: Game) {
-  g.commandLog = [];
+  g.commandLog ??= [];
   let kept = false;
   const keep = () => {
     if (kept || g.frameNo < FPS * 60) return;
@@ -146,7 +146,7 @@ export class Playback {
  * only the terrain's calls). The terrain stays live, so the trees felled on the way stay felled. Returns
  * the undo. Only presentation changes, so the sim runs exactly as it would drawn.
  */
-function quiet(g: Game) {
+export function quiet(g: Game) {
   const on = g.outbox.on,
     headless = g.opts.headless,
     sound = g.view?.sound,

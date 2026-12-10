@@ -90,7 +90,7 @@ Much of the SC2 checklist was in place before this pass:
 
 1. **A larger portrait** (the review's SC2 ask): it already spans the console's height at 1080p, and a bigger one means a taller console over the field, a layout call for the coordinator.
 2. **The Construction Yurt's description** still clamps at three lines at every size; the whole of it is on hover.
-3. **Key moments from the sim's own events**: the end screen reads its moments off the timeline's ten-second samples. A village taken, a seat raised or a hall razed would need the sim to log them (`src/core/Timeline.ts`).
+3. ~~**Key moments from the sim's own events**~~ (done): the rules record first blood, villages sworn, seats raised, grown and razed, and sides beaten as they happen (`src/core/Chronicle.ts`); the end screen tells the weightiest ten with the timeline's own (the lead in arms, armies and income at their height). The tally has **Orders a minute** for each person's side, from the command log.
 
 ## Measured
 

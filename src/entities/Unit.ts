@@ -1,3 +1,4 @@
+import { WALLOW } from '../core/Wallows';
 import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, tableOf, type BuildingKey, type Make, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
@@ -14,7 +15,7 @@ import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
 import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
-import { boarHidden, boarStrikes } from '../core/Gnash';
+import { boarHidden, boarStrikes, drudgeRefuses } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
 import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
@@ -80,7 +81,8 @@ const NO_PATH: readonly PathPoint[] = Object.freeze([]);
 /** What a Petardier picks for itself: a building (Game.canHit). */
 const aBuilding = (e: Entity) => e.kind === 'building';
 const aUnit = (e: Entity) => e.kind === 'unit';
-const AIR_Y = 2.4;
+// (halved with the units' bodies, 2026-12-09)
+const AIR_Y = 1.2;
 /**
  * Room (world units) two land soldiers at rest keep beyond separation's twice-their-radii: a sprite stands taller and
  * wider than its body, so an army stood shoulder to shoulder at a rally read as one blob you couldn't count. Fights
@@ -132,6 +134,8 @@ export class Unit extends Entity {
   private stuckN = 0;
   private lastPos = new Vec3();
   private chaseGoal = new Vec3(1e9, 0, 1e9);
+  /** The one point of a straight charge's path, kept on the foe (engage). */
+  private charge: PathPoint = { x: 0, z: 0 };
   private workT = 0;
   private corpseT = 0;
   private wanderT = srange(2, 6);
@@ -170,6 +174,8 @@ export class Unit extends Entity {
   rank = 0;
   /** Last time it moved: a powder cart unlimbers, a Night Elm melds into the shade (Wild.ts). */
   stillAt = 0;
+  /** A set-up Trebuchet told to move rolls at this time, packed (`def.pack`); -1 while it isn't packing. */
+  packUntil = -1;
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Make, x: number, z: number, heading = 0) {
@@ -207,7 +213,8 @@ export class Unit extends Entity {
   get seeing() {
     const g = this.game;
     const m = this.team !== NEUTRAL && nightEyed(this) ? 1 : g.sightMul;
-    return this.sight * m;
+    // (a held Relic Shrine's relic: its holder's units nearby see a little farther, Shrines.ts)
+    return this.sight * m * (g.sites.shrines?.sees(this) ?? 1);
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {
@@ -290,7 +297,7 @@ export class Unit extends Entity {
     // a routed soldier hears no orders until it stops running
     if (this.dead || this.hidden || this.routUntil > this.game.time) return;
     // a Gnash Drudge seeds blossoms but raises nothing else: the Yurt's sidebar does (Gnash.ts)
-    if (o.type === 'build' && this.faction === 'horn' && this.isWorker && o.key !== 'mineworks') return;
+    if (o.type === 'build' && drudgeRefuses(this, o.key)) return;
     // a burrowed unit comes up for anything but standing, or a Lurcher's strike
     if (this.burrowed && o.type !== 'idle' && o.type !== 'standGround' && !(o.type === 'attack' && this.def.burrowStrike)) this.game.swarm.unburrow(this);
     if (!fromQueue) this.orderQueue = [];
@@ -366,11 +373,7 @@ export class Unit extends Entity {
     const g = this.game;
     this.aimPoint(tmp);
     if (g.isVisible(this)) g.fx.magicBurst(tmp, [1.2, 4, 0.9], 12);
-    this.hp = 0;
-    this.dead = true;
-    this.setSelected(false);
-    g.onDeath(this, null);
-    this.dispose();
+    g.perish(this);
   }
 
   /** Sapper: blow up here. */
@@ -387,11 +390,7 @@ export class Unit extends Entity {
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
       if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + srand() * 0.25)), this);
     }
-    this.hp = 0;
-    this.dead = true;
-    this.setSelected(false);
-    g.onDeath(this, null);
-    this.dispose();
+    g.perish(this);
   }
 
   goTo(x: number, z: number, goalTest?: (tx: number, tz: number) => boolean) {
@@ -522,8 +521,15 @@ export class Unit extends Entity {
     if (this.team === this.game.localTeam) this.game.alertAttack(this, from);
     // workers caught in the open run for the nearest hall rather than fight
     if (this.isWorker && this.order.type === 'idle' && this.team !== NEUTRAL) {
-      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
-      if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
+      // the nearest standing seat, the first of equals (as the stable sort this replaced chose)
+      let home: Building | null = null,
+        best = Infinity;
+      for (const b of this.game.players[this.team as Team].buildings) {
+        if (b.dead || !b.built || !isSeat(b.key)) continue;
+        const d = b.distTo(this.pos.x, this.pos.z);
+        if (d < best) (home = b), (best = d);
+      }
+      if (home && best > 4) {
         const at = awayFromMiddle(home.cx, home.cz, home.size);
         this.command({ type: 'move', x: at.x, z: at.z });
         return;
@@ -603,7 +609,12 @@ export class Unit extends Entity {
     switch (this.order.type) {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
-        else {
+        // a boar keeps to its wallow until struck, then goes for whoever struck it (Wallows.ts)
+        else if (this.key === 'boar') {
+          const hit = this.lastAttacker;
+          if (hit && !hit.dead && this.game.time - this.lastHitTime < WALLOW.angry && this.game.canHit(this, hit)) this.target = hit;
+          if (this.target) this.engage(dt, true, WALLOW.leash * TILE);
+        } else {
           this.acquire(dt, this.seeing * TILE, true);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
@@ -738,7 +749,9 @@ export class Unit extends Entity {
     const r = this.stats.range;
     // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
     // (a Herald slips in at a corner too, where a building's round reach leaves a gap)
-    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
+    // (a wall from the middle of any tile round it, a corner's included, once bodies halved: it was 0.95 past one
+    // twice the size)
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 1.25;
     return r * TILE;
   }
 
@@ -808,14 +821,29 @@ export class Unit extends Entity {
         return true;
       }
     }
+    // a charge in the open keeps its eye on the foe, not where it stood at the last re-aim: walking to that, a footman
+    // trailed a walking wagon just out of a sword's reach once bodies halved (2026-12-09)
+    if (this.path.length === 1 && this.path[0] === this.charge) {
+      this.charge.x = t.pos.x;
+      this.charge.z = t.pos.z;
+    }
     const moved = dhypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
     if (this.repathT <= 0 && (moved > 2 || !this.moving)) {
       this.repathT = 0.7;
       this.chaseGoal.copy(t.pos);
-      if (t instanceof Building && this.domain !== 'air') this.goAdjacent(t, Math.max(1, Math.floor(this.stats.range)));
+      if (t instanceof Building && this.domain !== 'air') {
+        // a tile it can strike from: the ring range tiles out reaches past the range at its corners, where two of three
+        // archers sent at a Rockfall stood for good
+        const m = this.game.map,
+          R = this.reach(t) + this.radius,
+          ring = Math.max(1, Math.floor(this.stats.range));
+        this.goTo(t.cx, t.cz, (tx, tz) => t.adjacentTile(tx, tz, ring) && m.landFree(tx, tz) && t.distTo((tx + 0.5) * TILE, (tz + 0.5) * TILE) <= R);
+      }
       else if (this.domain !== 'air' && this.clearLine(t.pos.x, t.pos.z, 16)) {
         // a foe a few strides away in the open: charge straight at it, no search needed
-        this.path = [{ x: t.pos.x, z: t.pos.z }];
+        this.charge.x = t.pos.x;
+        this.charge.z = t.pos.z;
+        this.path = [this.charge];
         this.pathIdx = 0;
         this.stuckT = 0;
         this.lastPos.copy(this.pos);
@@ -985,6 +1013,11 @@ export class Unit extends Entity {
           if (!this.path.length && dist > TILE * 3) {
             g.notify(this.team as Team, 'Cannot reach building site', 'warn');
             this.idle();
+          } else if (!this.path.length) {
+            // already on a tile round the site by the pathfinder's count, but out of reach (the far corner of a corner
+            // tile): it stood there for good. Step straight at the site's nearest edge.
+            this.path = [{ x: Math.max(o.tx * TILE, Math.min((o.tx + def.size) * TILE, this.pos.x)), z: Math.max(o.tz * TILE, Math.min((o.tz + def.size) * TILE, this.pos.z)) }];
+            this.pathIdx = 0;
           }
         }
       }
@@ -1175,12 +1208,28 @@ export class Unit extends Entity {
   // ---------------------------------------------------------------------------
   // Locomotion
 
+  /** A Trebuchet set up to throw packs up where it stands before it rolls: true while it packs. */
+  private packingUp() {
+    const pack = this.def.pack;
+    if (!pack) return false;
+    const t = this.game.time;
+    if (this.packUntil < 0) {
+      // (not yet set up, it rolls at once)
+      if (t - this.stillAt < (this.def.unlimber ?? 0)) return false;
+      this.packUntil = t + pack;
+    }
+    if (t < this.packUntil) return true;
+    this.packUntil = -1;
+    return false;
+  }
+
   private move(dt: number) {
     const g = this.game;
     let want = 0;
+    if (!this.moving) this.packUntil = -1;
     // forest walkers are slowed pushing through woods; roots hold anyone fast
     const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * g.companies.pace(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
-    if (this.moving) {
+    if (this.moving && !this.packingUp()) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,
@@ -1259,7 +1308,7 @@ export class Unit extends Entity {
       // walled the other two off, and a walker met a walker head-on in the lane (a vein drew 16 a second, not 28)
       if (carries && u.order.type === 'mine' && u.team === this.team) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
-      if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
+      if (this.key === 'tusker' && u.def.radius <= 0.25) continue;
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
       const min = (radius + u.def.radius) * spread + (rest && u.atRest ? rest : 0);
       // clear of us along one axis, past where any stride of ours could bring it in: nothing below can apply

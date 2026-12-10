@@ -1,10 +1,11 @@
 /**
- * The Winterfold's Watching Stones (docs/MAP-HOMAGES.md §6): a menhir in each gate of the Rimewall. A side with a
+ * The Winterfold's Watching Stones (docs/MAP-HOMAGES.md §6): a menhir in each gate of the Rimewall; the Sherds stand
+ * a pair on each shard's rim. A side with a
  * unit beside one, and no foe beside it, sees far round it; with foes there too, nobody holds it. There is no
  * capture time: the stone answers to whoever stands there now. A holder flies its colour on the stone for all who
  * see it (render/Looks.ts), so a hidden holder (in Shademeld, burrowed) holds it but gives itself away.
  *
- * A map opts in with `map.stones` (winterfold.ts); Game.setup raises a `watchstone` on each.
+ * A map opts in with `map.stones` (winterfold.ts, sherds.ts); Game.setup raises a `watchstone` on each.
  */
 import type { Game } from './Game';
 import { NEUTRAL, type Team } from './defs';
@@ -16,7 +17,7 @@ import { count, defineUsage } from './usage';
 /** Tiles from the stone a unit must stand to hold it, and the sight in tiles its holder gets round it. */
 export const STONE = { reach: 2, sight: 14 };
 
-const HELD = defineUsage({ id: 'stones.held', about: 'seconds a side holds a Watching Stone', maps: ['winter'], feature: 'stones', after: 12, min: 200, scenario: 'winter' });
+const HELD = defineUsage({ id: 'stones.held', about: 'seconds a side holds a Watching Stone', maps: ['winter', 'sherds'], feature: 'stones', after: 12, min: 200, scenario: 'winter' });
 
 export class Stones {
   readonly stones: Building[];
