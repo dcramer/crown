@@ -92,6 +92,19 @@ night, with lines of men and beasts across the map to judge the dots on every gr
 `drawMinimap` and `renderTerrain` timed in the page. The sheet script puts before beside after at 1:1 and 3× and
 counts speckle: lone pixels (off all four neighbours by more than ΔE 12) per 1000 minimap pixels.
 
+## ground-plate.mjs: the ground mid-game, on every theme
+
+```bash
+node tools/audit/ground-plate.mjs out/ --urls http://localhost:5292,http://localhost:5291 [--maps vale,tithe] [--scales 4,6] [--minutes 12] [--spots base,gnash,meadow,crystal]
+python3 tools/audit/compare.py out/before out/after out/compare
+```
+
+One seeded Empire-against-Gnash game on each theme's map, stepped at the live loop's own 1/60 to the same frame on
+every build, so before and after are the same game drawn two ways. It waits for the painter to finish (a fast-forward
+leaves most of the map on its underpaint), reveals the map and calms any ley storm, then shoots the Empire's base
+(yards and paths), the Gnash base, the most open meadow near the middle and the thickest Bitterium, at each scale, by
+day and at night.
+
 ## crop.py and compare.py (Python 3 + Pillow)
 
 ```bash
