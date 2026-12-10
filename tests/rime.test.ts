@@ -422,20 +422,27 @@ test('Open the Sky is the Defroster’s plague: it wounds every foe beneath, wal
   s.dispose();
 });
 
-test('a Rime Tumour is veiled: foes walking past neither see nor strike it until a detector of theirs is near', () => {
+test('a veiled building (the Rime Tumour, once switched on): foes walking past neither see nor strike it until a detector of theirs is near', () => {
   const { s, maw } = swarm();
   const tumour = s.building('tumour', 0, Math.floor(maw.cx / TILE) + 8, Math.floor(maw.cz / TILE));
-  const foe = s.spawn('melee', 1, tumour.cx + 3, tumour.cz);
-  s.step(5);
-  assert.equal(s.game.detected(tumour, 1), false, 'a soldier alongside found it');
-  assert.equal(tumour.hp, tumour.maxHp, 'struck unseen');
-  assert.ok(s.game.detected(tumour, 0), 'hidden from its own side');
-  // the Empire's Watch Tower sees what hides
-  const c = s.site(1, 'tower', tumour.cx + 6, tumour.cz + 6);
-  s.building('tower', 1, c.tx, c.tz);
-  s.step(1);
-  assert.ok(s.game.detected(tumour, 1), 'a tower in reach never found it');
-  s.order(1, [foe], { type: 'attack', target: tumour });
-  s.until(() => tumour.hp < tumour.maxHp, 10, 'the blow, once it is seen');
+  // (the def is shared: veil it for this test only)
+  const def = tumour.def as { veiled?: boolean };
+  def.veiled = true;
+  try {
+    const foe = s.spawn('melee', 1, tumour.cx + 3, tumour.cz);
+    s.step(5);
+    assert.equal(s.game.detected(tumour, 1), false, 'a soldier alongside found it');
+    assert.equal(tumour.hp, tumour.maxHp, 'struck unseen');
+    assert.ok(s.game.detected(tumour, 0), 'hidden from its own side');
+    // the Empire's Watch Tower sees what hides
+    const c = s.site(1, 'tower', tumour.cx + 6, tumour.cz + 6);
+    s.building('tower', 1, c.tx, c.tz);
+    s.step(1);
+    assert.ok(s.game.detected(tumour, 1), 'a tower in reach never found it');
+    s.order(1, [foe], { type: 'attack', target: tumour });
+    s.until(() => tumour.hp < tumour.maxHp, 10, 'the blow, once it is seen');
+  } finally {
+    delete def.veiled;
+  }
   s.dispose();
 });
