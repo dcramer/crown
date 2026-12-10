@@ -54,17 +54,18 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~108 art rows and at least ~192 art columns on screen (10x at 1080p), so a man,
-   *  at half the field's scale (UPU), stands as tall as he did at 5x. */
-  // (10x at 1080p, the user's call of 2026-12-09: small men, big buildings, toward SupCom; a man as tall on screen
-  // as at the old 5x opening, a building twice the size. Before that 5x, and 4x after the second review, where at 3x
-  // roles blurred together in a melee. The width bound keeps phones and narrow windows from zooming in past a usable
-  // field; the wheel zooms out, to blips from 3x and the war table past 1x)
-  scale = Math.max(4, Math.round(Math.min(window.innerHeight / 108, window.innerWidth / 192)));
+  /** Screen pixels per art pixel: ~180 art rows and at least ~320 art columns on screen (6x at 1080p), a base and
+   *  its approaches in one view. May be fractional while the wheel glides (CameraRig); it rests on a whole one. */
+  // (6x at 1080p, after the user played the 10x opening of 2026-12-09, "hella far in": a man ~53 px tall, a
+  // building at its new size, the base and its approaches at once, as SupCom and AoE2 open. The width bound keeps
+  // phones and narrow windows from zooming in past a usable field; the wheel zooms out to icons at 1x and the war
+  // table past it)
+  scale = Math.max(4, Math.round(Math.min(window.innerHeight / 180, window.innerWidth / 320)));
   /** The closest the wheel zooms: ~68 art rows on screen (16x at 1080p), or the opening zoom where that is closer. */
   readonly maxScale = Math.max(this.scale, Math.round(window.innerHeight / 67.5));
-  /** The wheel's steps: whole frame texels where it can (even scales at density 4), and the opening zoom. */
-  readonly ladder = [...new Set([1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 32, this.scale, this.maxScale])].filter((z) => z <= this.maxScale).sort((a, b) => a - b);
+  /** The wheel's rungs: every whole scale, so a notch is a small step (odd ones set a unit's art pixels 2 and 3
+   *  screen pixels wide by turns; the glide passes through fractional ones anyway). */
+  readonly ladder = Array.from({ length: this.maxScale }, (_, i) => i + 1);
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -74,7 +75,7 @@ export class GameRenderer {
   /**
    * Low-res frame texels per art pixel: the largest power of two at or under the scale, up to 4. A unit stands at
    * half the field's scale (UPU) in its 2× generated texels (pixel/genArt.ts), so at 4 one of them is one frame
-   * texel; our 1× art covers 4×4. Under 4× units are blips (pixel/strategic.ts).
+   * texel; our 1× art covers 4×4. Toward 1× units fade to blips (pixel/strategic.ts, GameView).
    */
   get density() {
     return this.scale >= 4 ? 4 : this.scale >= 2 ? 2 : 1;
@@ -272,8 +273,10 @@ export class GameRenderer {
           // in the mids, so the ground's grain and the meadow's swards survive, and more of each material's own hue
           // under a cool moon (moonlit greens, grey roads and stone), where the map above took every field to one navy
           // (night is carried by a cool cast and drained colour, not by darkness: at 0.3 to 0.6 of the day's value
-          // the field sat at 35 to 48 of 255 and read as a black screen; now about seven tenths of it, with a floor)
-          float fv = lum < 0.45 ? 0.02 + 0.68 * lum : 0.326 + 0.55 * (lum - 0.45);
+          // the field sat at 35 to 48 of 255 and read as a black screen. At seven tenths, meadow, road and forest still
+          // went to one slate murk ("AoE2 never hides the board", 2026-12-10): now about 0.85 of it, with a floor, so
+          // night is a mood and the board stays plain)
+          float fv = lum < 0.45 ? 0.05 + 0.82 * lum : 0.419 + 0.62 * (lum - 0.45);
           // (timber, thatch and stone are darker than grass: a building's darks get a floor)
           fv += bld * 0.05 * (1.0 - smoothstep(0.2, 0.45, lum));
           // pale warm ground (straw, sand, dust) a step darker under the moon: taken to slate as the sward is, the
@@ -281,7 +284,8 @@ export class GameRenderer {
           // cream by day, is paler still and keeps its light)
           float warmPale = smoothstep(0.02, 0.1, c.r - c.b) * smoothstep(0.3, 0.5, lum) * (1.0 - smoothstep(0.6, 0.7, lum)) * (1.0 - bld);
           fv *= 1.0 - 0.3 * warmPale;
-          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.45 + 0.05 * warmPale) * mix(vec3(0.8, 0.97, 1.26), vec3(0.86, 0.97, 1.18), warmPale) * 1.06;
+          // (two thirds of each material's hue, under a gentler blue: at under half, grass and dirt were one slate)
+          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.68 + 0.05 * warmPale) * mix(vec3(0.86, 0.97, 1.17), vec3(0.9, 0.97, 1.12), warmPale) * 1.06;
           moon = mix(moonLand, moon, step(0.5, unit));
           // warm mid-tones (skin, leather, timber) keep a step more of their light
           float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
@@ -431,9 +435,14 @@ export class GameRenderer {
   outlineRemove(_o: THREE.Object3D) {}
 
   resize() {
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.frameSize();
+  }
+
+  /** The low-res frame for the scale (and the window), not the canvas: a zoom's glide sets it each step. */
+  private frameSize() {
     const w = window.innerWidth,
       h = window.innerHeight;
-    this.renderer.setSize(w, h);
     const k = this.scale / this.density;
     this.rtW = Math.ceil(w / k);
     this.rtH = Math.ceil(h / k);
@@ -454,7 +463,7 @@ export class GameRenderer {
 
   setScale(s: number) {
     this.scale = s;
-    this.resize();
+    this.frameSize();
   }
 
   onQuality: (q: Quality) => void = () => {};

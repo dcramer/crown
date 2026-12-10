@@ -181,7 +181,23 @@ await check('game + war table + simulate(600)', '/?play=1&f=crown&e=horn&d=norma
   await frames(page);
   const st = await page.evaluate(() => ({ time: window.game.time, entities: window.game.entities.length }));
   if (st.time - before < 599) throw new Error(`simulate(600) only advanced ${st.time - before}s`);
-  return `simulate(600) in ${(ms / 1000).toFixed(1)}s, ${st.entities} entities`;
+  // every instanced batch draws all it holds: three.js clamps a draw to the capacity it saw first, and a batch that
+  // grew past it once drew only that for good (woods past their first 1,024 trees went bare, render/QuadBatch.ts)
+  await page.waitForTimeout(600);
+  await frames(page);
+  const clipped = await page.evaluate(() => {
+    const out = [];
+    let most = 0;
+    window.game.view.scene.traverse((o) => {
+      const g = o.geometry;
+      if (!o.visible || !g?.isInstancedBufferGeometry) return;
+      most = Math.max(most, g.instanceCount);
+      if (g._maxInstanceCount !== undefined && g.instanceCount > g._maxInstanceCount) out.push(`${g.instanceCount} held, ${g._maxInstanceCount} drawn (order ${o.renderOrder})`);
+    });
+    return { out, most };
+  });
+  if (clipped.out.length) throw new Error(`instanced batches clipped: ${clipped.out.join('; ')}`);
+  return `simulate(600) in ${(ms / 1000).toFixed(1)}s, ${st.entities} entities, batches whole (largest ${clipped.most})`;
 }, 180_000);
 
 await check('spectate', '/?play=1&f=crown&e=horn&d=normal&spectate=1', async (page) => {

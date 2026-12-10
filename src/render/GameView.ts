@@ -138,7 +138,10 @@ export class GameView {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.sound.update(g, dt);
     g.hud?.update(dt);
-    this.sprites.far = this.looks.far = this.renderer.scale <= 3;
+    // a man is ~18 screen px tall at 2x, still read; ~9 at 1x, too small: blips only. The glide between dithers the
+    // blips in over the bodies (resting part-way, a dithered blip over a body read as speckle)
+    this.sprites.icons = Math.min(1, Math.max(0, 2 - this.renderer.scale));
+    this.sprites.far = this.looks.far = this.sprites.icons >= 1;
     this.sprites.blipK = PPU * this.renderer.scale;
     this.sprites.build(this.camera);
     this.renderer.render(dt);

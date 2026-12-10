@@ -1194,11 +1194,17 @@ export class PixelTerrain {
           road = this.sf(this.soft.dirt, dwx, dwy) * 0.6 + this.field(dwx, dwy, (g) => (g === Ground.Dirt ? 1 : 0)) * 0.4;
           // trodden ground round buildings: blurred and warped a little (it stays on the footprint), so
           // a yard is a scuffed blot, not a rounded rectangle
-          const wx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.5 + 311, y * 0.5) - 0.5) * 22 + fwx)),
-            wy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.5, y * 0.5 + 97) - 0.5) * 22 + fwy));
-          const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 + (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18;
+          // (a lane is a tile wide: warped as far as a road, and as ragged, a lane swelled to three tiles and closed the
+          // sward between buildings)
+          const wx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.5 + 311, y * 0.5) - 0.5) * 12 + fwx * 0.6)),
+            wy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.5, y * 0.5 + 97) - 0.5) * 12 + fwy * 0.6));
+          // (and a slow wobble a few pixels deep: a yard along a row of footings ran ruler-straight for tiles)
+          const wear =
+            (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 +
+            (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18 +
+            (this.noise(this.noiseA, x * 0.45 + 905, y * 0.45 + 311) - 0.5) * 0.34;
           worn = wear > road;
-          dirt = Math.max(road, wear) + jit;
+          dirt = Math.max(road + jit, wear + jit * 0.35);
           // a living building's moss against trodden earth (its paths, ground trodden before it grew): the mat's own
           // softened field read through a slow warp of a tile or two, against a ragged threshold, so the two meet in
           // tongues (read off the tile, a path's end met the mat in a square notch)
@@ -1273,8 +1279,10 @@ export class PixelTerrain {
         // and pepper). Scuffed ground is the same mottled earth as the yard (a flat fill there, with a flat olive ring
         // round it, read as a cut-out), and the trampled grass round it thins out in clumps.
         let scuffed = false;
-        if (worn && !grown && dirt > 0.36 && dirt < 0.58) {
-          const t = Math.max(0, (de - 0.36) / 0.22);
+        // (a narrow band: from 0.36, the blurred footings of a row of houses put every gap between them in it, and a base
+        // read as one field of scuffed mud)
+        if (worn && !grown && dirt > 0.43 && dirt < 0.58) {
+          const t = Math.max(0, (de - 0.43) / 0.15);
           const scuff = (this.noise(this.noiseA, x * 0.45 + 133, y * 0.45 + 71) - 0.5) * 2.6 + 0.5;
           if (scuff < t * 1.3 - 0.2) scuffed = true;
           else if (t > 0.25 && hash2(x >> 1, y >> 1, 410) < t * 1.2 - 0.1) {
@@ -1297,8 +1305,9 @@ export class PixelTerrain {
           const mo = this.noise(this.noiseA, x * 1.1 + 640, y * 1.1 + 120) + (this.noise(this.noiseA, x * 2.6 + 55, y * 2.6 + 77) - 0.5) * 0.3 + (hash2(x >> 1, y >> 1, 405) - 0.5) * 0.08;
           // (a road keeps fewer: blotches a few tiles long along it read at 1× as stains, not a track)
           const road1 = !worn && !bareOnly;
-          if (mo < (road1 ? 0.3 : 0.35)) c = DIRT[1];
-          else if (mo > (road1 ? 0.77 : 0.68)) c = DIRT[3];
+          // (a calm earth with a little damp and dry in it: dark and pale clumps over a third of it read as camouflage)
+          if (mo < (road1 ? 0.3 : 0.27)) c = DIRT[1];
+          else if (mo > (road1 ? 0.77 : 0.78)) c = DIRT[3];
           // on a ramp, worn terraces step up the slope: a dark riser under a lit tread, five to a ramp
           if (this.lift > 0.06 && this.lift < 0.94) {
             const q = this.lift * 5 + jit * 0.3,
@@ -1311,9 +1320,11 @@ export class PixelTerrain {
           const t = de - 0.5;
           // (a scuff out in the trampled grass has no rim: only its mottle, a shade darker)
           if (t < 0) c = mo < 0.5 ? DIRT[1] : DIRT[2];
-          else if (slope > 0.03 && t < 0.05) c = t < 0.025 ? DIRT[0] : hash2(x >> 1, y, 406) < 0.6 ? DIRT[1] : c;
+          // (trodden ground has no cut bank: a yard or lane takes its lip a shade down, never the near-black line, which
+          // round every tongue of sward between them drew scribbles like cracks)
+          else if (slope > 0.03 && t < 0.05) c = t < 0.025 && !worn ? DIRT[0] : hash2(x >> 1, y, 406) < 0.6 ? DIRT[1] : c;
           else if (slope < -0.03 && t < 0.03) c = hash2(x >> 1, y, 406) < 0.7 ? DIRT[3] : c;
-          else if (t < 0.03 && hash2(x >> 1, y >> 1, 406) < 0.75) c = t < 0.012 ? DIRT[0] : DIRT[1];
+          else if (t < 0.03 && hash2(x >> 1, y >> 1, 406) < (worn ? 0.35 : 0.75)) c = t < 0.012 && !worn ? DIRT[0] : DIRT[1];
           // (sparse: at one pixel in seven the earth read as a sandpaper speckle; single pixels at
           // 3× read as errors, so grit lies in rare 2px clumps)
           else if (hc < 0.012) c = DIRT[1];
@@ -1353,7 +1364,9 @@ export class PixelTerrain {
         // with only gentle, hard-edged broad patches (no checkerboard seams)
         // meadow-scale variation: broad, gentle regions of lighter and darker sward
         // (at half the frequency: smaller swards read as cloud shadows or spilt dirt)
-        const pn = this.noise(this.noiseB, x * 0.5 + 211, y * 0.5 + 97);
+        // (broader again, a field several tiles across: at half the frequency the swards were blotches a tile or two
+        // wide, the camouflage under every army)
+        const pn = this.noise(this.noiseB, x * 0.3 + 211, y * 0.3 + 97);
         // broad lighter and darker swards (dithered along their edges) so open fields have shape
         // the edges of every sward field below are bent by a fine smooth noise, so each one is a clean organic
         // contour (a 2px hash or ordered dither on a field that runs flat for tiles sprayed speckle over whole patches)
@@ -1370,19 +1383,21 @@ export class PixelTerrain {
         if (hash2(x >> 1, y >> 1, 76) < 0.06) k = 1;
         // on the green maps the sward is mottled in clumps a few pixels across, shaded and lit, cut from a fine smooth
         // field so each has a clean edge (a calm base tone under broad patches read as flat blotches at 1×)
+        // (two tones, the base and a step of shade: four, from the deep ramp to the lit one, made every field a camouflage of
+        // three or four tones at once)
         if (this.heath) {
           const cl = this.noise(this.noiseA, x * 2.6 + 2100, y * 3 + 77);
-          if (cl < 0.3) k = cl < 0.19 ? 0 : 1;
-          else if (cl > 0.72) k = 3;
+          if (cl < 0.27) k = 1;
         }
         // blades: about one in three 4×4 cells holds a single 1×3 blade, lit at the tip, its root in shade
         {
           const bx = x >> 2,
             by = y >> 2;
-          if (hash2(bx, by, 77) < 0.32) {
+          // (one in six, lit at the tip only: a lit tip over a shaded root in every third cell was a speckle)
+          if (hash2(bx, by, 77) < 0.16) {
             const lx = (x & 3) - Math.floor(hash2(bx, by, 78) * 4),
               ly = (y & 3) - Math.floor(hash2(bx, by, 79) * 2);
-            if (lx === 0 && ly >= 0 && ly < 3) k = ly < 2 ? 3 : 1;
+            if (lx === 0 && ly >= 0 && ly < 2) k = ly === 0 ? 3 : 2;
           }
         }
         void hb;
@@ -1413,7 +1428,8 @@ export class PixelTerrain {
             const kind = this.noise(this.noiseA, u * 0.05 + 300, v * 0.05 + 800);
             // (each a step in value as well as hue: under a theme's tone, which maps by value, a hue alone vanished)
             // (all three a step down: straw a step up was the palest ground on the map, a sheet round every start)
-            const pc = kind < 0.44 ? scale(SW.lush[k], 0.88) : kind > 0.56 ? scale(SW.dry[k], 0.88) : scale(SW.grass[0][k], 0.84);
+            // (and soft: a step and a half down, they spotted every opening like a hide)
+            const pc = kind < 0.44 ? scale(SW.lush[k], 0.95) : kind > 0.56 ? scale(SW.dry[k], 0.95) : scale(SW.grass[0][k], 0.93);
             c = pf > 0.57 ? pc : half(c, pc);
           }
         }
@@ -2083,7 +2099,8 @@ export class PixelTerrain {
     const cx = Math.floor(x / 6),
       cy = Math.floor(y / 5);
     const ht = hash2(cx, cy, 431);
-    if (ht < 0.2 || (ht < 0.41 && ht < 0.2 + Math.max(0, this.dense(cx * 6, cy * 5) - 0.4) * 0.7)) {
+    // (half as many as before, and softer: a tuft in every fifth cell over the mottle was the grain of a camouflage)
+    if (ht < 0.09 || (ht < 0.2 && ht < 0.09 + Math.max(0, this.dense(cx * 6, cy * 5) - 0.4) * 0.35)) {
       const ax = cx * 6 + 1 + Math.floor(hash2(cx, cy, 432) * 4),
         ay = cy * 5 + 3 + Math.floor(hash2(cx, cy, 433) * 2);
       const dx = x - ax,
@@ -2092,13 +2109,13 @@ export class PixelTerrain {
         if (up >= 0 && up < 3 && Math.abs(dx) <= (up === 2 ? 0 : 1)) return scale(c, k * (up === 0 ? 0.76 : up === 2 ? 1.16 : 1.06));
       } else {
         const tall = dx === 0 ? 3 : dx === -1 || dx === 1 ? 2 : 0;
-        if (tall && up >= 0 && up < tall) return scale(c, k * (up === tall - 1 ? 1.16 : up === 0 ? 0.84 : 1.04));
+        if (tall && up >= 0 && up < tall) return scale(c, k * (up === tall - 1 ? 1.1 : up === 0 ? 0.9 : 1.03));
       }
     }
     // clover and moss: a small dark blob, a few pixels across
     const qx = Math.floor(x / 9),
       qy = Math.floor(y / 7);
-    if (hash2(qx, qy, 434) < 0.09) {
+    if (hash2(qx, qy, 434) < 0.04) {
       const ax = qx * 9 + 2 + hash2(qx, qy, 435) * 5,
         ay = qy * 7 + 2 + hash2(qx, qy, 436) * 3;
       const d = ((x - ax) / 1.8) ** 2 + ((y - ay) / 1.2) ** 2;
@@ -3927,14 +3944,33 @@ export class PixelTerrain {
         this.footRoots.push(sx, sy, side * Math.cos(ang) * L, Math.sin(ang) * L, (h2 - 0.5) * 3);
       }
     }
-    // trampled hardest under the doors and south, thinning out unevenly over two tiles: each ring
-    // tile its own wear, so the yard's outline is lumpy and never the footprint's rectangle
+    // trodden earth hugs the footing and spreads only before the door (south, the middle of the side): a yard where
+    // people come and go, the sward left standing along the other sides, so a base reads as buildings in grass joined
+    // by worn lanes (`paintPath`). (Worn two tiles all round, packed buildings ran together into one field of mud.)
+    // A living building's moss mat still spreads all round, as it grows.
+    const door0 = tx + Math.floor((size - 1) / 2),
+      door1 = tx + Math.ceil((size - 1) / 2);
     for (let z = tz - 2; z <= tz + size + 1; z++)
       for (let x = tx - 2; x <= tx + size + 1; x++) {
         if (x < 0 || z < 0 || x >= N || z >= N) continue;
         const ring = Math.max(tx - x, x - (tx + size - 1), tz - z, z - (tz + size - 1), 0);
         const h = hash2(x, z, 301);
-        const w = ring === 0 ? 0.62 : ring === 1 ? 0.22 + h * 0.3 + (z > tz + size - 1 ? 0.1 : 0) : h * 0.24;
+        const south = z - (tz + size - 1);
+        const apron = south > 0 && x >= door0 - (south === 1 ? 1 : 0) && x <= door1 + (south === 1 ? 1 : 0);
+        const w = grown
+          ? ring === 0
+            ? 0.62
+            : ring === 1
+              ? 0.22 + h * 0.3 + (z > tz + size - 1 ? 0.1 : 0)
+              : h * 0.24
+          : ring === 0
+            ? 0.62
+            : apron && (size > 2 || south === 1)
+              ? // (a house gets only a step at its door: houses stand in rows a tile apart, and a deeper yard filled the gap)
+                (south === 1 ? (x >= door0 && x <= door1 ? (size > 2 ? 0.78 : 0.62) : size > 2 ? 0.5 : 0.3) : 0.42) + h * 0.08
+              : ring === 1
+                ? h * 0.18
+                : 0;
         const i = z * N + x;
         // (moss only where no one has trodden yet: earth stays earth)
         if (!grown) this.grown[i] = 0;
@@ -3967,12 +4003,15 @@ export class PixelTerrain {
         break;
       }
     }
+    // it joins the first lane or yard it meets once clear of its own door, so a base's paths branch off one another
+    // as a network of lanes (each run all the way to the hall's door, they lay side by side into a field of mud)
     for (let i = i0; i <= n; i++) {
       const tx = Math.floor((x0 + ((x1 - x0) * i) / n) / TILE),
         tz = Math.floor((z0 + ((z1 - z0) * i) / n) / TILE);
       if (tx < 0 || tz < 0 || tx >= N || tz >= N) continue;
       if (this.map.ground[tz * N + tx] !== Ground.Grass) continue;
-      this.wear[tz * N + tx] = Math.max(this.wear[tz * N + tx], 0.58);
+      if (i > i0 + 5 && this.wear[tz * N + tx] >= 0.5) break;
+      this.wear[tz * N + tx] = Math.max(this.wear[tz * N + tx], 0.56);
       a = Math.min(a, tx);
       b = Math.min(b, tz);
       c = Math.max(c, tx);

@@ -32,7 +32,7 @@ import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
 import { HAUL, haulFrames, haulFrames2x } from './haul';
-import { double, genAnchor, genBuilding, genPaint, genSite, genUnit, genWork, halve } from './genArt';
+import { double, down, genAnchor, genBuilding, genDensity, genPaint, genSite, genUnit, genWork, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -81,10 +81,10 @@ function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?
   return { tex: makeTexture(c), canvas: c, fw, fh, cols, rows, ax, ay };
 }
 
-/** A gen sheet (genArt.ts): our geometry, read from the 2× frames halved, wearing the 2× texture. */
-function genSheet(hi: Pix[][], team: number, ax: number, ay: number): Sheet {
-  const lo = sheetFrom(hi.map((r) => r.map(halve)), team, ax, ay);
-  return { ...lo, tex: sheetFrom(hi, team, ax * 2, ay * 2, team < NEUTRAL ? (r, i) => genPaint(hi[r][i]) : undefined).tex };
+/** A gen sheet (genArt.ts): our geometry, read from the frames at 1× (`d` texels a pixel), wearing the fine texture. */
+function genSheet(hi: Pix[][], team: number, ax: number, ay: number, d = 2): Sheet {
+  const lo = sheetFrom(hi.map((r) => r.map((p) => down(p, d))), team, ax, ay);
+  return { ...lo, tex: sheetFrom(hi, team, ax * d, ay * d, team < NEUTRAL ? (r, i) => genPaint(hi[r][i]) : undefined).tex };
 }
 
 // ---------------------------------------------------------------------------
@@ -332,11 +332,14 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
       return w && plain ? genWork(w, plain[i], frames[i], k === 'rocks') : w;
     };
     const own = g ? genAnchor(f, k, links) : undefined;
+    // (one drawn at 4× wears our site and frame at 4× too: a sheet keeps one density)
+    const d = g ? genDensity(f, k, links) : 2,
+      fine = (p: Pix) => (d > 2 ? double(double(p)) : double(p));
     s = !g
       ? sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined)
       : own === undefined
         ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
-        : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') ? { p: g, ax: g.w / 2, ay: own } : { p: double(frames[i]), ax: frames[i].w, ay: ay * 2 })), team);
+        : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') ? { p: g, ax: g.w / 2, ay: own } : { p: fine(frames[i]), ax: (frames[i].w * d) / 2, ay: ay * d })), team, d);
     bSheets.set(key, s);
   }
   return s;
@@ -347,19 +350,22 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
  * on one canvas, placed so their anchors (the footprint's middle) meet. Its work frames stand still: our work's changes
  * are laid out for our look, not this one.
  */
-function ownSheet(stages: { p: Pix; ax: number; ay: number }[], team: number): Sheet {
-  const L = Math.max(...stages.map((s) => s.ax)),
+function ownSheet(stages: { p: Pix; ax: number; ay: number }[], team: number, d: number): Sheet {
+  // (on a grid of `d` texels at 4×, so the frame and its anchor land whole on our 1× grid)
+  const up = (v: number, m: number) => Math.ceil(v / m) * m,
+    g = d > 2 ? d : 1;
+  const L = up(Math.max(...stages.map((s) => s.ax)), g),
     R = Math.max(...stages.map((s) => s.p.w - s.ax)),
-    T = Math.max(...stages.map((s) => s.ay)),
+    T = up(Math.max(...stages.map((s) => s.ay)), g),
     B = Math.max(...stages.map((s) => s.p.h - s.ay));
-  const w = (L + R + 1) & ~1,
-    h = (T + B + 1) & ~1;
+  const w = up(L + R, Math.max(2, d)),
+    h = up(T + B, Math.max(2, d));
   const frames = stages.map((s) => {
     const q = new Pix(w, h);
     for (let y = 0; y < s.p.h; y++) q.px.set(s.p.px.subarray(y * s.p.w, (y + 1) * s.p.w), (T - s.ay + y) * w + L - s.ax);
     return q;
   });
-  return genSheet([frames], team, L / 2, T / 2);
+  return genSheet([frames], team, L / d, T / d, d);
 }
 
 // ---------------------------------------------------------------------------
@@ -919,7 +925,10 @@ export const genPortrait = (f: Faction, k: BuildingKey) => [0, 1, 2, 3].map((a) 
  */
 export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Faction, team: number, room = [Infinity, Infinity]): HTMLCanvasElement {
   const gen = kind === 'building' ? genPortrait(f, key as BuildingKey) : null;
-  if (gen) return (gen.w <= room[0] && gen.h <= room[1] ? gen : halve(gen)).toCanvas(team);
+  let p = gen;
+  // (halved toward our grid until it fits, never shrunk smooth: a 4× building may take two steps)
+  while (p && (p.w > room[0] || p.h > room[1]) && p.w > 32) p = halve(p);
+  if (p) return p.toCanvas(team);
   const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team)[BUILDING_STAGES(key as BuildingKey, f).indexOf('built')];
   return pix.toCanvas(team);
 }

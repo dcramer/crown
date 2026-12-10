@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import { settings } from './settings';
 import { clamp, damp, lerp } from './util';
 import { WORLD, type GameMap } from '../world/GameMap';
-import type { GameRenderer } from '../render/Renderer';
+import { PPU, type GameRenderer } from '../render/Renderer';
 
-/** Top-down scrolling camera with whole-number pixel zoom levels. */
+/** Top-down scrolling camera whose zoom rests on whole pixel scales and glides between them. */
+/** Seconds a wheel notch glides from one zoom to the next. */
+const GLIDE = 0.13;
+
 export class CameraRig {
   readonly target = new THREE.Vector3(96, 0, 96);
   /** Kept for callers that think in "distance": maps onto pixel scale. */
@@ -26,6 +29,9 @@ export class CameraRig {
    *  edges), and when the last step came (performance.now). */
   private rest = { x: 96, z: 96, zoom: 3 };
   private zoomAt = -Infinity;
+  /** A wheel zoom under way: from one scale to the next rung over GLIDE seconds, the ground point (wx, wz) held
+   *  under screen point (sx, sy), the pointer where the wheel turned. */
+  private glide = { on: false, from: 1, to: 1, t: 0, sx: 0, sy: 0, wx: 0, wz: 0 };
   /** The console's drawn height in CSS px (the HUD sets it: it grows with the interface size). */
   private hudPx = 156;
 
@@ -39,7 +45,7 @@ export class CameraRig {
   /** Where and how close the player last rested (a zoom held a second or more), not a zoom passed through on
    *  the wheel: the war table, opened by wheeling out past 1x, hands it back when it closes. */
   restView() {
-    if (performance.now() - this.zoomAt > 1000) this.rest = { x: this.target.x, z: this.target.z, zoom: this.r.scale };
+    if (performance.now() - this.zoomAt > 1000) this.rest = { x: this.target.x, z: this.target.z, zoom: this.zoom };
     return this.rest;
   }
 
@@ -68,6 +74,7 @@ export class CameraRig {
 
   setZoom(z: number) {
     z = clamp(z, this.minZoom, this.maxZoom);
+    this.glide.on = false;
     if (z !== this.r.scale) this.r.setScale(z);
     this.zoom = z;
   }
@@ -75,22 +82,55 @@ export class CameraRig {
   zoomBy(delta: number) {
     this.wheel += delta;
     if (Math.abs(this.wheel) < 80) return;
-    if (this.wheel > 0 && this.r.scale <= this.minZoom && this.onZoomPast) {
+    if (this.wheel > 0 && this.zoom <= this.minZoom && this.onZoomPast) {
       this.wheel = 0;
+      this.glide.on = false;
       this.onZoomPast();
       return;
     }
-    // the next step of the wheel's ladder (Renderer.ladder) that way, from wherever the zoom is (a pinch leaves it off it)
+    // the next rung of the wheel's ladder (Renderer.ladder) that way, from the rung a glide is headed to (notches
+    // in a quick roll add up) or wherever a pinch left the zoom
     const L = this.r.ladder,
-      now = this.r.scale;
+      now = this.zoom;
     const z = this.wheel > 0 ? ([...L].reverse().find((v) => v < now) ?? L[0]) : (L.find((v) => v > now) ?? L[L.length - 1]);
     this.wheel = 0;
-    if (z !== this.r.scale) {
-      this.restView();
-      this.zoomAt = performance.now();
-      this.r.setScale(z);
-      this.zoom = z;
-    }
+    if (z === now) return;
+    this.restView();
+    this.zoomAt = performance.now();
+    // the ground under the pointer stays under it, as in every RTS since SupCom (the screen's middle when the
+    // pointer is off the field)
+    const m = this.mouse,
+      at = m.inside && m.x >= 0,
+      sx = at ? m.x : window.innerWidth / 2,
+      sy = at ? m.y : window.innerHeight / 2;
+    const g = this.glide,
+      cam = this.r.camera,
+      k = this.r.scale * PPU;
+    g.wx = cam.cx - cam.viewW / 2 + sx / k;
+    g.wz = cam.cz - cam.viewH / 2 + sy / k;
+    g.sx = sx;
+    g.sy = sy;
+    g.from = this.r.scale;
+    g.to = z;
+    g.t = 0;
+    g.on = true;
+    this.zoom = z;
+  }
+
+  /** A step of the glide: the scale eased toward its rung (evenly in ratio, so 4→3 takes as long as 12→9), the view
+   *  moved so the held ground point stays under the pointer. */
+  private glideStep(dt: number) {
+    const g = this.glide;
+    g.t += dt;
+    const f = Math.min(1, g.t / GLIDE),
+      e = 1 - (1 - f) * (1 - f) * (1 - f);
+    const s = f >= 1 ? g.to : g.from * Math.pow(g.to / g.from, e);
+    if (f >= 1) g.on = false;
+    this.r.setScale(s);
+    const { w, h } = this.r.viewSize,
+      k = s * PPU;
+    this.target.set(g.wx - g.sx / k + w / 2, 0, g.wz - g.sy / k + h / 2);
+    this.cur.copy(this.target);
   }
 
   get focus() {
@@ -102,6 +142,7 @@ export class CameraRig {
   }
 
   update(dt: number, inputEnabled: boolean) {
+    if (this.glide.on) this.glideStep(dt);
     if (inputEnabled && !this.held) {
       let mx = 0,
         mz = 0;
