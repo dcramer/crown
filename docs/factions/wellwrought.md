@@ -180,9 +180,9 @@ Where it lives:
 
 **Not built yet:**
 - the Torcher's splash: `defs.ts` gives it `splash: 1`, but the fire path has always hit only its target, and the Flame Tankard's fire splash is for land attackers only (found 2026-12-04). It goes live as the bomber the recast meant, with a balance-tools run, once the AI freeze lifts;
-- the strategic zoom's unit icons;
-- the Council's own death and impact effects (they borrow the Empire's row in `factionFx.ts`);
 - recorded voice.
+
+**Built since:** the strategic zoom's unit icons (`src/pixel/strategic.ts`, shared with the war table); the Council's own impact row (`IMPACT_ROW` in `src/fx/factionFx.ts`) and its own fall: a wrought breaks open (`Effects.fall`), leaks oil where it is struck and leaves a wreck in its oil, not bones in blood (`src/pixel/wroughtRemains.ts`).
 
 ## Open questions
 
