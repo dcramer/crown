@@ -28,6 +28,10 @@
  * The Winterfold's homage (docs/MAP-HOMAGES.md §6): a few of each side hold the Watching Stone nearer the other's
  * Rockfall while a band of each breaks a Rockfall (worn down beforehand, to fall within the stage), then marches
  * through the open slot onto the stone the other holds.
+ *
+ * The Crowned Ring's Wayside Altars (src/core/Altars.ts): three of four sides each hold an altar; the fourth marches on
+ * the third's and fights there, so it counts for nobody a while. A minute on, the first calls Thunder on the fight,
+ * the second mends its army, and the first asks for a second Favour and is refused.
  */
 import type { Game } from './core/Game';
 import { moveCmd, orderCmd } from './core/Commands';
@@ -300,6 +304,28 @@ export const thinStage = {
     const tiles = mid[mid.length >> 1]?.tiles ?? [];
     const i = tiles[tiles.length >> 1] ?? 0;
     for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), tc(i % N), tc((i / N) | 0), 'attackMove'));
+  },
+};
+
+const altarsOf = (g: Game) => g.entities.filter((e): e is Building => e instanceof Building && e.key === 'altar');
+export const altarStage = {
+  setup(g: Game) {
+    const altars = altarsOf(g);
+    for (const t of [0, 1, 2, 3] as Team[]) {
+      const at = altars[t === 3 ? 3 : t];
+      for (let i = 0; i < 4; i++) {
+        const p = g.landNear(at.cx + ((i % 2) - 0.5) * 3, at.cz + (Math.floor(i / 2) + 2.5) * TILE, 6);
+        if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
+      }
+    }
+  },
+  drive(g: Game) {
+    const f = g.frameNo;
+    const altars = altarsOf(g);
+    if (f === 2 * 60) g.apply(3, moveCmd(g.players[3].units.filter((u) => !u.dead && !u.isWorker), altars[2].cx, altars[2].cz + 2 * TILE, 'move'));
+    if (f === 66 * 60) g.apply(0, { k: 'favour', f: 'bolt', x: altars[2].cx, z: altars[2].cz + 2 * TILE });
+    if (f === 67 * 60) g.apply(1, { k: 'favour', f: 'mend' });
+    if (f === 68 * 60) g.apply(0, { k: 'favour', f: 'reveal' });
   },
 };
 

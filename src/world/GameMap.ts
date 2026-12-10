@@ -142,6 +142,8 @@ export class GameMap {
   readonly bitterium: { tx: number; tz: number; gold: number }[] = [];
   /** Muster Stones (tithefields.ts): the optional win's victory points (src/core/Muster.ts). */
   readonly musters: { tx: number; tz: number }[] = [];
+  /** Wayside Altars (realm.ts): where a side earns its Favour (src/core/Altars.ts). */
+  readonly altars: { tx: number; tz: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

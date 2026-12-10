@@ -190,6 +190,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Long Ice's Old Battlefield (`longice:-wrecks`): wrecks along each bank, stripped of their gold by workers standing beside them.
 - the Wheelfen's Tar Derrick (`wheel:-tech`): on the Wheel's pier, reached over whichever causeway is drained.
 - the Crowned Ring's Relic Shrines (`ring:-shrines`): one by the lake shore in each sector.
+- the Crowned Ring's Wayside Altars (`ring:-altars`): one between each pair of neighbours. A minute held earns a side one Favour for the game: Far Sight, Mending or Thunder.
 
 The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 

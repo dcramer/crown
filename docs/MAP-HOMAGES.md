@@ -171,7 +171,7 @@ Then the M features that make the leans land:
 - Wild Bitterium on the Cinderwaste;
 - the Fold Doors on the Vale.
 
-The L features (Muster Stones, Wayside Altars) wait for the people redesign to settle.
+The L features (Muster Stones, Wayside Altars) are built: §7.
 
 ## 2a. How each people takes part
 
@@ -630,4 +630,20 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Usage counter:** `muster.held` (seconds a side holds a stone), judged in a `muster` scenario when ai-design adds one. The AI doesn't seek the stones yet, so in AI games one only bleeds a side that happens to stand by a stone.
 - **Test:** `tests/tithe-lean.test.ts`: three stones on every seed and layout tested, twinned, on the wall line, and the switch; a stone taken, no bleeding before the harvest, the short alliance bleeding 0.6 a second while the holder keeps its own, and beaten at none.
 - **Determinism:** the Tithefields stage sends a third band to take the hill's stone as the wall comes down.
+
+### The Crowned Ring's Wayside Altars (`ring:-altars`, 2026-12-09)
+
+- **What:** Age of Mythology's god powers, done as a once-a-game boon (`src/core/Altars.ts`).
+  - A side holds altars by standing soldiers within three tiles of one with no foe there (workers and fliers don't count; allies may share). Seconds held add up over any altars. At 60, the side earns its Favour for the game.
+  - It calls the Favour when it likes, from any altar's command card (the `favour` command), as one of three:
+    - **Far Sight** (F): the whole realm seen for 20 seconds;
+    - **Mending** (M): every soldier of ours mended by half their strength, wherever they stand;
+    - **Thunder** (T, aimed): 120 to every foe within three tiles of a spot, 200 to their buildings.
+  - Every side may earn one; none earns two. Calling it tells every side which one was called.
+- **Where:** `realm.ts`: one 2×2 altar between each pair of neighbours, on the line between their sectors, seven tiles short of the ridge's inner end (between the ridge and the lake). Each sector's copy of one, so every seat has one altar a little to its left and one a little to its right.
+- **Look:** a low slab of old stone on two squat legs, a carved band along its face, worn offerings at its foot and a bronze bowl on top where a flame gutters (a fire emitter). Drawn in code (`ruins.ts altar`).
+- **mapcheck:** altarNear and altarFar. Even on average at every seat count: 83.5 to 85 at three seats, 75.3 to 78.4 at four, 68.3 to 71.6 at six, 61.2 to 63.8 at eight. Some layouts warn, like the shrines and ruins: each sector's copy is rounded to the tile grid and pushed to the nearest open spot.
+- **Usage counter:** `altars.earned`, judged in an `altars` scenario when ai-design adds one. The AI neither seeks the altars nor calls a Favour yet.
+- **Test:** `tests/ring-lean.test.ts`: one altar per neighbour pair at three, five and eight seats, on open land, at one radius, and the switch. Also: earning after a minute, a contested altar counting for nobody, each Favour working, and none twice.
+- **Determinism:** a four-side Crowned Ring stage. Three sides hold altars; the fourth marches on the third's and fights there. A minute on, Thunder falls on that fight, Mending is called, and a second Favour is refused. It is watched as side 0 and side 3.
 

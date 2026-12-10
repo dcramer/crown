@@ -20,6 +20,7 @@ import { SKILLS, type Skill } from './Nell';
 import { CONTRACTS, type ContractKey } from './Company';
 import { pester } from './Sheep';
 import { hire } from './Hirelings';
+import { callFavour, FAVOURS, type FavourKind } from './Altars';
 import { drudgeRefusal, drudgeRefuses } from './Gnash';
 
 /** An `Order` with its entity references replaced by ids. */
@@ -88,6 +89,8 @@ export type Command =
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
+  /** Call the Favour a side earned at the Wayside Altars; `x`,`z` is where the Thunder falls (src/core/Altars.ts). */
+  | { k: 'favour'; f: FavourKind; x?: number; z?: number }
   /** Hire the brood at Hireling Post `b` (src/core/Hirelings.ts). */
   | { k: 'hire'; b: number }
   /** Click a sheep once too often (src/core/Sheep.ts). */
@@ -147,6 +150,7 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
   pester: (c) => int(c.s),
   hire: (c) => int(c.b),
+  favour: (c) => key(FAVOURS)(c.f) && (c.x === undefined && c.z === undefined ? true : at(c)),
   ping: at,
 };
 
@@ -386,6 +390,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
     case 'hire':
       return hire(g, team, c.b);
+    case 'favour':
+      return callFavour(g, team, c.f, c.x, c.z);
     case 'ping':
       g.hud?.ping?.(team, c.x, c.z);
       return null;

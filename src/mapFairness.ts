@@ -332,6 +332,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const posts = m.posts.map((v) => ({ ...v, size: BUILDINGS.post.size }));
   const fields = m.bitterium.map((v) => ({ ...v, size: 1 }));
   const musters = m.musters.map((v) => ({ ...v, size: BUILDINGS.muster.size }));
+  const altars = m.altars.map((v) => ({ ...v, size: BUILDINGS.altar.size }));
   const broken = new Set(m.rocks.flatMap((r) => r.shut));
   for (const h of heaps) for (let z = h.tz; z < h.tz + h.size; z++) for (let x = h.tx; x < h.tx + h.size; x++) broken.add(z * N + x);
   const opened = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && broken.has(z * N + x));
@@ -408,7 +409,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     if (shore.length) out.twistGround = fin(reach(f, shore).d);
     if (road.length) out.runRoad = fin(reach(f, road).d);
     // the walk to the nearer and the farther Watching Stone and Rockfall, and Bright Seam gold within a walk
-    for (const [key, xs] of [['stone', stones], ['rocks', heaps], ['shrine', shrines], ['spring', springs], ['pool', pools], ['wallow', wallows], ['derrick', derricks], ['flock', flocks], ['wreck', wrecks], ['seep', seeps], ['door', doors], ['post', posts], ['bitterium', fields]] as const) {
+    for (const [key, xs] of [['stone', stones], ['rocks', heaps], ['shrine', shrines], ['spring', springs], ['pool', pools], ['wallow', wallows], ['derrick', derricks], ['flock', flocks], ['wreck', wrecks], ['seep', seeps], ['door', doors], ['post', posts], ['bitterium', fields], ['altar', altars]] as const) {
       if (!xs.length) continue;
       const ds = xs.map((x) => dTo(x)).sort((a, b) => a - b);
       out[`${key}Near`] = fin(ds[0]);

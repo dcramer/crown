@@ -5,6 +5,8 @@ import { DENS } from '../core/Dens';
 import { HIRE } from '../core/Hirelings';
 import { MUSTER } from '../core/Muster';
 import { postCmds, postSide } from './postCard';
+import { altarCmds, altarSide } from './altarCard';
+import { ALTAR } from '../core/Altars';
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
@@ -500,6 +502,7 @@ export class HUD {
     if (g.opts.spectate) return this.sideCmds(out);
     if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
     if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Building && sel[0].key === 'post') return postCmds(g, sel[0], out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Building && sel[0].key === 'altar') return altarCmds(g, this.input, out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
@@ -1241,6 +1244,7 @@ export class HUD {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
       if (b.key === 'post' && !g.opts.spectate) extra += postSide(g);
+      if (b.key === 'altar' && !g.opts.spectate) extra += altarSide(g);
       // (the Company raises no works or wells: it stakes the site with a squad)
       // (a carrying people's workers dig the vein itself: Carry.ts)
       const raise = (k: 'mineworks' | 'leywell') =>
@@ -2309,6 +2313,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     door: `One of a pair of old stone arches, folded into each other. Anything that stands at one, still, for ${DOOR.wait} seconds steps out of its twin across the vale. Anyone may use either.`,
     post: `Sellswords of the brood, a troll and two wargs, wait here for whoever brings a soldier and ${HIRE.cost.gold} gold. Once a side has hired, it waits ${HIRE.again} seconds for more.`,
     muster: `A ring of old standing stones where the levies muster. Stand soldiers beside it, with no foe there, to take it; it stays yours until a foe takes it back. Once the harvest is in, every side holding fewer stones than its foes loses ${MUSTER.bleed} Resolve a second for each stone short, out of ${MUSTER.resolve}. At none, it is beaten.`,
+    altar: `A low stone table where a flame still gutters for the old powers. Hold the altars ${ALTAR.hold} seconds in all, soldiers by one with no foe there, and they grant one Favour for the game: the realm laid bare, your army mended, or lightning where you choose. Every side may earn one.`,
     pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
     shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',
@@ -2412,6 +2417,8 @@ function modeText(m: NonNullable<Input['mode']>) {
       return 'Ping for your allies';
     case 'scroll':
       return `Read ${WARE_NAMES[m.ware]}`;
+    case 'favour':
+      return 'Where should the Thunder fall?';
     default:
       return m.kind[0].toUpperCase() + m.kind.slice(1);
   }
