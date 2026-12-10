@@ -18,7 +18,7 @@ import { count, defineUsage } from './usage';
 /** Gold a sheep pays at a hall, sheep to a flock, tiles from a unit that claim one, from a hall's edge that bring one home. */
 export const FLOCK = { gold: 100, sheep: 3, claim: 3, home: 2 };
 
-const PAID = defineUsage({ id: 'flocks.paid', about: 'stray sheep a side walked home to a hall', maps: ['moot'], feature: 'flocks', after: 12, min: 1, scenario: 'flocks' });
+const PAID = defineUsage({ id: 'flocks.paid', about: 'stray sheep a side walked home to a hall', maps: ['moot', 'mire'], feature: 'flocks', after: 12, min: 1, scenario: 'flocks' });
 
 const states = new WeakMap<Game, Map<Unit, Side>>();
 const of = (g: Game) => states.get(g) ?? states.set(g, new Map()).get(g)!;

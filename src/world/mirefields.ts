@@ -7,13 +7,14 @@
  * - a channel runs the crease, crossed by fords and one bridge, the Rush Bridge, by the middle;
  * - marsh everywhere the halls aren't, and bog lights drifting over it (src/core/Wisps.ts): walk into one and stand
  *   lost a while.
- * - by each Rush Bridge a Mending Spring and a Still Pool, one on either bank (src/core/Springs.ts).
+ * - by each Rush Bridge a Mending Spring and a Still Pool, one on either bank (src/core/Springs.ts);
+ * - a stray flock of sheep in the reeds before each hall (src/core/Flocks.ts).
  * Every seat is alike between the west and south halls (each is the other's reflection across the line from the
  * south-west corner to the middle); the corner hall sits on that line, and duel.ts mirrors all three for the far side.
  */
 import { N, type GameMap } from './GameMap';
 import { dhypot } from '../core/dmath';
-import { generateDuel, type DuelSpec, type P } from './duel';
+import { generateDuel, strayFlocks, type DuelSpec, type P } from './duel';
 
 const M = 255;
 /** A point's reflection across the line from the south-west corner to the middle (a tile centre's is N − the other). */
@@ -135,6 +136,9 @@ export function generateMirefields(map: GameMap, seed: number, layout = 0) {
     const at = basinNear(map, want);
     if (at) list.push({ tx: at[0], tz: at[1] }, { tx: M - 1 - at[0], tz: M - 1 - at[1] });
   }
+  // and Stray Flocks out in the reeds (Flocks.ts): one before the west hall and its reflection before the south, one on
+  // the line before the corner hall, and the far side's half-turned twins
+  map.flocks.push(...strayFlocks(map, [56, 116]), ...strayFlocks(map, [62, 193], true));
 }
 
 /** The nearest 2×2 spot to `want` (within 4 tiles) that is open land off the road with a tile clear round it, and clear

@@ -1,6 +1,6 @@
 /**
  * The Mirefields' medley (docs/MAP-HOMAGES.md): by each Rush Bridge a Mending Spring on one bank and a Still Pool on the
- * other, half-turned twins, switched off by `mire:-spring` and `mire:-pool`.
+ * other, half-turned twins, switched off by `mire:-spring` and `mire:-pool`; a stray flock before each hall (`mire:-flocks`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,4 +48,19 @@ test("a Still Pool gives every side's casters aether, and a Mirefields spring me
   assert.ok(theirs.mana >= far.mana + SPRING.mana * 3, `the foe's ${theirs.mana}`);
   assert.ok(hurt.hp >= hp + SPRING.hp * 3, `mended ${hurt.hp - hp}`);
   s.dispose();
+});
+
+test('the Mirefields has a stray flock in the reeds before each of the six halls; mire:-flocks takes them away', () => {
+  const M = N - 1;
+  for (const seed of [7, 100, 12345])
+    for (const layout of [0, 5]) {
+      const m = new GameMap(seed, 6, layout, 'mire');
+      assert.equal(m.flocks.length, 6, `seed ${seed} layout ${layout}`);
+      const [a, ah, r, rh, c, ch] = m.flocks;
+      assert.deepEqual([ah.tx, ah.tz, r.tx, r.tz, rh.tx, rh.tz], [M - a.tx, M - a.tz, M - a.tz, M - a.tx, a.tz, a.tx]);
+      assert.equal(c.tx + c.tz, M, "the corner hall's on the line");
+      assert.deepEqual([ch.tx, ch.tz], [M - c.tx, M - c.tz]);
+      for (const f of m.flocks) for (let z = f.tz - 3; z <= f.tz + 3; z++) for (let x = f.tx - 3; x <= f.tx + 3; x++) assert.ok(m.woodFree(x, z) && !m.trees[z * N + x]);
+    }
+  assert.equal(new GameMap(7, 6, 0, 'mire', ['flocks']).flocks.length, 0);
 });

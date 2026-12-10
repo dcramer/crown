@@ -530,3 +530,10 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/moot-lean.test.ts` (four twins on open land over seeds and layouts, three sheep each, the switch; claimed by the first side, kept while guarded, rustled when not, walked home and paid).
 - **Determinism:** the Moot stage stands a soldier of each side by a flock at frame 3·60 and sends a rider of side 1 out toward side 0's.
 
+### The Mirefields' Stray Flocks (`mire:-flocks`, 2026-12-09)
+
+- **What:** the Moot's rule (above), with a flock of three sheep in the reeds before each of the six halls.
+- **Where:** `duel.ts` `strayFlocks`, shared with the Moot: the flank halls' flock nearest [56, 116] with its reflection and twins; the corner hall's on the line itself nearest [62, 193], where the road may run by (the corner hall's road keeps to the line). On layout 100 the line's vein moves and the corner flock with it, to [72, 183].
+- **mapcheck** (6 seats, layouts 100–109, no flags): `flockNear` 38.8 for the corner seats, 37.8 for the flanks; `flockFar` 234.7 / 208.4 / 203.3; `foeNear` and `springFar` move by 0.1 (the glades cut).
+- **Test:** `tests/mire-lean.test.ts` (six flocks over seeds and layouts: the flanks' four twins, the corner's pair on the line, all on cleared land; the switch).
+
