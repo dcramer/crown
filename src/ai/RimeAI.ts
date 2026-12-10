@@ -22,8 +22,9 @@ const TUMOUR_FAN = [0, 0.5, -0.5, 1, -1];
 export class RimePlan extends Plan {
   // a second Maw early: one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once
   override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['mill', 1], ['tower', 1]];
-  // (more Maws come with income: Plan.factory; towers stay last, think() grows them with the gold)
-  override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['tower', 2], ['arcane', 1], ['tower', 3]];
+  // (more Maws come with income: Plan.factory; towers stay last, think() grows them with the gold). The Lurcher Den before
+  // the Maw Pit: behind it the den stood at minute 14 of a Hivemaw start, and two side-games in three never dug a Lurcher in
+  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['tower', 2], ['arcane', 1], ['tower', 3]];
   override share = 0.7;
   override raiders = 3;
   // more larvae means more Maws, not more Spawning Floes
