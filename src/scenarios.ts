@@ -227,7 +227,7 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null, null, null, null, null, null, null],
     alliances: [0, 0, 0, 0, 1, 1, 1, 1],
     map: 'tithe',
-    quick: { games: 4, max: 20 },
+    quick: { games: 10, max: 20 },
     outcome: null,
   },
   { name: '3v3', about: 'three AIs against three on the Mirefields', seats: [null, null, null, null, null, null], alliances: [0, 0, 0, 1, 1, 1], map: 'mire', outcome: null },
