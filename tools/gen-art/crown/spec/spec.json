@@ -8,7 +8,18 @@
       "canvas": [
         40,
         40
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "takes": {
+        "attack": {
+          "east": "attack-t",
+          "south": "attack-r",
+          "north": "attack-r"
+        }
+      }
     },
     "worker": {
       "character": "b3ed5024-3b7f-466e-a2eb-414c21185dcd",
@@ -16,7 +27,11 @@
       "canvas": [
         40,
         40
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "ranged-1": {
       "character": "3950cf3a-66e2-4573-9755-daca5f73ece6",
@@ -24,7 +39,16 @@
       "canvas": [
         44,
         44
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "takes": {
+        "attack": {
+          "east": "attack-r"
+        }
+      }
     },
     "longbow": {
       "character": "eabe8a9b-1850-40e0-b70d-cce2bc25492e",
@@ -32,7 +56,11 @@
       "canvas": [
         48,
         60
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "sapper": {
       "character": "bd802f7b-8355-4179-85e6-1926d38c0d2a",
@@ -41,7 +69,11 @@
         52,
         44
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "caster": {
       "character": "a8bad1df-7d71-42b1-8ce8-49efe5c70311",
@@ -49,7 +81,11 @@
       "canvas": [
         40,
         48
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "cavalry-1": {
       "character": "a83645ee-423f-456d-bd38-48f61815a8c2",
@@ -58,7 +94,11 @@
         64,
         64
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "siege": {
       "character": "816edda3-1249-4a0a-bd92-5b0e09a8339c",
@@ -68,7 +108,16 @@
         72
       ],
       "shift": 1,
-      "wreck": true
+      "wreck": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "takes": {
+        "attack": {
+          "south-west": "attack-r"
+        }
+      }
     },
     "lionknight": {
       "character": "03ec15c5-373c-422d-8b96-42d42bea3504",
@@ -77,7 +126,18 @@
         80,
         76
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "takes": {
+        "attack": {
+          "north-east": "attack-t",
+          "south": "attack-t",
+          "south-west": "attack-t"
+        }
+      }
     }
   },
   "buildings": {
@@ -295,5 +355,7 @@
     "caster-1": "caster",
     "caster-2": "caster",
     "caster-3": "caster"
-  }
+  },
+  "strays": true,
+  "clips_why": "2026-12-10: PixelLab pixminimax clips, 4 frames, the five facings drawn and the west ones mirrored. `takes`: a facing taken from a redraw (attack-r, attack-t: PixelLab drew a sword cut with an opaque white swoosh, so those facings thrust instead; the Trebuchet's south-west threw its mantlet). Every animation's group id is in raw/clips.txt."
 }

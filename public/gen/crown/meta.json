@@ -4,7 +4,7 @@
    "key": "ranged",
    "variant": "",
    "fw": 56,
-   "fh": 42,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -32,7 +32,7 @@
    "key": "melee",
    "variant": "",
    "fw": 50,
-   "fh": 40,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -54,13 +54,13 @@
     }
    ],
    "ax": 25,
-   "ay": 37
+   "ay": 39
   },
   "worker": {
    "key": "worker",
    "variant": "",
    "fw": 50,
-   "fh": 40,
+   "fh": 42,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -82,13 +82,13 @@
     }
    ],
    "ax": 25,
-   "ay": 38
+   "ay": 39
   },
   "melee-1": {
    "key": "melee",
    "variant": "1",
    "fw": 50,
-   "fh": 40,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -110,13 +110,13 @@
     }
    ],
    "ax": 25,
-   "ay": 37
+   "ay": 39
   },
   "melee-2": {
    "key": "melee",
    "variant": "2",
    "fw": 50,
-   "fh": 40,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -138,13 +138,13 @@
     }
    ],
    "ax": 25,
-   "ay": 37
+   "ay": 39
   },
   "melee-3": {
    "key": "melee",
    "variant": "3",
    "fw": 50,
-   "fh": 40,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -166,13 +166,13 @@
     }
    ],
    "ax": 25,
-   "ay": 37
+   "ay": 39
   },
   "cavalry": {
    "key": "cavalry",
    "variant": "",
    "fw": 88,
-   "fh": 66,
+   "fh": 70,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -194,13 +194,13 @@
     }
    ],
    "ax": 44,
-   "ay": 63
+   "ay": 65
   },
   "ranged-2": {
    "key": "ranged",
    "variant": "2",
    "fw": 56,
-   "fh": 42,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -228,7 +228,7 @@
    "key": "caster",
    "variant": "",
    "fw": 54,
-   "fh": 44,
+   "fh": 46,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -250,13 +250,13 @@
     }
    ],
    "ax": 27,
-   "ay": 42
+   "ay": 43
   },
   "ranged-3": {
    "key": "ranged",
    "variant": "3",
    "fw": 56,
-   "fh": 42,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -284,7 +284,7 @@
    "key": "ranged",
    "variant": "4",
    "fw": 56,
-   "fh": 42,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -312,7 +312,7 @@
    "key": "cavalry",
    "variant": "2",
    "fw": 88,
-   "fh": 66,
+   "fh": 70,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -334,13 +334,13 @@
     }
    ],
    "ax": 44,
-   "ay": 63
+   "ay": 65
   },
   "longbow": {
    "key": "longbow",
    "variant": "",
    "fw": 66,
-   "fh": 54,
+   "fh": 58,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -368,7 +368,7 @@
    "key": "cavalry",
    "variant": "3",
    "fw": 88,
-   "fh": 66,
+   "fh": 70,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -390,13 +390,13 @@
     }
    ],
    "ax": 44,
-   "ay": 63
+   "ay": 65
   },
   "cavalry-4": {
    "key": "cavalry",
    "variant": "4",
    "fw": 88,
-   "fh": 66,
+   "fh": 70,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -418,96 +418,12 @@
     }
    ],
    "ax": 44,
-   "ay": 63
+   "ay": 65
   },
   "caster-1": {
    "key": "caster",
    "variant": "1",
    "fw": 54,
-   "fh": 44,
-   "cols": 12,
-   "rows": 8,
-   "sets": [
-    {
-     "action": "idle",
-     "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
-    }
-   ],
-   "ax": 27,
-   "ay": 42
-  },
-  "caster-2": {
-   "key": "caster",
-   "variant": "2",
-   "fw": 54,
-   "fh": 44,
-   "cols": 12,
-   "rows": 8,
-   "sets": [
-    {
-     "action": "idle",
-     "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
-    }
-   ],
-   "ax": 27,
-   "ay": 42
-  },
-  "caster-3": {
-   "key": "caster",
-   "variant": "3",
-   "fw": 54,
-   "fh": 44,
-   "cols": 12,
-   "rows": 8,
-   "sets": [
-    {
-     "action": "idle",
-     "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
-    }
-   ],
-   "ax": 27,
-   "ay": 42
-  },
-  "sapper": {
-   "key": "sapper",
-   "variant": "",
-   "fw": 60,
    "fh": 46,
    "cols": 12,
    "rows": 8,
@@ -529,14 +445,98 @@
      "n": 3
     }
    ],
+   "ax": 27,
+   "ay": 43
+  },
+  "caster-2": {
+   "key": "caster",
+   "variant": "2",
+   "fw": 54,
+   "fh": 46,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ],
+   "ax": 27,
+   "ay": 43
+  },
+  "caster-3": {
+   "key": "caster",
+   "variant": "3",
+   "fw": 54,
+   "fh": 46,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ],
+   "ax": 27,
+   "ay": 43
+  },
+  "sapper": {
+   "key": "sapper",
+   "variant": "",
+   "fw": 60,
+   "fh": 54,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ],
    "ax": 30,
-   "ay": 44
+   "ay": 49
   },
   "lionknight": {
    "key": "lionknight",
    "variant": "",
    "fw": 114,
-   "fh": 76,
+   "fh": 80,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -558,13 +558,13 @@
     }
    ],
    "ax": 57,
-   "ay": 73
+   "ay": 75
   },
   "ranged-1": {
    "key": "ranged",
    "variant": "1",
    "fw": 56,
-   "fh": 42,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -592,7 +592,7 @@
    "key": "cavalry",
    "variant": "1",
    "fw": 88,
-   "fh": 66,
+   "fh": 70,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -614,13 +614,13 @@
     }
    ],
    "ax": 44,
-   "ay": 63
+   "ay": 65
   },
   "siege": {
    "key": "siege",
    "variant": "",
-   "fw": 86,
-   "fh": 76,
+   "fw": 88,
+   "fh": 82,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -641,8 +641,8 @@
      "n": 3
     }
    ],
-   "ax": 43,
-   "ay": 71
+   "ax": 44,
+   "ay": 76
   }
  },
  "buildings": {

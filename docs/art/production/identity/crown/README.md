@@ -12,8 +12,18 @@ The Empire of Ages redrawn from its sheet in docs/factions/IDENTITY.md: PixelLab
     and squat, the Monastery's lantern tower (no bell), the Town Sentry one shape through its tiers.
   - Rerolled: the Barracks (its pike rack under the eaves), the Stables (the horse under the eave line), the Bombard
     Tower (23 × 47 against 30 × 64).
-- **Lands after the 2027-01-08 reset**, with its walk and attack clips (stage 2), as the Company did. Not on main until
-  then: this branch's `public/gen/crown/` is a preview (every Age variant wears the one look drawn).
+- **Stage 2** (`stage2/`), 2026-12-10, landed: every look walks and attacks (PixelLab pixminimax clips, 4 frames, the five
+  drawn facings, the west ones mirrored; 90 generations and 15 for redraws, from the subscription).
+  - Redrawn facings (spec.json `takes`): PixelLab drew every sword cut with an opaque white swoosh, so the Militia's east
+    and Isolde's south, north and south-west thrust instead; the Militia's south and north kept the shield dark on a
+    second take; the Archer's east lost a drawn arrow streak; the Trebuchet's south-west threw its mantlet with the stone.
+  - spec.py's `strays`: loose bits drawn clear of the figure (arrows in flight, sparks) are dropped from clip frames.
+  - Isolde turns toward the viewer while she thrusts facing north: every take turned her.
+  - Each Age's other looks still wear the first figure (spec.json `alias`) until they are drawn.
+  - `clips-1.png`, `clips-2.png`: every sheet as the game loads it (rows S to SW, columns idle, walk, attack, die).
+    The fight and crowd plates against main at scale 3 and 4, day and night.
+  - Perf (perf-scene, 600 on screen, uncapped, three alternated runs a side, load 3 to 16): day 728 fps against main's
+    670, night 282 against 192; draws 50 at most on both. The checks: units 9 of 9, buildings 19 of 19.
 
 **Approved** by the coordinator, 2026-12-09, as the base to animate after the reset: by eye it beats main (the
 bell-tower Town Sentry unmistakably the seat, the cottages houses, the riders above the men, Isolde apart at a glance).

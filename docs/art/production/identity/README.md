@@ -9,8 +9,7 @@ Each people's progress is in its own folder here (`coin/`, `crown/`).
 ## Done
 
 - **The Company** (`coin/`): stages 1 and 2, landed 2026-12-09. Its squads wear one look each until the reset.
-- **The Empire** (`crown/`): stage 1 drawn 2026-12-09 on the PixelLab credit, on the branch `claude/crown-spec-stage1`.
-  Not landed: it lands once animated.
+- **The Empire** (`crown/`): stage 1 drawn 2026-12-09, stage 2 (the clips) landed 2026-12-10. Its buildings at 4× are next.
 
 ## The redraw, restarted 2026-12-10
 
