@@ -2,6 +2,8 @@ import { WALLOW } from '../core/Wallows';
 import { WRECK } from '../core/Wrecks';
 import { DOOR } from '../core/Doors';
 import { DENS } from '../core/Dens';
+import { HIRE } from '../core/Hirelings';
+import { postCmds, postSide } from './postCard';
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
@@ -496,6 +498,7 @@ export class HUD {
     if (!sel.length && !g.opts.spectate) return this.idleCmds(out);
     if (g.opts.spectate) return this.sideCmds(out);
     if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Unit && sel[0].key === 'pedlar') return pedlarCmds(g, this.input, sel[0], out);
+    if (!g.opts.spectate && sel.length === 1 && sel[0] instanceof Building && sel[0].key === 'post') return postCmds(g, sel[0], out);
     if (g.opts.spectate || !sel.length || sel[0].team !== g.localTeam) return out;
     const f = p.faction;
     const cancel = (run: () => void, title = 'Cancel'): Cmd => ({ icon: glyph('cancel'), title, key: 'Escape', enabled: true, run });
@@ -1236,6 +1239,7 @@ export class HUD {
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
+      if (b.key === 'post' && !g.opts.spectate) extra += postSide(g);
       // (the Company raises no works or wells: it stakes the site with a squad)
       // (a carrying people's workers dig the vein itself: Carry.ts)
       const raise = (k: 'mineworks' | 'leywell') =>
@@ -2302,6 +2306,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     wallow: `Two wild boars keep to this mud. Strike one and it fights back; each slain pays ${WALLOW.gold} gold.`,
     wreck: `An engine of the last war, frozen where it fell, gold still in it. Workers standing beside it strip it, ${WRECK.rate} gold a second each (Ingeneers twice that), up to ${WRECK.crew} at once, unless a foe stands there too.`,
     door: `One of a pair of old stone arches, folded into each other. Anything that stands at one, still, for ${DOOR.wait} seconds steps out of its twin across the vale. Anyone may use either.`,
+    post: `Sellswords of the brood, a troll and two wargs, wait here for whoever brings a soldier and ${HIRE.cost.gold} gold. Once a side has hired, it waits ${HIRE.again} seconds for more.`,
     pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
     shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',

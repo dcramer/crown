@@ -177,6 +177,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Mirefields' Mending Springs and Still Pools (`mire:-spring`, `mire:-pool`): one of each by each Rush Bridge.
 - the Moot's Boar Wallows (`moot:-boars`): two boars in a mud pit in each side's half of the field, 150 gold each.
 - the Moot's Stray Flocks (`moot:-flocks`): three sheep before each hall, claimed by the first side to reach them, walked home for 100 gold each.
+- Hollowcrown's Hireling Posts (`crown:-posts`): a troll and two wargs for 500 gold at the foot of each hill ramp, once every 150 seconds a side.
 - Hollowcrown's den grades (`crown:-dens`): Quiet, Restless and Hungry Dens, by how far out they lie, each with its own brood and spoils.
 - the Vale's Fold Doors (`vale:-doors`): two arches, each stepping out of the other, for anyone who stands still at one for 3 seconds.
 - the Drowned March's Black Seeps (`march:-seeps`): ley sites in the water at the bank, raised from the shore.

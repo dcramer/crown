@@ -809,6 +809,32 @@ function foldDoor(p: Pix, F: number) {
   }
 }
 
+/** A Hireling Post: a short palisade of sharpened stakes lashed to a rail, a round shield hung on it, quartered red and
+ * ochre, and a bench before it with a jug on it, where the brood waits to be hired. */
+function hirelingPost(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 20, 14, 7, (x, y) => (hash2(x, y, 161) < 0.35 ? EARTH[0] : EARTH[1])), false);
+  layer(p, (q) => {
+    for (let x = 3; x <= 27; x += 3) {
+      const h = 14 + Math.floor(hash2(x, 1, 162) * 4);
+      q.rect(x, F + 17 - h, 3, h, (xx) => (xx === x ? TIMBER[0] : xx === x + 2 ? TIMBER[3] : TIMBER[1]));
+      q.set(x + 1, F + 16 - h, TIMBER[1]);
+    }
+    q.rect(3, F + 8, 27, 1, TIMBER[3]);
+  });
+  layer(p, (q) =>
+    q.ellipse(16, F + 6, 5, 5, (x, y, nx, ny) => {
+      const r = nx * nx + ny * ny;
+      return r > 0.7 ? IRON[1] : r < 0.12 ? IRON[2] : x < 16 !== y < F + 6 ? 0x7a2a1e : 0xa88a4a;
+    }),
+  );
+  layer(p, (q) => {
+    q.rect(7, F + 20, 18, 2, (x, y) => (y === F + 20 ? TIMBER[0] : TIMBER[2]));
+    q.rect(8, F + 22, 1, 3, TIMBER[3]);
+    q.rect(23, F + 22, 1, 3, TIMBER[3]);
+    q.rect(18, F + 17, 3, 3, (x, y) => (y === F + 17 ? 0x8a7a5a : 0x5a4a34));
+  });
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -851,6 +877,7 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'wallow') return hero(2, 2, wallow);
   if (k === 'leystone' && links) return hero(2, 2, seep);
   if (k === 'door') return hero(2, 20, foldDoor);
+  if (k === 'post') return hero(2, 4, hirelingPost);
   // (a wreck's links: 1 a golem, else a trebuchet; plus 2 once picked over)
   if (k === 'wreck') return hero(2, 10, links & 1 ? golemWreck((links & 2) > 0) : trebuchetWreck((links & 2) > 0));
   if (k === 'goldmine' && links)

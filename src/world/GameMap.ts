@@ -136,6 +136,8 @@ export class GameMap {
   readonly seeps: { tx: number; tz: number }[] = [];
   /** The Fold Doors (mapgen.ts): a pair of arches, each the other's way out (src/core/Doors.ts). */
   readonly doors: { tx: number; tz: number }[] = [];
+  /** Hireling Posts (hollowcrown.ts): where the brood is hired (src/core/Hirelings.ts). */
+  readonly posts: { tx: number; tz: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

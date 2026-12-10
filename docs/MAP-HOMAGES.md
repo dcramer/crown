@@ -590,3 +590,13 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
   - a Quiet Den paying its purse without a relic, and a Hungry Den laying its item along with its relic.
 - **Determinism:** the warg stage also sends side 0 to break its Quiet Den and side 1 its Hungry Den.
 
+### Hollowcrown's Hireling Posts (`crown:-posts`, 2026-12-09)
+
+- **What:** a Hireling Post at the foot of each of the hill's four ramps (`src/core/Hirelings.ts`). A side with a soldier within 4 tiles may pay 500 gold for a troll and two wargs, who sign on at the post in its colours (no supply: the brood eats nothing). Then that side waits 150 seconds before it may hire again, at any post. Hiring is the new `hire` command; selecting a post shows the band on the command card (`src/ui/postCard.ts`).
+- **Look:** a short palisade of sharpened stakes, a round shield quartered red and ochre hung on its rail, a bench with a jug before it. Drawn in code (`neutral.ts hirelingPost`).
+- **Where:** `hollowcrown.ts postAt`: the nearest 2×2 to a mark 9 tiles out from the hill's foot, on level ground off the road and clear of every site, with its half-turned twin; the trees round it are cut. Every layout tested gets all four.
+- **mapcheck:** postNear 90.6, postFar 184.4, alike for both seats; no flags.
+- **Usage counter:** `posts.hired`, judged in a `posts` scenario when ai-design adds one (the AI doesn't hire yet).
+- **Test:** `tests/hollow-lean.test.ts`: four posts on every seed and layout tested, twinned, at the hill's foot, and the switch; a hire refused without a soldier, then the band and the price, the wait at the other post, and a hire again after it.
+- **Determinism:** the warg stage stands a soldier of each side by its nearer post and hires at two seconds.
+
