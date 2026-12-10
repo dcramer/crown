@@ -22,7 +22,7 @@ export class LionPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
   // the Castle Age's two: the Monastery (Monks convert and fetch relics) and the Castle (its Longbowmen), then the Blacksmith
   override tech: [BuildingKey, number][] = [['arcane', 1], ['fortress', 1], ['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['barracks', 3], ['tower', 2]];
-  override research = ['melee1', 'armor1', 'gloom', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell3'] as Plan['research'];
+  override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell3'] as Plan['research'];
   override share = 0.85;
   override raiders = 2;
   private knightFell = -1e9;

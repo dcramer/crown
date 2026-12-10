@@ -495,7 +495,8 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   bridge: { key: 'bridge', size: 1, hp: 600, armor: 10, cost: C(1200), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
-  tumour: { key: 'tumour', size: 1, hp: 80, armor: 6, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false, veiled: true },
+  // (veiled once the AIs bring a detector against it: without one, none can play against a hidden tumour; ai-design lands the two together)
+  tumour: { key: 'tumour', size: 1, hp: 80, armor: 6, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false },
   conduit: { key: 'conduit', size: 1, hp: 170, armor: 10, cost: C(150), time: 10 * T, sight: 9, requires: [], placement: 'land', buildable: true },
   wardstone: { key: 'wardstone', size: 2, hp: 300, armor: 20, cost: C(600, 0, 50), time: 30 * T, sight: 5, requires: ['barracks'], placement: 'land', buildable: true },
   // (hp 4286 is 3000 after the pacing pass; the site stays at a quarter of it until it rises)

@@ -110,6 +110,7 @@ Rules 2 and 3 above.
 - Researches the Feudal Age as soon as it can, ahead of any reserve; then the Castle and Imperious Ages with the shared tier-up.
 - Rings the bell when three or more foes stand at the Sentry with fewer of its own soldiers there, and gives the all-clear when they've gone.
 - Sends idle Monks for the nearest relic and walks carriers home; Monks heal, sing at the dearest foe within 9 tiles (walking into the hymn's 5), and shepherd. It keeps three Monks (one fetching relics, two to sing), saving their 900 gold unless the Imperious Age or the Wonder is being saved for. Before (2026-12-02), the army's spending left the Monastery idle most of a game, about one Monk stood at a time, and `hymn.turned` came from a single game in ten. Now hymns come in three or four games of the ten.
+- Doesn't learn Gloom yet (2026-12-09): taken with the other research it tipped the AI gate's `imperious` games (the foes' soldiers idled past the target in two of four), so it waits for ai-design to fit it into the plan.
 - Raises the Castle right after the Monastery and trains Longbowmen there.
 - Once the Imperious Age stands, saves the Wonder's gold and aether, lays it near home and puts its four Villeins on it.
 - A watchtower beside every works away from the hall.

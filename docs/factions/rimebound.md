@@ -160,9 +160,10 @@ Where it lives:
 
 **Carry** (2026-12-07): 24 games a pairing, seeds 100–123, Normal, carry against main's Frost Pit: the Empire 15–9 (14–10), the Tuskborn 14–10 (7–16), the Thornwild 13–11 (16–8), the Wellwrought 15–9 (16–8), the Free Companies 11–12 (11–13). The swarm's stuck units fell from 12.9 a game to 3.3 against the Empire (its longest stall 166 s to 44 s): the Frost Pit's corridor is gone. The first cut lost the Free Companies pairing 6–18, through the Colony-before-Den opening (the AI plan above). After the merge onto main's army and Gnash changes (e737ba44), with the spines: the Empire 17–7 (19–5 on main just before carry), the Tuskborn 12–12, the Thornwild 9–15, the Wellwrought 13–11, the Free Companies 14–10 (13–11).
 
-**Built 2026-12-09:** Rime Tumours are veiled (`veiled` in their def): a foe neither sees, remembers nor aims at one (area damage still finds it) until a detector of its own side (a Colony, the Empire's towers, a seer) has it in sight; each side by its own eyes in `Game.detected`, the AI's intel included, never this machine's view. The Defroster's plague is Open the Sky's rule (above): the homage's three are Whiteout (the swarm cloud), Open the Sky (the plague) and Consume, and the card has no slot for a fifth spell.
+**Built 2026-12-09:** veiled buildings (`veiled` in a building's def), meant for Rime Tumours but **switched off** until the AIs bring a detector against them (ai-design lands the two together): veiled, the Gnash stopped razing tumours, the rime ran on, and the swarm banked 3,000 aether it had no gold to spend (the AI gate, long #4). Once on, a foe neither sees, remembers nor aims at one (area damage still finds it) until a detector of its own side (a Colony, the Empire's towers, a seer) has it in sight; each side by its own eyes in `Game.detected`, the AI's intel included, never this machine's view. The Defroster's plague is Open the Sky's rule (above): the homage's three are Whiteout (the swarm cloud), Open the Sky (the plague) and Consume, and the card has no slot for a fifth spell.
 
 **Not built yet:**
+- tumours veiled in play (above: waits on the AIs' detector);
 - recorded voice.
 
 ## Open questions
