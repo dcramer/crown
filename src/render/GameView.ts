@@ -70,6 +70,7 @@ export class GameView {
     this.terrain = new PixelTerrain(g.map, g.map.starts[g.localTeam], q.get('trees') !== 'baked');
     // (`?treeart=<folder>` tries another folder's 2× trees on this map's theme, to judge them before they go on)
     this.terrain.spriteArt = q.get('treeart') ?? this.terrain.spriteArt;
+    this.terrain.half = q.has('groundhalf');
     if (this.terrain.spriteKinds.length) this.trees = new TreeSprites(this.scene, this.terrain);
     setCanopyTexture(this.terrain.canopyTex);
     this.renderer.setGround(this.terrain.tex, this.terrain.canopyTex);
@@ -138,7 +139,7 @@ export class GameView {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.sound.update(g, dt);
     g.hud?.update(dt);
-    this.sprites.far = this.looks.far = this.renderer.scale <= 2;
+    this.sprites.far = this.looks.far = this.renderer.scale <= 3;
     this.sprites.blipK = PPU * this.renderer.scale;
     this.sprites.build(this.camera);
     this.renderer.render(dt);

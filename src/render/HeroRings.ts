@@ -7,7 +7,7 @@
  * One instance each in one batch, drawn under the sprites and under the selection ring.
  */
 import * as THREE from 'three';
-import { PPU } from './Renderer';
+import { PPU, UPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
 import type { UnitSprite } from '../pixel/unitBatch';
 
@@ -112,8 +112,8 @@ export class HeroRings {
     b.d[o + 1] = y;
     b.d[o + 2] = z;
     b.d[o + 3] = n;
-    b.d[o + 4] = rx / PPU;
-    b.d[o + 5] = ry / PPU;
+    b.d[o + 4] = rx / UPU;
+    b.d[o + 5] = ry / UPU;
     b.d[o + 6] = w;
     b.d[o + 7] = duty;
   }

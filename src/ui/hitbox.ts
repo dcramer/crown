@@ -11,7 +11,7 @@ import type { Game } from '../core/Game';
 import type { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { BatchSheet } from '../pixel/unitBatch';
-import { PPU } from '../render/Renderer';
+import { PPU, UPU } from '../render/Renderer';
 
 /** The smallest box a unit is given, in art pixels (a hare, a far wolf). */
 const MIN = 10;
@@ -102,9 +102,10 @@ export class UnitHit {
     const p = m.root.position;
     const k = this.game.renderer.scale;
     // as drawn (render/Renderer.ts PixelCamera): screen x is world x, screen y is z less height
-    this.fx = (p.x + s.dx - sh.ax / PPU - (cam.cx - cam.viewW / 2)) * PPU * k;
-    this.fy = (p.z - p.y - s.dy - sh.ay / PPU - (cam.cz - cam.viewH / 2)) * PPU * k;
-    this.k = k;
+    this.fx = (p.x + s.dx - sh.ax / UPU - (cam.cx - cam.viewW / 2)) * PPU * k;
+    this.fy = (p.z - p.y - s.dy - sh.ay / UPU - (cam.cz - cam.viewH / 2)) * PPU * k;
+    // (screen pixels a unit's art pixel: units stand at half the field's scale)
+    this.k = (k * PPU) / UPU;
     this.blip = !!this.game.view?.looks.far;
     if (this.blip) {
       this.bx = (p.x + s.dx - (cam.cx - cam.viewW / 2)) * PPU * k;

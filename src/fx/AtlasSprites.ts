@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PPU } from '../render/Renderer';
+import { UPU as PPU } from '../render/Renderer';
+// (prototype: effects drawn at the units' half scale, UPU; the scale brief, 2026-12-09)
 import { QuadBatch } from '../render/QuadBatch';
 
 /** Palettes of five steps (rim, lo, mid, hi, heart) an atlas pixel may name instead of a colour of its own. */
