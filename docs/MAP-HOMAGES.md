@@ -572,7 +572,8 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Look:** code-drawn until the art comes (`props.ts` `bankStamp`, `craterStamp`, placed by `PixelTerrain.placeDecor`): a bank tile knows which sides go on, so a run of them reads as one bank; a crater is a scorched dish in a ring of thrown earth.
 - **Usage counter:** `bocage.blows`, ranged blows a Company side's men took softened behind a bank or in a crater (the Tithefields, floor 1).
 - **Test:** `tests/tithe-bocage.test.ts`: banks and sixteen craters on every seed and layout tested, turned half round, a bank walked by nobody, a crater open ground, neither on a site, and the switch (the hedgerows are trees again). `tests/company.test.ts`: a man in a crater and a man beside a bank in cover, and the count.
-- **Not yet:** craters left by fights (siege shells, the Moot's char), and a mapcheck for cover near each seat (`bocage` in the table above). Nor does the Company's AI step into a bank's lee on its own (its squads take cover where they stand).
+- **mapcheck:** cover tiles are open ground in a crater or beside a bank, as `Company.ts` counts them. `bocageNear` is the walk to the nearest; `bocage<80` and `bocage<140` count the cover within those walks. Even team against team, rank by rank, with no flags (pocket halls 49.2 / 58.2 / 200, flank halls 66.4 / 12 / 120.5). Within a team, the pockets have more cover near home than the flanks: the banks run between the pockets' lanes. Nothing lies within 40 of a hall.
+- **Not yet:** craters left by fights (siege shells, the Moot's char). Nor does the Company's AI step into a bank's lee on its own (its squads take cover where they stand).
 
 ### The Vale's Fold Doors (`vale:-doors`, 2026-12-09)
 

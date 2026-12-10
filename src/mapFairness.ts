@@ -333,6 +333,17 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const fields = m.bitterium.map((v) => ({ ...v, size: 1 }));
   const musters = m.musters.map((v) => ({ ...v, size: BUILDINGS.muster.size }));
   const altars = m.altars.map((v) => ({ ...v, size: BUILDINGS.altar.size }));
+  // the Tithefields' Bocage: open tiles where a Company man is dug in (in a crater, or beside a bank: Company.ts)
+  const cover: number[] = [];
+  if (m.banks.some((v) => v) || m.craters.some((v) => v))
+    for (let i = 0; i < N * N; i++) {
+      const x = i % N,
+        z = (i / N) | 0;
+      if (!land(x, z)) continue;
+      let dug = m.craters[i] === 1;
+      for (let dz = -1; dz <= 1 && !dug; dz++) for (let dx = -1; dx <= 1; dx++) if (m.inBounds(x + dx, z + dz) && m.banks[(z + dz) * N + x + dx]) dug = true;
+      if (dug) cover.push(i);
+    }
   const broken = new Set(m.rocks.flatMap((r) => r.shut));
   for (const h of heaps) for (let z = h.tz; z < h.tz + h.size; z++) for (let x = h.tx; x < h.tx + h.size; x++) broken.add(z * N + x);
   const opened = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && broken.has(z * N + x));
@@ -414,6 +425,11 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       const ds = xs.map((x) => dTo(x)).sort((a, b) => a - b);
       out[`${key}Near`] = fin(ds[0]);
       out[`${key}Far`] = fin(ds[ds.length - 1]);
+    }
+    // the Bocage: the walk to the nearest cover, and how much of it lies within a walk of home
+    if (cover.length) {
+      out.bocageNear = fin(reach(f, cover).d);
+      for (const band of BANDS.slice(1)) out[`bocage<${band}`] = cover.filter((i) => f.dist[i] < band).length;
     }
     // the Muster Stones stand in the Tithe Wall: the walk to them once it is down
     if (musters.length && turnedF) {
