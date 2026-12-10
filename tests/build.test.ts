@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scenario, N } from './scenario';
+import { scenario, N, TILE } from './scenario';
 import { buildingDef, NEUTRAL } from '../src/core/defs';
 import { Building } from '../src/entities/Building';
 
@@ -41,6 +41,18 @@ test('a worker raises a farm: paid once, built in its time, and the supply rises
   assert.equal(p.gold, gold - d.cost.gold, 'paid twice');
   s.step(0.1);
   assert.equal(p.foodCap, cap + (d.food ?? 0));
+  s.dispose();
+});
+
+test('a builder on the far corner of a corner tile beside its site steps in and lays it, not stands there for good', () => {
+  // the pathfinder counts the tile as arrived; its far corner is past the 1.2-tile reach (imperious #1, seed 101)
+  const s = scenario();
+  const h = s.home(0);
+  const w = s.units(0, 'worker').find((u) => u.order.type === 'idle')!;
+  const c = s.site(0, 'farm', h.x, h.z + 24);
+  w.pos.set((c.tx - 1) * TILE + 0.1, w.pos.y, (c.tz - 1) * TILE + 0.1);
+  s.order(0, [w], { type: 'build', key: 'farm', tx: c.tx, tz: c.tz });
+  s.until(() => s.buildings(0, 'farm').length === 1, 6, 'the site laid');
   s.dispose();
 });
 

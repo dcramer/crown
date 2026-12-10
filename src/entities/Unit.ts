@@ -1007,6 +1007,11 @@ export class Unit extends Entity {
           if (!this.path.length && dist > TILE * 3) {
             g.notify(this.team as Team, 'Cannot reach building site', 'warn');
             this.idle();
+          } else if (!this.path.length) {
+            // already on a tile round the site by the pathfinder's count, but out of reach (the far corner of a corner
+            // tile): it stood there for good. Step straight at the site's nearest edge.
+            this.path = [{ x: Math.max(o.tx * TILE, Math.min((o.tx + def.size) * TILE, this.pos.x)), z: Math.max(o.tz * TILE, Math.min((o.tz + def.size) * TILE, this.pos.z)) }];
+            this.pathIdx = 0;
           }
         }
       }
