@@ -25,6 +25,26 @@ The Empire of Ages redrawn from its sheet in docs/factions/IDENTITY.md: PixelLab
   - Perf (perf-scene, 600 on screen, uncapped, three alternated runs a side, load 3 to 16): day 728 fps against main's
     670, night 282 against 192; draws 50 at most on both. The checks: units 9 of 9, buildings 19 of 19.
 
+- **Buildings at 4×** (`buildings-4x/`), 2026-12-10, for review: 17 of the 19 redrawn at 4× (spec.json `d: 4`), so a
+  building's texel is a unit's texel. Each was redrawn by create_image_pro from its own stage 1 drawing, given as both
+  reference and style image, at twice that drawing's size. The designs are the approved ones, with one-texel outlines
+  and finer grain.
+  - The loader: a building's gen meta carries `d` (texels per 1× pixel, 2 when left out). sprites.ts reads its geometry
+    at 1× from that density and scales our site and frame stages to match, so 2× and 4× buildings mix. The HUD portrait
+    halves a 4× look twice where it doesn't fit.
+  - Fixed on the way: a building's later Ages (`hall-3`, `barracks-2` and so on) were stage 1 copies made by hand, so
+    every Empire building past its first Age kept the old look. spec.py's `ages` now makes them from the last look drawn.
+  - Pro often copied the reference at its own size instead of redrawing it, so most buildings took two to four calls:
+    776 generations against the estimated 250.
+  - The **Castle** and the **Bombard Tower** stay at 2× on their stage 1 art (`at_2x`). Six 4× calls each failed the
+    ladder: four copied stage 1 at its own size, and two came out too narrow or too low.
+  - The checks (`report.md`): buildings 18 of 19 on the ladder. The Watch Tower is 22.25 wide against 26; stage 1 drew it
+    23. Silhouette pairs over 70%: 14, against stage 1's 18.
+  - `town-s3.png`, `town-s4.png`: all 19 in the last Age beside the HQ; `town-s4-main.png` is the same on main, and
+    `keep-zoom-s4.png` is the Castle-Age Town Sentry's gate on main (left) and here (right).
+  - Perf (perf-scene, 600 on screen, uncapped, alternated, load 7 to 13): by day 499, 501 and 560 fps against main's 493,
+    473 and 478; at night 609 and 545 against 558 and 317; draws 58 at most (main 62).
+
 **Approved** by the coordinator, 2026-12-09, as the base to animate after the reset: by eye it beats main (the
 bell-tower Town Sentry unmistakably the seat, the cottages houses, the riders above the men, Isolde apart at a glance).
 

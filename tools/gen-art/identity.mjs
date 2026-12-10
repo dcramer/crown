@@ -210,7 +210,7 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
     for (let j = 0; j < m.w * m.h; j++) if (d[j * 4 + 3] > 127) pix.px[j] = 0x1000000 | (d[j * 4] << 16) | (d[j * 4 + 1] << 8) | d[j * 4 + 2];
     const M = mask(pix.px, m.w, m.h);
     const t = sheetBuildings[k];
-    const w1 = M.w / 2, h1 = M.h / 2;
+    const w1 = M.w / (m.d ?? 2), h1 = M.h / (m.d ?? 2);
     const fails = [];
     if (!t) fails.push('no sheet row');
     else {
