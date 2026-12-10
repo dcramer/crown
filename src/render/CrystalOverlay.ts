@@ -44,35 +44,42 @@ export class CrystalOverlay {
           float e = min(1.0, f / 0.31) + (n - 0.5) * 0.6;
           if (e < 0.42) discard;
           float amt = clamp((f - 0.31) / 0.69, 0.0, 1.0);
-          // a sown field gone sour: the stain the terrain shows through, combed into furrows a few pixels apart (east to
-          // west, each row wandering a pixel), and the crystal standing in the rows like a stunted crop. Dull sulphur and
-          // ash, a field at a glance: lime tips on scattered shards were the loudest thing on screen, and read as clip-art
+          // a sown field gone sour: a stain a clear step darker than the land round it, so the field's outline reads first,
+          // combed into furrows (east to west, each row wandering a pixel), the crystal standing in them in clumps like a
+          // stunted crop, each shard tipped with a pixel of pale ochre a step above the ground so a harvest reads at a
+          // glance. Dull sulphur and ash: lime tips were the loudest thing on screen and read as clip-art
           // (docs/ART-DIRECTION.md keeps saturation for team colour, blood, fire and magic)
-          float wob = floor(vnoise(vec2(px.x * 0.05, floor(px.y / 7.0) * 3.1)) * 2.0);
+          float wob = floor(vnoise(vec2(px.x * 0.05, floor(px.y / 8.0) * 3.1)) * 2.0);
           float ry = px.y + wob;
-          float row = floor(ry / 7.0), ly = ry - row * 7.0;
-          vec3 col = mix(vec3(0.25, 0.25, 0.14), vec3(0.30, 0.29, 0.16), vnoise(px * 0.08 + 7.0));
+          float row = floor(ry / 8.0), ly = ry - row * 8.0;
+          vec3 col = mix(vec3(0.19, 0.19, 0.10), vec3(0.24, 0.23, 0.12), vnoise(px * 0.08 + 7.0));
           // the furrow's floor a step darker, its ridge a step lit
-          if (ly < 1.0) col *= 0.88;
-          else if (ly > 5.0) col *= 1.05;
-          float a = e < 0.48 ? 0.45 : 0.3 + amt * 0.25;
-          // a shard may stand in each 6-pixel stretch of a ridge, likelier and taller where the tile holds more
-          float sx = floor(px.x / 6.0);
-          vec2 cell = vec2(sx, row);
-          float h = hash(cell);
-          // (stretches of a row lie fallow, more of them where the field is thin: a shard in every stretch wove a cloth)
-          float sown = vnoise(vec2(px.x * 0.07 + row * 13.0, row * 0.7));
-          if (h < 0.08 + amt * 0.45 && sown > 0.42 - amt * 0.25) {
-            float bx = sx * 6.0 + 2.0 + floor(hash(cell + 1.7) * 3.0);
-            float tall = min(6.0, 3.0 + floor(hash(cell + 4.3) * (1.0 + amt * 3.0)));
+          if (ly < 1.0) col *= 0.86;
+          else if (ly > 6.0) col *= 1.06;
+          float a = e < 0.48 ? 0.6 : 0.5 + amt * 0.2;
+          // shards along each ridge, 5-pixel stretches shifted row by row and jittered within them, so the spacing never
+          // runs even; whole stretches lie fallow by a slow noise, leaving clumps of every size between (one shard per
+          // even stretch read as a woven grid). A shard may lean into its neighbours' stretches, so look at three.
+          float shift = floor(hash(vec2(row, 3.0)) * 5.0);
+          float s0 = floor((px.x + shift) / 5.0);
+          for (int k = -1; k <= 1; k++) {
+            float sx = s0 + float(k);
+            vec2 cell = vec2(sx, row);
+            float h = hash(cell);
+            float here = vnoise(vec2((sx * 5.0 - shift) * 0.09 + row * 13.0, row * 0.7));
+            if (h > 0.2 + amt * 0.6 || here < 0.5 - amt * 0.3) continue;
+            float bx = sx * 5.0 - shift + floor(hash(cell + 1.7) * 5.0);
+            float tall = min(7.0, 4.0 + floor(hash(cell + 4.3) * (1.0 + amt * 3.0)));
             // the base on the ridge's last row; t runs 0 at the base to 1 at the tip
-            float t = (6.0 - ly) / tall;
+            float t = (7.0 - ly) / tall;
             float dx = px.x - bx;
-            float w = (1.0 - t) * 2.2 + 0.5;
+            float w = (1.0 - t) * 2.4 + 0.5;
             if (t >= 0.0 && t <= 1.0 && abs(dx) <= w) {
-              if (dx > w - 0.8) col = vec3(0.13, 0.13, 0.08);
-              else if (dx < 0.0) col = t > 0.7 && hash(cell + 9.2) < 0.2 + amt * 0.3 ? vec3(0.70, 0.68, 0.44) : vec3(0.58, 0.56, 0.34);
-              else col = vec3(0.40, 0.39, 0.23);
+              if (dx > w - 0.8) col = vec3(0.12, 0.12, 0.07);
+              else if (dx < 0.0) col = vec3(0.56, 0.54, 0.33);
+              else col = vec3(0.38, 0.37, 0.22);
+              // the highlight: one pale ochre pixel at the tip's lit edge
+              if (t * tall > tall - 1.5 && dx <= 0.0 && dx > -1.0) col = vec3(0.80, 0.72, 0.45);
               a = 1.0;
             }
           }

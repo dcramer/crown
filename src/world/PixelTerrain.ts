@@ -1198,7 +1198,11 @@ export class PixelTerrain {
           // sward between buildings)
           const wx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.5 + 311, y * 0.5) - 0.5) * 12 + fwx * 0.6)),
             wy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.5, y * 0.5 + 97) - 0.5) * 12 + fwy * 0.6));
-          const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 + (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18;
+          // (and a slow wobble a few pixels deep: a yard along a row of footings ran ruler-straight for tiles)
+          const wear =
+            (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 +
+            (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18 +
+            (this.noise(this.noiseA, x * 0.45 + 905, y * 0.45 + 311) - 0.5) * 0.34;
           worn = wear > road;
           dirt = Math.max(road + jit, wear + jit * 0.35);
           // a living building's moss against trodden earth (its paths, ground trodden before it grew): the mat's own
@@ -1316,9 +1320,11 @@ export class PixelTerrain {
           const t = de - 0.5;
           // (a scuff out in the trampled grass has no rim: only its mottle, a shade darker)
           if (t < 0) c = mo < 0.5 ? DIRT[1] : DIRT[2];
-          else if (slope > 0.03 && t < 0.05) c = t < 0.025 ? DIRT[0] : hash2(x >> 1, y, 406) < 0.6 ? DIRT[1] : c;
+          // (trodden ground has no cut bank: a yard or lane takes its lip a shade down, never the near-black line, which
+          // round every tongue of sward between them drew scribbles like cracks)
+          else if (slope > 0.03 && t < 0.05) c = t < 0.025 && !worn ? DIRT[0] : hash2(x >> 1, y, 406) < 0.6 ? DIRT[1] : c;
           else if (slope < -0.03 && t < 0.03) c = hash2(x >> 1, y, 406) < 0.7 ? DIRT[3] : c;
-          else if (t < 0.03 && hash2(x >> 1, y >> 1, 406) < 0.75) c = t < 0.012 ? DIRT[0] : DIRT[1];
+          else if (t < 0.03 && hash2(x >> 1, y >> 1, 406) < (worn ? 0.35 : 0.75)) c = t < 0.012 && !worn ? DIRT[0] : DIRT[1];
           // (sparse: at one pixel in seven the earth read as a sandpaper speckle; single pixels at
           // 3× read as errors, so grit lies in rare 2px clumps)
           else if (hc < 0.012) c = DIRT[1];
