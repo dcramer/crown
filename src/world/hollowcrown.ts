@@ -6,10 +6,11 @@
  *   all round, and four ramps up (two on each side);
  * - the low road runs right round its foot, and a warg pack runs laps of it (src/core/Wargs.ts);
  * - no river: the halves meet all round the hill, and woods fill the corners between the halls and the road;
- * - its lairs graded Quiet, Restless and Hungry by how far out they lie (src/core/Dens.ts).
+ * - its lairs graded Quiet, Restless and Hungry by how far out they lie (src/core/Dens.ts);
+ * - a Hireling Post at the foot of each of the hill's ramps (src/core/Hirelings.ts).
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
-import type { GameMap } from './GameMap';
+import { N, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
 import { dcos, dhypot, dsin } from '../core/dmath';
 
@@ -108,4 +109,35 @@ export function generateHollowcrown(map: GameMap, seed: number, layout = 0) {
     Math.round(Math.min(...map.starts.map((s) => dhypot(l.tx + 1.5 - s.tx - 2, l.tz + 1.5 - s.tz - 2))) + (dhypot(l.tx + 1.5 - C, l.tz + 1.5 - C) < HILL ? 1000 : 0));
   const ds = [...new Set(map.lairs.map(far))].sort((a, b) => a - b);
   for (const l of map.lairs) l.grade = Math.round((ds.indexOf(far(l)) * 2) / Math.max(1, ds.length - 1)) as 0 | 1 | 2;
+  // and a Hireling Post at the foot of each of the hill's ramps (src/core/Hirelings.ts), the far side's turned half round
+  for (const deg of [112, 158]) {
+    const [x, z] = round(HILL + 9, deg);
+    const at = postAt(map, [Math.round(x), Math.round(z)]);
+    if (at) map.posts.push({ tx: at[0], tz: at[1] }, { tx: N - 2 - at[0], tz: N - 2 - at[1] });
+  }
+}
+
+/** The 2×2 spot nearest `mark` on land of one level with a tile clear round it (wood is cut) and off the road, clear of
+ * every site and post, as is its half-turned twin. */
+function postAt(map: GameMap, [mx, mz]: P): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins, ...map.posts].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 1; z < tz + 3; z++)
+      for (let x = tx - 1; x < tx + 3; x++) {
+        const i = z * N + x;
+        if (!map.woodFree(x, z) || map.road[i] || map.level[i] !== map.level[tz * N + tx]) return false;
+      }
+    return sites.every((o) => o.tx >= tx + 5 || o.tx + o.s + 3 <= tx || o.tz >= tz + 5 || o.tz + o.s + 3 <= tz);
+  };
+  for (let r = 0; r < 12; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const tx = mx + dx,
+          tz = mz + dz;
+        if (!open(tx, tz) || !open(N - 2 - tx, N - 2 - tz)) continue;
+        for (const [x0, z0] of [[tx, tz], [N - 2 - tx, N - 2 - tz]]) for (let z = z0 - 1; z < z0 + 3; z++) for (let x = x0 - 1; x < x0 + 3; x++) map.trees[z * N + x] = 0;
+        return [tx, tz];
+      }
+  return null;
 }

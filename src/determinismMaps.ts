@@ -23,7 +23,7 @@
  *
  * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
  * road a little way round from each den, and the packs run into them. Meanwhile side 0 breaks its Quiet Den and side 1
- * its Hungry Den (src/core/Dens.ts).
+ * its Hungry Den (src/core/Dens.ts), and each side hires a band at its nearer Hireling Post (src/core/Hirelings.ts).
  *
  * The Winterfold's homage (docs/MAP-HOMAGES.md §6): a few of each side hold the Watching Stone nearer the other's
  * Rockfall while a band of each breaks a Rockfall (worn down beforehand, to fall within the stage), then marches
@@ -139,9 +139,27 @@ export const wargStage = {
       }
     }
     breakDens(g);
+    standAtPosts(g);
   },
-  drive() {},
+  drive(g: Game) {
+    // each side hires at the post its soldier stands by (Hirelings.ts)
+    if (g.frameNo === 2 * 60) for (const t of [0, 1] as Team[]) if (posted[t]) g.apply(t, { k: 'hire', b: posted[t] });
+  },
 };
+
+/** The post each side stands a soldier by, by id (0: none on this map). */
+const posted = [0, 0];
+function standAtPosts(g: Game) {
+  const posts = g.entities.filter((e): e is Building => e instanceof Building && e.key === 'post' && !e.dead);
+  for (const t of [0, 1] as Team[]) {
+    const st = g.map.starts[t];
+    const b = posts.sort((p, q) => dhypot(p.tx - st.tx, p.tz - st.tz) - dhypot(q.tx - st.tx, q.tz - st.tz))[0];
+    posted[t] = b?.id ?? 0;
+    if (!b) continue;
+    g.players[t].gold += 600;
+    g.spawnUnit('melee', t, g.players[t].faction, b.cx, b.cz + 3 * TILE);
+  }
+}
 
 /** Side 0 sets a war band on its Quiet Den and side 1 on its Hungry one (Dens.ts): broods by grade, a purse, an item. */
 function breakDens(g: Game) {

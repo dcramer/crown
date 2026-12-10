@@ -19,6 +19,7 @@ import { foundryCancel, foundryQueue } from './Foundry';
 import { SKILLS, type Skill } from './Nell';
 import { CONTRACTS, type ContractKey } from './Company';
 import { pester } from './Sheep';
+import { hire } from './Hirelings';
 import { drudgeRefusal, drudgeRefuses } from './Gnash';
 
 /** An `Order` with its entity references replaced by ids. */
@@ -87,6 +88,8 @@ export type Command =
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
+  /** Hire the brood at Hireling Post `b` (src/core/Hirelings.ts). */
+  | { k: 'hire'; b: number }
   /** Click a sheep once too often (src/core/Sheep.ts). */
   | { k: 'pester'; s: number }
   /** Mark (x,z) for one's allies. Presentation only: it changes nothing in the sim (src/ui/Pings.ts). */
@@ -143,6 +146,7 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   surrender: () => true,
   buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
   pester: (c) => int(c.s),
+  hire: (c) => int(c.b),
   ping: at,
 };
 
@@ -380,6 +384,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'buy':
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
+    case 'hire':
+      return hire(g, team, c.b);
     case 'ping':
       g.hud?.ping?.(team, c.x, c.z);
       return null;

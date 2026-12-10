@@ -3,6 +3,7 @@ import { flocksTick, raiseFlocks } from './Flocks';
 import { raiseWrecks, wrecksTick } from './Wrecks';
 import { doorsTick, raiseDoors } from './Doors';
 import { denFalls, denPack } from './Dens';
+import { raisePosts } from './Hirelings';
 import { marketsTick } from './Market';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
@@ -346,6 +347,7 @@ export class Game {
     raiseFlocks(this);
     raiseWrecks(this);
     raiseDoors(this);
+    raisePosts(this);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
     // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met
@@ -798,7 +800,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool' || e.key === 'wallow' || e.key === 'wreck' || e.key === 'door')) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool' || e.key === 'wallow' || e.key === 'wreck' || e.key === 'door' || e.key === 'post')) return false;
     if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
