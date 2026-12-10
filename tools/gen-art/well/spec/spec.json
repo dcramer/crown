@@ -1,0 +1,336 @@
+{
+  "about": "The Supreme Council drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Mech Mason first, in the Empire's Militia's line and shading, then every unit anchored on the Mason), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Wrighting Floor with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Wrighting Floor as its style image, the Wellhouse's Marks II and III with the Mark I as their reference too. Unanimated: stage 2 draws the clips.",
+  "chroma": 1.0,
+  "team": {
+    "share": 0.08,
+    "steps": 2,
+    "band": [
+      0.3,
+      0.42,
+      0.5,
+      1.0,
+      0.3
+    ],
+    "keep": [
+      [
+        130,
+        190,
+        0.2
+      ]
+    ]
+  },
+  "strays": true,
+  "buildings": {
+    "hall-0": {
+      "size": 4,
+      "tell": [
+        0.3,
+        0,
+        0.7,
+        0.45
+      ],
+      "job": "2b6ec902-5d50-465a-9a5b-5d2f002a1173",
+      "rerolled": "seed 7 (hall-a) 55 tall and without its cloths; seed 8 with the Mark I as reference",
+      "d": 4
+    },
+    "keep-0": {
+      "size": 4,
+      "tell": [
+        0.3,
+        0,
+        0.7,
+        0.45
+      ],
+      "job": "e5c59396-2289-4857-8a52-07177be00e38",
+      "rerolled": "seed 7 62.75 tall, seed 8 66.5: no step over the Mark I; seed 9",
+      "d": 4
+    },
+    "castle-0": {
+      "size": 4,
+      "tell": [
+        0.3,
+        0,
+        0.7,
+        0.45
+      ],
+      "job": "9d0e7de7-0199-424b-af9d-9ff031b2c2f3",
+      "d": 4
+    },
+    "mineworks-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.6
+      ],
+      "job": "4cc27bea-b162-45e1-be4a-21d3aaebe074",
+      "rerolled": "seed 7 drew a gantry crane over the pumphouse, not the walking beam; seed 8 the beam",
+      "d": 4
+    },
+    "mineworks-1": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.6
+      ],
+      "job": "b450a713-70d4-4211-8ea0-2962a39e6566",
+      "d": 4
+    },
+    "leywell-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "b8fe3391-e81b-4626-a7e7-ad00c844207f",
+      "index": 0,
+      "d": 4
+    },
+    "conduit-0": {
+      "size": 1,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "3a443473-40b6-4c92-a5e2-ba05010a48fc",
+      "index": 2,
+      "rerolled": "the first call filled 12 x 16 of its 16 x 22; drawn again on a larger canvas",
+      "d": 4
+    },
+    "barracks-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.5
+      ],
+      "job": "714c327e-1e35-4c64-89d4-0473f7f58e89",
+      "d": 4
+    },
+    "stables-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.6
+      ],
+      "job": "63451e3f-c8e6-4d3d-bde6-37d6c0ec56a6",
+      "d": 4
+    },
+    "workshop-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.6
+      ],
+      "job": "e24c4706-ce8e-4c73-9199-c181b67d74cf",
+      "d": 4
+    },
+    "aviary-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        0.8,
+        0.5
+      ],
+      "job": "2c1d23b4-d0a3-4732-a4ea-1d3e34d31b5a",
+      "d": 4
+    },
+    "mill-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.7,
+        0.4
+      ],
+      "job": "c9f59d15-bc72-49d1-9032-2f9394df4532",
+      "d": 4
+    },
+    "smith-0": {
+      "size": 3,
+      "tell": [
+        0.25,
+        0,
+        0.75,
+        0.5
+      ],
+      "job": "ea41fcbf-6f30-4ecd-b240-d944a4d881f6",
+      "d": 4
+    },
+    "arcane-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.5
+      ],
+      "job": "a00d9a37-d53e-45e3-a58c-80cf5e878ca5",
+      "rerolled": "seed 7 49 tall, its ring small; seed 8",
+      "d": 4
+    },
+    "tower-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.35
+      ],
+      "job": "c35330d8-a637-4dc9-881d-5888f919485a",
+      "d": 4
+    },
+    "wardstone-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.7
+      ],
+      "job": "e61174ac-71a5-4cc1-987b-d6a0fbb0bf79",
+      "rerolled": "the first call 27 x 29.5, the second 38 x 54; a third between",
+      "d": 4
+    }
+  },
+  "units": {
+    "melee": {
+      "character": "2eaf62eb-b7f9-47a3-905b-d31bf4b17539",
+      "first": "ddfeee9f-3ae8-5ffe-a871-00c860576f6c",
+      "canvas": [
+        44,
+        44
+      ],
+      "rerolled": "683f34c5 (seed 7): its slot and block read darker on the ground; seed 8 chosen as the anchor"
+    },
+    "worker": {
+      "character": "19c86e18-c751-4902-b018-4adfeecaa4c3",
+      "first": "ca3bb3bb-ba1f-514d-9051-dbebd6edf2c8",
+      "canvas": [
+        44,
+        44
+      ]
+    },
+    "ranged": {
+      "character": "0a9a2b81-5b6c-4d17-bdab-45502ef3035e",
+      "first": "5665ff27-f96d-5736-b37d-b23b2eabfc1f",
+      "canvas": [
+        48,
+        44
+      ],
+      "shift": 1
+    },
+    "sapper": {
+      "character": "6c5384c6-00b1-4fd7-a541-431c30d071a9",
+      "first": "19152766-ef5e-5f0c-8c45-ec72ee897e9d",
+      "canvas": [
+        48,
+        44
+      ],
+      "shift": 1,
+      "team": {
+        "band": [
+          0.2,
+          0.6,
+          0.45,
+          1.0,
+          0.35
+        ]
+      }
+    },
+    "caster": {
+      "character": "9a36b107-2e77-4776-ae2e-769291b8d603",
+      "first": "58b35eb3-4f5f-5e94-af74-d54611ce0f5d",
+      "canvas": [
+        44,
+        60
+      ]
+    },
+    "cavalry": {
+      "character": "b20a3831-d8b3-4574-b64a-aff2e55c9607",
+      "first": "c4cac2af-a767-582b-b3ca-be13d09c1ef0",
+      "canvas": [
+        64,
+        56
+      ],
+      "shift": 1
+    },
+    "scout": {
+      "character": "89abf7ec-fc46-4604-8ebd-6d246dad255d",
+      "first": "5cdaf850-c14d-5726-bbce-42d9ff9a59ee",
+      "canvas": [
+        64,
+        56
+      ],
+      "shift": 1,
+      "rerolled": "0950547c (56x52): 15 long, short of M; drawn again wider at 64x56"
+    },
+    "air": {
+      "character": "d610f175-4050-428b-be4c-8e4d1456f783",
+      "first": "a7634aeb-07d8-5dfc-be3d-687e9f20aa1b",
+      "canvas": [
+        76,
+        52
+      ],
+      "shift": 1
+    },
+    "siege": {
+      "character": "a1aa2277-d32c-4e7c-9693-55844104c68f",
+      "first": "23acd7e2-684e-5d67-beef-ccd21864384e",
+      "canvas": [
+        96,
+        60
+      ],
+      "shift": 1
+    },
+    "golem": {
+      "character": "c738c71a-a7a4-4412-8a58-e381a5626524",
+      "first": "7558f939-fea0-5898-a42b-d7b109fb1a5d",
+      "canvas": [
+        96,
+        72
+      ],
+      "shift": 1,
+      "rerolled": "a5d6c74a (84x68): 28.5 long, short of L; drawn again at 96x72"
+    },
+    "councillor": {
+      "character": "273434d7-5b35-47d5-a6d0-4e967a7dc550",
+      "first": "33b4bc01-55a4-5678-b407-dedcea84f838",
+      "canvas": [
+        72,
+        68
+      ]
+    },
+    "colossus": {
+      "character": "68681cfd-4641-4446-b2df-26b46dec824c",
+      "first": "b275be9e-2624-53fc-9c2c-cffa59446f57",
+      "canvas": [
+        136,
+        168
+      ],
+      "rerolled": "e1aa87bd (120x152): 54.5 tall and outweighed by the redrawn Fat Golem; drawn again bulkier at 136x168 (five deck slots, not six)",
+      "team": {
+        "band": [
+          0.03,
+          0.17,
+          0.5,
+          1.0,
+          0.3
+        ]
+      }
+    }
+  }
+}
