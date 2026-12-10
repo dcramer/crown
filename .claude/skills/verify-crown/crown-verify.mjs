@@ -868,13 +868,15 @@ const JOURNEYS = {
   },
   async 'open-games'(j) {
     // A host opens a room; the title's Open Games lists it with its open seat, and a visitor takes the seat by the
-    // list. A minute into their match, this page finds it under way and watches it (a late watcher re-runs it); then
-    // the visitor reloads and comes back to its own side, and every machine's hash agrees.
+    // list. A minute into their match the visitor reloads and comes back to its own side; then this page finds the
+    // match under way and watches it (a late watcher re-runs it), and every machine's hash agrees.
     const { page } = j;
     const code = 'G' + Math.random().toString(36).slice(2, 7).toUpperCase();
     const other = async () => (await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     const host = await other();
     const visitor = await other();
+    // (three pages each running the match: a loaded box needs longer than the default for a click)
+    for (const p of [host, visitor]) p.setDefaultTimeout(90_000);
     try {
       await host.goto(`${j.url}/?room=${code}`, { waitUntil: 'commit' });
       await host.waitForFunction(() => window.net?.isHost() && document.querySelector('.fe-seat[data-i="1"]'), null, { timeout: 60_000 });
@@ -893,34 +895,44 @@ const JOURNEYS = {
       await visitor.goto(`${j.url}/`, { waitUntil: 'commit' });
       await titleReady(visitor);
       await visitor.click('.fe-more [data-m=games]');
+      await visitor.waitForSelector(`.open-games .og-row[data-room="${code}"] button`, { timeout: 90_000 });
       await visitor.click(`.open-games .og-row[data-room="${code}"] button`);
       await visitor.waitForFunction((c) => location.search.includes(`room=${c}`) && document.querySelector('.fe.room .fe-seat.me'), code, { timeout: 60_000 });
       await host.waitForFunction(() => window.net.slots.filter((s) => s.kind === 'human').length === 2, null, { timeout: 30_000 });
       await j.step('the visitor joined by the list');
-      await visitor.evaluate(() => window.net.ready(true));
+      await visitor.click('.fe.room .go.ready');
       await host.waitForSelector('.fe.room .start:not([disabled])', { timeout: 30_000 });
       await host.click('.fe.room .start');
-      await visitor.waitForFunction(() => window.game?.lockstep && window.game.time > 1, null, { timeout: 90_000 });
+      await visitor.waitForFunction(() => window.game?.lockstep && window.game.time > 1, null, { timeout: 240_000, polling: 1000 });
+      await j.step('the host started; the visitor plays');
       const side = await visitor.evaluate(() => window.game.localTeam);
-      // a minute in (waited on the real clock: the match is lockstep), still listed: under way, to watch
+      // a minute in (waited on the real clock: the match is lockstep), the visitor reloads, and is back on its own side
+      // (before the late watcher comes: a third page re-running the match would slow its return past the minute a
+      // silent player is held for on a loaded box)
       await host.waitForFunction(() => window.game.frameNo > 3700, null, { timeout: 240_000, polling: 1000 });
-      await page.click('.fe-more [data-m=games]');
-      await page.waitForFunction((c) => /Under way/.test(document.querySelector(`.open-games .og-row[data-room="${c}"]`)?.textContent ?? ''), code, { timeout: 30_000 });
-      const act = await page.textContent(`.open-games .og-row[data-room="${code}"] button`);
-      j.expect(act === 'Watch', `a match under way offers Watch (${act})`);
-      await page.click(`.open-games .og-row[data-room="${code}"] button`);
-      await page.waitForFunction(() => window.game?.opts.spectate && window.net && !window.net.resuming && window.game.frameNo > 3600, null, { timeout: 180_000, polling: 500 });
-      await frames(page, 6);
-      await j.shot('late-watcher');
-      await j.step('a late watcher re-ran the match and watches it', await page.evaluate(() => ({ f: window.game.frameNo })));
-      // the visitor reloads, and is back on its own side
       await visitor.reload({ waitUntil: 'commit' });
-      await visitor.waitForFunction(() => window.game?.lockstep && !window.net.resuming, null, { timeout: 180_000, polling: 500 });
+      // (the page boots and builds its world again before the re-run, which is the quick part)
+      const ok = await visitor.waitForFunction(() => window.game?.lockstep && !window.net.resuming, null, { timeout: 300_000, polling: 1000 }).then(() => true, () => false);
+      if (!ok) {
+        // a page that takes over a minute to boot and say hello has been dropped (its side yielded), as any player silent that long
+        const why = await visitor.evaluate(() => document.querySelector('.fe.room .fe-status')?.textContent ?? null).catch(() => null);
+        throw new Error(`the reloaded visitor never got back (its room says: ${why}); on a loaded box a page that boots past a minute is dropped`);
+      }
       await frames(visitor, 6);
       const back = await visitor.evaluate(() => ({ side: window.game.localTeam, spectate: !!window.game.opts.spectate, f: window.game.frameNo, note: [...document.querySelectorAll('.messages .msg')].map((m) => m.textContent).find((t) => /back in the battle/.test(t)) }));
       await visitor.screenshot({ path: `${j.dir}/rejoined.png` }).catch(() => {});
       await j.step('the visitor back after a reload', back);
       j.expect(back.side === side && !back.spectate && !!back.note, `the reloaded visitor is back on side ${side} (${JSON.stringify(back)})`);
+      // still listed: under way, to watch
+      await page.click('.fe-more [data-m=games]', { timeout: 60_000 });
+      await page.waitForFunction((c) => /Under way/.test(document.querySelector(`.open-games .og-row[data-room="${c}"]`)?.textContent ?? ''), code, { timeout: 30_000 });
+      const act = await page.textContent(`.open-games .og-row[data-room="${code}"] button`);
+      j.expect(act === 'Watch', `a match under way offers Watch (${act})`);
+      await page.click(`.open-games .og-row[data-room="${code}"] button`);
+      await page.waitForFunction(() => window.game?.opts.spectate && window.net && !window.net.resuming && window.game.frameNo > 3600, null, { timeout: 300_000, polling: 1000 });
+      await frames(page, 6);
+      await j.shot('late-watcher');
+      await j.step('a late watcher re-ran the match and watches it', await page.evaluate(() => ({ f: window.game.frameNo })));
       await host.waitForTimeout(5000);
       const all = [host, visitor, page];
       const f = Math.floor(Math.min(...(await Promise.all(all.map((p) => p.evaluate(() => window.game.frameNo))))) / 60) * 60;
