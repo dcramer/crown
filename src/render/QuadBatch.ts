@@ -48,6 +48,10 @@ export class QuadBatch {
       geo.setAttribute(name, new THREE.InterleavedBufferAttribute(buf, size, off));
       off += size;
     }
+    // three.js caches an instanced geometry's capacity the first time it draws it and clamps every later draw to
+    // it, cleared only on dispose: grown without this, a batch drew its first capacity's worth for good (the woods
+    // past the first 1,024 trees painted went bare, 2026-12-10)
+    delete (geo as { _maxInstanceCount?: number })._maxInstanceCount;
     return buf;
   }
   /** Start this frame's instances, in the next buffer of the three. */
