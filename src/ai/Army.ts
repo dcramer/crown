@@ -20,6 +20,7 @@ import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
 import type { Seen } from './Intel';
 import { wonderClocks } from '../core/Wonder';
+import { MUSTER, shortOfStones } from '../core/Muster';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
 
@@ -89,6 +90,8 @@ export class Army {
   /** One cheap soldier standing at a Watching Stone (the Winterfold): sight over the gate. */
   private keeper: Group = group('hold');
   private keeperT = 0;
+  /** Two soldiers left by our Muster Stone (the Tithefields) while the army is away: a foe takes it only with none of ours by. */
+  private post: Group = group('hold');
   private tasks: Task[] = [];
   private member = new Map<Unit, Group>();
   /** Strength of the army when it last set out: a push that has bled away comes home. */
@@ -157,7 +160,7 @@ export class Army {
       if (gr.job === 'push') return this.waiting.has(u) || (!!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE);
       return gr.job === 'hold' || gr.job === 'regroup';
     }
-    if (gr === this.fresh || gr === this.keeper) return true;
+    if (gr === this.fresh || gr === this.keeper || gr === this.post) return true;
     const t = gr as Task;
     return gr.job === 'take' && !!t.target && t.target.distTo(u.pos.x, u.pos.z) < 12 * TILE;
   }
@@ -216,6 +219,7 @@ export class Army {
     this.runRaid(rally, threat);
     this.runScout();
     this.runKeeper(hall);
+    this.runPost(hall);
     this.sappers();
     if (this.ai.level.focus) this.focusFire();
     this.strikeRaiders();
@@ -259,6 +263,7 @@ export class Army {
     yield this.scout;
     yield this.fresh;
     yield this.keeper;
+    yield this.post;
     yield* this.tasks;
   }
 
@@ -608,7 +613,7 @@ export class Army {
         this.regroup(gr, rally, 0);
         return;
       }
-      const why = this.losing(gr) ? 'losing' : mine < this.pushStrength * 0.35 && g.time < ALL_IN ? 'bled' : this.ai.plan.recall() && !this.winning(gr) && g.time < ALL_IN ? 'recall' : '';
+      const why = this.losing(gr) ? 'losing' : mine < this.pushStrength * 0.35 && g.time < ALL_IN ? 'bled' : this.ai.plan.recall() && !this.winning(gr) && g.time < ALL_IN ? 'recall' : this.bleeding(hall) && !this.winning(gr) ? 'stones' : '';
       if (why) {
         this.pushWhy = why;
         if (why === 'losing') this.ai.trace?.('retreat', { t: r2(g.time), team: this.p.team, odds: this.odds(gr), ours: Math.round(this.reading(gr).ours), theirs: Math.round(this.reading(gr).theirs) });
@@ -680,7 +685,10 @@ export class Army {
    */
   private holdFront(gr: Group, hall: Building, rally: Pt) {
     let post = rally;
-    if (!this.ai.plan.holding()) {
+    const stone = this.stone(hall);
+    // (on the Tithefields the front is our Muster Stone, on our side of it: standing there takes it and holds it)
+    if (stone) post = this.besideStone(stone, hall);
+    else if (!this.ai.plan.holding()) {
       const e = this.ai.enemyBase();
       const dx = e.x - hall.cx,
         dz = e.z - hall.cz,
@@ -1237,6 +1245,50 @@ export class Army {
     this.move(pick, gr);
     gr.target = b;
     pick.command({ type: 'attackMove', x: b.cx, z: b.cz });
+  }
+
+  /**
+   * The Muster Stone nearest home (the Tithefields, src/core/Muster.ts), from half a minute before the harvest brings
+   * the Tithe Wall down: with four a side and three stones, the flanks take the end ones and the pockets the middle.
+   */
+  private stone(hall: Building): Building | null {
+    if (!this.g.map.musters.length || this.g.time < MUSTER.from - 30) return null;
+    let b: Building | null = null;
+    for (const e of this.objectives(hall)) if (e.key === 'muster' && !e.dead && (!b || e.distTo(hall.cx, hall.cz) < b.distTo(hall.cx, hall.cz))) b = e;
+    return b;
+  }
+  private besideStone(b: Building, hall: Building): Pt {
+    const dx = hall.cx - b.cx,
+      dz = hall.cz - b.cz,
+      d = dhypot(dx, dz) || 1;
+    return { x: b.cx + (dx / d) * 3 * TILE, z: b.cz + (dz / d) * 3 * TILE };
+  }
+  /** Our stone is the foe's (or no one's) and our alliance holds fewer than its foes: its Resolve bleeds. */
+  private bleeding(hall: Building) {
+    const b = this.stone(hall);
+    return !!b && this.g.time >= MUSTER.from && !this.g.allied(b.team, this.p.team) && shortOfStones(this.g, this.g.alliance[this.p.team]);
+  }
+
+  /**
+   * While our stone is ours and the army is away (a push, a task), two of its cheapest soldiers stand by it: a foe
+   * takes a stone only with none of ours beside it, so two hold it against a raid until the army is back. Lost, they
+   * rejoin, and the army comes for it (a push breaks off while our alliance bleeds; at home it holds there).
+   */
+  private runPost(hall: Building) {
+    const gr = this.post,
+      b = this.stone(hall);
+    if (!b || !this.g.allied(b.team, this.p.team) || this.army.job === 'defend') {
+      if (gr.units.length) this.rejoin([...gr.units], this.army.at ?? this.centre(this.army.units));
+      return;
+    }
+    const at = this.besideStone(b, hall);
+    const away = this.army.job === 'push' || dhypot((this.army.at ?? at).x - at.x, (this.army.at ?? at).z - at.z) > 12 * TILE;
+    if (away && gr.units.length < 2 && this.army.units.length >= 6) {
+      const cost = (x: Unit) => x.def.cost.gold + x.def.cost.oil;
+      const pick = this.army.units.filter((x) => x.domain === 'land' && !x.def.hero && !x.def.explodes && !x.hidden && cost(x) <= 450).sort((x, y) => cost(x) - cost(y) || b.distTo(x.pos.x, x.pos.z) - b.distTo(y.pos.x, y.pos.z) || x.id - y.id)[0];
+      if (pick) this.move(pick, gr);
+    }
+    for (const u of gr.units) if (u.order.type === 'idle' && dhypot(u.pos.x - at.x, u.pos.z - at.z) > 2 * TILE) u.command({ type: 'attackMove', x: at.x, z: at.z });
   }
 
   /**
