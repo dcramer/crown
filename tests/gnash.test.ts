@@ -599,7 +599,8 @@ test('the Great Tusker tramples every foot soldier in its reach in one step, eve
   // a ring of badly hurt foot soldiers in its reach, mobbed, so every blow runs a rout check (which queries the grid mid-trample)
   const line = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * 2 * Math.PI;
-    const v = s.spawn('melee', 0, tusker.pos.x + Math.cos(a) * 2.6, tusker.pos.z + Math.sin(a) * 2.6);
+    // (placed as they are, inside the trample's reach of (ra + rb) * 2: s.spawn would put each on a tile of its own)
+    const v = s.game.spawnUnit('melee', 0, s.game.players[0].faction, tusker.pos.x + Math.cos(a) * 1.3, tusker.pos.z + Math.sin(a) * 1.3);
     v.maxHp = 1000;
     v.hp = 200;
     v.stun(30);
