@@ -251,14 +251,30 @@ export class Economy {
         w = u;
       }
     }
-    // no free hands: the miner nearest the site gives up its trip for the job
-    if (!w) w = this.mining?.nearestMiner(cx, cz) ?? null;
-    if (!w) {
+    // no free hands, or only far ones (a Whisp drawing aether in a far wood walked two minutes to a Moonwell a raid had
+    // razed, the side capped the while, with hands at the veins beside it): the miner nearest the site gives up its trip
+    if (!w || wd > 24 * TILE) {
+      const m = this.mining?.nearestMiner(cx, cz);
+      if (m && (!w || dhypot(m.pos.x - cx, m.pos.z - cz) < wd)) w = m;
+    }
+    if (!w || (wd > 24 * TILE && !this.mining)) {
       // or the crew nearest the site gives one up
-      const works = p.buildings.filter((b) => !b.dead && b.def.crew && b.def.crewYield && b.inside > 0).sort((a, b) => a.distTo(cx, cz) - b.distTo(cx, cz))[0];
-      if (works) w = p.units.find((u) => !u.dead && u.inside === works) ?? null;
-      if (!w || !works) return false;
-      w.ejectFrom(works);
+      let works: Building | null = null,
+        bd = w ? wd : Infinity;
+      for (const b of p.buildings) {
+        if (b.dead || !b.def.crew || !b.def.crewYield || b.inside <= 0) continue;
+        const d = b.distTo(cx, cz);
+        if (d < bd) {
+          bd = d;
+          works = b;
+        }
+      }
+      const hand = works && p.units.find((u) => !u.dead && u.inside === works);
+      if (hand) {
+        hand.ejectFrom(works!);
+        w = hand;
+      }
+      if (!w) return false;
     }
     w.command({ type: 'build', key, tx: spot[0], tz: spot[1] });
     // its gold is held from now, not from the next think: in this one the army spent it on a soldier, the builder came

@@ -73,6 +73,9 @@ export function townSpot(g: Game, p: Player, hall: Building, key: BuildingKey, s
   }
   const hr = hall.size / 2;
   const half = size / 2;
+  // (and their Moonwells stand apart and all round, pools in a glade, not a row at the back a raid takes in one pass)
+  const grows = p.faction === 'wild';
+  const rows = role === 'house' && !grows;
   let n = 0;
   for (let dz = -REACH; dz <= REACH; dz++)
     for (let dx = -REACH; dx <= REACH; dx++) {
@@ -88,9 +91,11 @@ export function townSpot(g: Game, p: Player, hall: Building, key: BuildingKey, s
       const along = rx * fx + rz * fz,
         side = Math.abs(rz * fx - rx * fz);
       let s: number;
-      if (role === 'house') s = d + 1.2 * Math.max(0, along + hr);
+      if (role === 'house') s = d + (grows ? 0 : 1.2 * Math.max(0, along + hr));
       else if (role === 'front') s = 1.5 * Math.abs(along - (hr + half + 5)) + 0.6 * side;
       else s = d + 0.8 * Math.abs(along);
+      // the Night Elms' base grows out of the wood (docs/factions/thornwild.md): each tree beside it draws it in
+      if (grows) s -= 0.3 * Math.min(6, treesBy(g, tx, tz, size));
       // (a little of the tile's own, the same each game, so equal spots don't line up in a lattice)
       s += ((((tx * 73856093) ^ (tz * 19349663)) >>> 0) % 997) / 997 * 0.6;
       keys[n++] = Math.floor((s + 64) * 32) * 4096 + ((dz + REACH) * SIDE + (dx + REACH));
@@ -104,7 +109,7 @@ export function townSpot(g: Game, p: Player, hall: Building, key: BuildingKey, s
     const tx = Math.floor(hx + dx - half),
       tz = Math.floor(hz + dz - half);
     if (!site.fits(key, tx, tz, size) || planned(tx, tz, size)) continue;
-    if (role === 'house' ? !houseRing(g, p, key, tx, tz, size, hx, hz, lane) : !ringClear(g, tx, tz, size, lane)) continue;
+    if (rows ? !houseRing(g, p, key, tx, tz, size, hx, hz, lane) : !ringClear(g, tx, tz, size, lane)) continue;
     return [tx, tz];
   }
   return null;
@@ -119,6 +124,16 @@ function ringClear(g: Game, tx: number, tz: number, size: number, lane: number) 
       if (m.occupied[z * N + x] || planned(x, z, 1)) return false;
     }
   return true;
+}
+
+/** Tree tiles in the ring of tiles round an `s`-square at (tx, tz). */
+function treesBy(g: Game, tx: number, tz: number, s: number) {
+  const t = g.map.trees;
+  let n = 0;
+  for (let z = tz - 1; z <= tz + s; z++)
+    for (let x = tx - 1; x <= tx + s; x++)
+      if ((x < tx || x >= tx + s || z < tz || z >= tz + s) && x >= 0 && z >= 0 && x < N && z < N && t[z * N + x]) n++;
+  return n;
 }
 
 /** Does an `s`-square at (tx, tz) overlap a planned site? */
