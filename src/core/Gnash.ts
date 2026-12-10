@@ -121,7 +121,7 @@ interface Haul {
 const STILL: Unit['path'] = Object.freeze([]);
 
 const tmp = new Vec3();
-const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.5 && u.key !== 'critter' && !u.def.hero;
+const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.25 && u.key !== 'critter' && !u.def.hero;
 
 export class Gnash {
   /** Crystal on each tile, in gold. */

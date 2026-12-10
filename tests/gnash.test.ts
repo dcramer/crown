@@ -574,9 +574,11 @@ test('the Flame Tankard pours fire over the knot round its target, and only from
   const kt = s.site(G, 'keep', h.x + 14, h.z - 14);
   s.building('keep', G, kt.tx, kt.tz);
   assert.equal(pens.queueError('unit', 'tankard'), null);
-  // a knot of four Lionguard spearmen a tile apart, one well off to the side
+  // a knot of four Lionguard spearmen shoulder to shoulder, one well off to the side
   const c = s.land(h.x + 30, h.z + 20);
-  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2), s.spawn('melee', 0, c.x - 1.2, c.z)];
+  // (placed as they are: s.spawn puts each on a tile of its own)
+  const man = (x: number, z: number) => s.game.spawnUnit('melee', 0, s.game.players[0].faction, x, z);
+  const knot = [man(c.x, c.z), man(c.x + 0.9, c.z), man(c.x, c.z + 0.9), man(c.x - 0.9, c.z)];
   const apart = s.spawn('melee', 0, c.x, c.z - 7);
   const tank = s.spawn('tankard', G, c.x + 4, c.z);
   s.order(G, [tank], { type: 'attack', target: knot[0] });

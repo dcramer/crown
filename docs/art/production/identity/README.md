@@ -24,5 +24,14 @@ The coordinator's order, 2026-12-09:
 5. **The Night Elms**: stage 1, review, stage 2.
 6. **The Rimeswarm**: stage 1, review, stage 2.
 
+For the new scale (units at half the field's scale, 2026-12-09; [the plates](../director/r22/scale/README.md)):
+
+7. **Buildings at 4× density.** A unit's generated texel is 1/32 of a world unit, a building's 2× texel 1/16. At 4×,
+   buildings match the units texel for texel (2.5 screen pixels at the opening 10×), and the frame already draws at
+   density 4. Redraw each people's buildings at 4× as its stage 1 comes up, not as a separate pass.
+8. **Generated ground.** Tiles per terrain, picked by today's layout map (`PixelTerrain`), at 2× or better so the
+   ground's features sit at a man's size. A 2× painter in code was ruled out: one 8192² texture is about 256 MB and
+   four times the paint time.
+
 Credit: PixelLab bills its USD credit by use once the subscription's generations run out, about $0.035 for a Pro Flash
 image (the Empire's 31 images and nine turns cost $0.89). The user's rule: stop at about $1 left, never buy more.

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { WORLD } from '../world/GameMap';
 import { fowUniforms } from '../render/FogView';
 import { UPU as PPU } from '../render/Renderer';
-// (prototype: particles at the units' half scale, UPU: sizes halved, pixels on the units' grid)
+// (on the units' grid, UPU: units stand at half the field's scale since 2026-12-09)
 
 /**
  * How a system draws its quads: `glow` adds a soft light in hard steps; `sprite` stamps its texture; `puff` ignores

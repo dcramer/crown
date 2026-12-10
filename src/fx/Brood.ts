@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
 import { MAW_LIP } from '../pixel/hero/rime';
-import { PPU } from '../render/Renderer';
+// (on the units' grid, UPU, since they halved on 2026-12-09: areas keep their world radius, their strokes and the marks on
+// a body go to the units' pixel)
+import { UPU as PPU } from '../render/Renderer';
 import { QuadBatch } from '../render/QuadBatch';
 import { NEUTRAL, isSeat } from '../core/defs';
 import { BLD_INK, CHITIN, GLOW, PLATE, RIME, SINEW } from '../pixel/rimeKit';

@@ -139,7 +139,7 @@ export class Looks {
   /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
   private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
 
-  /** At 1× the marks' lines go two art pixels wide (render/GameView.ts sets it each frame). */
+  /** At 2× and under the marks' lines go two of the units' pixels wide (render/GameView.ts sets it each frame). */
   set wide(v: boolean) {
     this.marks.wide = v;
   }
@@ -416,7 +416,7 @@ export class Looks {
       p = l.model.root.position;
     const d = drawnBox(s.sheet, s.row, u.burrowed ? s.col : 0);
     const w = d.x1 - d.x0;
-    const hw = Math.max(Math.max(0.7, u.def.radius * 1.1 + 0.1) / 2, (0.3 * w) / UPU, 7 / UPU) + 1 / UPU;
+    const hw = Math.max(Math.max(0.7, u.def.radius * 2.2 + 0.1) / 2, (0.3 * w) / UPU, 7 / UPU) + 1 / UPU;
     // over the drawn body's middle on a beast or a titan, which can stand well off its anchor; over a man's anchor,
     // which a spear or a bow held out would pull aside
     const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / UPU : 0;

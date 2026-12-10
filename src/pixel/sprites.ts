@@ -928,7 +928,7 @@ export const INK = P.ink;
 
 /** World units a living flyer's sprite is drawn over its sim height (view only). At 1.6 a flyer still sat inside
  * the melee under it, and two flyers over a packed fight were one pile in every night battle review. */
-const FLY_LIFT = 3;
+const FLY_LIFT = 1.5;
 
 /** Show frame i of an objectSprite strip. */
 export function objectFrame(m: THREE.Mesh, i: number) {
@@ -1019,7 +1019,8 @@ export function puffSprite(dark = false): THREE.Mesh {
   tex.repeat.set(1 / PUFF_N, 1);
   const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.05, transparent: true, depthTest: false, depthWrite: false, color: dark ? 0x74706c : 0xc4c4c4 });
   const m = new THREE.Mesh(quad, mat);
-  m.scale.set(PUFF_S / PPU, PUFF_S / PPU, 1);
+  // (a shot's smoke and blast at the units' scale, UPU)
+  m.scale.set(PUFF_S / UPU, PUFF_S / UPU, 1);
   m.renderOrder = 11;
   m.userData.frames = PUFF_N;
   return m;
@@ -1033,7 +1034,7 @@ export function explosionSprite(): THREE.Mesh {
   tex.repeat.set(1 / 5, 1);
   const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
   const m = new THREE.Mesh(quad, mat);
-  m.scale.set(32 / PPU, 32 / PPU, 1);
+  m.scale.set(32 / UPU, 32 / UPU, 1);
   m.renderOrder = 25;
   m.userData.frames = 5;
   return m;

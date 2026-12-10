@@ -403,12 +403,7 @@ export class PixelTerrain {
   private paintedChunk = new Uint8Array(CN * CN);
   /** Bumped as background chunks land, so the minimap can redraw. */
   painted = 0;
-  private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSea: { value: new THREE.Color() }, uHalf: { value: 0 }, uC: { value: new THREE.Vector2() } };
-  /** Prototype plates only (`?groundhalf`): the ground drawn at half its world size, the map four times over, to judge
-   *  its features at a man's new size, squeezed about the view's middle. The layout no longer matches the world. */
-  set half(v: boolean) {
-    this.uniforms.uHalf.value = v ? 1 : 0;
-  }
+  private uniforms = { map: { value: null as THREE.Texture | null }, uTime: { value: 0 }, uSea: { value: new THREE.Color() } };
   renderer: THREE.WebGLRenderer | null = null;
 
   constructor(
@@ -582,11 +577,10 @@ export class PixelTerrain {
         varying vec2 vUv;
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D map; uniform float uTime; uniform vec3 uSea; uniform float uHalf; uniform vec2 uC; varying vec2 vUv;
+        uniform sampler2D map; uniform float uTime; uniform vec3 uSea; varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main() {
           vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
-          if (uHalf > 0.5) uv = uC + (uv - uC) * 2.0;
           vec4 c = texture2D(map, uv);
           if (c.a < 0.965) {
             // surf: the pale foam line laps in and out in 2px clumps
@@ -4133,7 +4127,6 @@ export class PixelTerrain {
   /** A frame: the chunks in view painted now if they aren't yet, then the background's share. `view` in tiles. */
   update(t: number, view?: Rect) {
     this.uniforms.uTime.value = t;
-    if (view && this.uniforms.uHalf.value) this.uniforms.uC.value.set((view.x0 + view.x1) / 2 / N, (view.y0 + view.y1) / 2 / N);
     const first = this.frames++ === 0;
     if (view) {
       if (first) this.focusOn((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2);

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
 import { crop, sheet } from '../pixel/mw';
 import { UPU as PPU } from '../render/Renderer';
-// (prototype: shots drawn at the units' half scale, UPU)
+// (on the units' grid, UPU: units stand at half the field's scale since 2026-12-09)
 import { QuadBatch } from '../render/QuadBatch';
 import { MOTE_ORDER, motePix, shotPix } from './factionFx';
 import { tableOf, type Faction, type Make, type ProjectileKind } from '../core/defs';

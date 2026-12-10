@@ -1,23 +1,42 @@
-# The scale prototype (branch `scale-proto`, render only)
+# The new scale: units at half the field's scale (landed)
 
 The brief (the user, 2026-12-09): "make buildings bigger tho. like we're aiming for kind of a diff scale" and "so
 like supreme commander is probably bigger right? ... i want units to feel a little realistic, and we'll use zoom out
-and/or larger maps or whatever as needed".
+and/or larger maps or whatever as needed". The prototype's plates (below) went to the user, who said "Yes, go ahead".
 
-What the branch does, all in the view (the sim's radius and stature are unchanged, so the plates' crowds stand
-at the old spacing; `tools/audit/scale-plates.mjs` stages them at 0.6 of it):
+What landed:
 
-- **Units at half the field's scale.** `UPU = 2 * PPU` art pixels a world unit for anything drawn at a unit's size:
-  the bodies, their team bases, overhead marks, tags, hero rings, hit masks, the walk stride, shots, atlas effects
-  and particles. The sheets are today's; their 2× generated texels land one to a frame texel.
+- **The sim.** Every unit's `radius` (`defs.ts`) and stature (`stature.ts`) halved, and flight height (`AIR_Y`) with
+  them. Speeds, ranges, sight and areas stayed in world units. Three rules needed help at the smaller size:
+  - a charge keeps aiming at its foe as it walks (`Unit.engage`);
+  - melee reaches a building from any tile round it;
+  - a unit sent at a building walks only to a tile it can strike from. Before, archers stood at the ring's corners
+    out of range, on main too.
+- **The view.** `UPU = 2 * PPU` art pixels per world unit for everything drawn at a unit's size: bodies, team bases,
+  marks, tags, bars, selection and hero rings, hit masks, the walk stride, shots, blasts, smoke, particles, spell and
+  ultimate strokes, wards, brood and swarm marks. Areas keep their world radius; only their strokes go to the units'
+  pixel.
 - **Density up to 4** (`Renderer.density`: the largest power of two at or under the scale).
-- **The zoom:** opens at 10× at 1080p (a man as tall on screen as at the old 5×, a building twice as big), closest
-  16×, the wheel steps 1 2 3 4 6 8 10 12 16 (whole frame texels where it can), blips at 3× and under, the war table
-  past 1×.
-- `?groundhalf=1` (plates only): the ground drawn at half its world size about the view's middle, to judge its
-  features at a man's new size. Its layout no longer matches the world.
+- **The zoom:** opens at 10× at 1080p (a man as tall on screen as at the old 5×, a building twice as big). The
+  closest is 16×. The wheel steps through 1, 2, 3, 4, 6, 8, 10, 12 and 16×. Blips show at 3× and under, and the war
+  table opens past 1×.
+- **The ground stays as it is** until generated ground after the 2027-01-08 reset. A half-size variant couldn't
+  follow the map's layout without a 2× painter, which was ruled out at 256 MB.
 
-## Plates (main's build left, the branch right)
+`tools/audit/scale-plates.mjs out/ url SPACE ZOOMS [query]` stages the plates: a grown Hard-vs-Hard base and every
+people's fight beside it.
+
+## Landed plates (main's build left)
+
+| Plate | What |
+|---|---|
+| `land-open.png` | the opening zoom, a grown base (6 min) with every people fighting by it, at true spacing |
+| `land-close.png` | the closest zoom: 8× on main, 16× now |
+| `land-far.png` | 2×: sprites on main, blips now |
+| `land-night.png` | the opening zoom at night |
+| `land-4x.png` | 4×, the widest zoom with sprites; and 10× with half the fight selected and the HUD up |
+
+## The prototype's plates (render only, crowds staged at 0.6 spacing; main's build left)
 
 | Plate | What |
 |---|---|
@@ -25,10 +44,4 @@ at the old spacing; `tools/audit/scale-plates.mjs` stages them at 0.6 of it):
 | `scale-close.png` | the closest zoom: 8× on main, 16× here |
 | `scale-far.png` | 2×: sprites on main, blips here |
 | `scale-night.png` | the opening zoom at night |
-| `scale-ground.png` | both at 10×: the 1× ground as it is, and drawn at half its world size |
-
-## Not yet
-
-- Spell rings, wards and ultimates (`spellFx`, `Wards`, `ultimateFx`) still draw at the field's scale.
-- Bars and head marks hang off the sim's stature, which halves in the sim step; `headY` is halved here by hand.
-- Perf at the new zooms, and the sim step (radius, stature, the gates).
+| `scale-ground.png` | both at 10×: the 1× ground as it is, and drawn at half its world size (a look only, about the view's middle) |

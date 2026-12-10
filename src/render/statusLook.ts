@@ -108,8 +108,7 @@ export function poseStatus(g: Game, u: Unit, s: UnitSprite, fx: Effects, dt: num
   s.head = head;
   s.headF = hf;
   // round the head: a little under the top of the figure (its bar hangs above: ui/fieldBars.ts)
-  // (prototype: units drawn at half size before the sim's stature halves)
-  if (head) s.headY = u.height * 0.43;
+  if (head) s.headY = u.height * 0.86;
   // ice motes round the chilled and Frozen, roots' none: the look is on the body now
   if ((frozen ? 2 : tint === Tint.Chill ? u.chill : 0) * dt > Math.random()) fx.magicMote(u.pos, 'rime');
 }

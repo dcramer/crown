@@ -70,7 +70,6 @@ export class GameView {
     this.terrain = new PixelTerrain(g.map, g.map.starts[g.localTeam], q.get('trees') !== 'baked');
     // (`?treeart=<folder>` tries another folder's 2× trees on this map's theme, to judge them before they go on)
     this.terrain.spriteArt = q.get('treeart') ?? this.terrain.spriteArt;
-    this.terrain.half = q.has('groundhalf');
     if (this.terrain.spriteKinds.length) this.trees = new TreeSprites(this.scene, this.terrain);
     setCanopyTexture(this.terrain.canopyTex);
     this.renderer.setGround(this.terrain.tex, this.terrain.canopyTex);
@@ -121,7 +120,7 @@ export class GameView {
     this.fogView.refresh();
     // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
     this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
-    this.looks.wide = this.renderer.scale <= 1;
+    this.looks.wide = this.renderer.scale <= 2;
     this.rig.update(dt, g.state !== 'paused');
     // the ground in view, in tiles (the painting lies flat: its rows are the view's rows), once the rig has placed
     // the camera: before it, a game's first frame painted wherever the camera stood before the rig's jump
