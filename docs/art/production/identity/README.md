@@ -28,8 +28,11 @@ Empire first (its stage 1 is drawn, and it is the default people) and its buildi
 For the new scale (units at half the field's scale, 2026-12-09; [the plates](../director/r22/scale/README.md)):
 
 7. **Buildings at 4× density.** A unit's generated texel is 1/32 of a world unit, a building's 2× texel 1/16. At 4×,
-   buildings match the units texel for texel (2.5 screen pixels at the opening 10×), and the frame already draws at
-   density 4. Redraw each people's buildings at 4× as its stage 1 comes up, not as a separate pass.
+   buildings match the units texel for texel (1.5 screen pixels at the opening 6×), and the frame already draws at
+   density 4. Redraw each people's buildings at 4× as its stage 1 comes up, not as a separate pass. This is the
+   near zooms' density fix: the user found the game "visually awkward, not obvious its competitive to something like
+   AOE2" (2026-12-10), and today's 1× building art (4×4 frame texels an art pixel) beside the 2× units shows as big
+   chunky pixels on a hall at 10×, and still at 6×.
 8. **Generated ground.** Tiles per terrain, picked by today's layout map (`PixelTerrain`), at 2× or better so the
    ground's features sit at a man's size. A 2× painter in code was ruled out: one 8192² texture is about 256 MB and
    four times the paint time.
