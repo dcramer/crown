@@ -75,7 +75,6 @@ Each is a `DuelSpec` for `duel.ts`. A team map writes one hall's quarter and ref
   - 1920 captures (`tools/audit/map.mjs`).
   - Balance rows in BALANCE.md.
 - **Not done:**
-  - The online room plays the map the home screen chose, but the host can't change it inside the room.
   - The new terrain looks (ice, swamp, wasteland) are first passes for the terrain session to tune.
 
 ## The maps for many players (built)
@@ -165,9 +164,15 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
     - **Sim step.** With eight AIs thinking, the Ring and the new maps all run 6.5–8 ms a step at 500–620 units. That's over the 4 ms-at-400 budget, and the Ring is too. It's the cost of eight AIs, not of any one map, and an open item for whoever owns the AI and the hot paths.
     - **The twists.** They add no per-frame work: they tick once a second, and land connectivity is recomputed only when a wall, a stair or a causeway changes.
 
-## Map homages (proposed)
+## Map homages
 
-Each map leaning toward one classic RTS, or a medley, and a palette of neutral map features that parody them: `docs/MAP-HOMAGES.md`. It's a design for the user to approve; nothing is built.
+Each map leaning toward one classic RTS, or a medley, and a palette of neutral map features that parody them: `docs/MAP-HOMAGES.md`, approved by the user on 2026-12-01. Built so far, each behind its own feature id:
+- the Winterfold as StarCraft (`winter:-stones`, `-rocks`, `-seams`): Watching Stones, Rockfalls and Bright Seams;
+- the Cinderwaste's tech buildings (`waste:-tech`): its Pumphouses stand as Tar Derricks, paying gold, and its Mending Houses as Field Infirmaries.
+- the Moot's Relic Shrines (`moot:-shrines`): two relics on the hill, held for sight or lifted by an Empire Monk.
+- the Vale's Mending Springs (`vale:-spring`): a basin on each hill that mends anyone beside it.
+
+The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 
 ## Later
 

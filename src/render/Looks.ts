@@ -564,17 +564,23 @@ export class Looks {
 
 /**
  * A map feature's state as its look's variant (pixel/hero/neutral.ts `featureHero`): a Watching Stone's holder
- * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1).
+ * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1), a Relic Shrine's holder
+ * as a stone's, plus 16 while its relic is on it.
  */
 function featureLinks(g: Game, b: Building): number {
   if (b.key === 'watchstone') return (g.sites.stones?.holder(b) ?? -1) + 1;
+  if (b.key === 'shrine') {
+    const sh = g.sites.shrines;
+    return (sh?.holder(b) ?? -1) + 1 + (sh?.full(b) ?? true ? 16 : 0);
+  }
   if (b.key === 'rocks') return b.hp > (b.maxHp * 2) / 3 ? 0 : b.hp > b.maxHp / 3 ? 1 : 2;
   if (b.key === 'goldmine') return seamYield(g, b) > 1 ? 1 : 0;
   return 0;
 }
 
-/** A held Watching Stone wears its holder's colour; everything else its own side's. */
-const drawnTeam = (b: Building, links: number) => (b.key === 'watchstone' && links ? ((links - 1) as Team) : b.team);
+/** A held Watching Stone or Relic Shrine wears its holder's colour; everything else its own side's. */
+const drawnTeam = (b: Building, links: number) =>
+  b.key === 'watchstone' && links ? ((links - 1) as Team) : b.key === 'shrine' && links & 15 ? (((links & 15) - 1) as Team) : b.team;
 
 /** An Empire unit's look (pixel/empireUnits.ts `EMPIRE_LOOKS`), from the plain state of its side and itself. */
 export function unitLook(u: Unit): number {

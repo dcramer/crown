@@ -110,6 +110,12 @@ export class GameMap {
   readonly rocks: { tx: number; tz: number; shut: number[]; cut: number[] }[] = [];
   /** Bright Seams (src/core/Seams.ts): the veins at these top-left tiles pay more a load. Empty on most maps. */
   readonly seams: { tx: number; tz: number }[] = [];
+  /** Mending Springs (src/core/Springs.ts), 2×2 basins that mend anyone beside them, top-left tiles. Empty on most maps. */
+  readonly springs: { tx: number; tz: number }[] = [];
+  /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
+  readonly shrines: { tx: number; tz: number }[] = [];
+  /** The ruins stand as tech buildings (defs TECH: the Tar Derrick, the Field Infirmary) instead of the Wellwrights'. */
+  tech = false;
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */

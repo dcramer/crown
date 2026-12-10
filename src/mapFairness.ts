@@ -320,6 +320,8 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   // the Winterfold's homage (docs/MAP-HOMAGES.md §6): its stones, its Rockfalls' heaps, and the land with them broken
   const stones = m.stones.map((v) => ({ ...v, size: 1 }));
   const heaps = m.rocks.map((v) => ({ ...v, size: BUILDINGS.rocks.size }));
+  const shrines = m.shrines.map((v) => ({ ...v, size: BUILDINGS.shrine.size }));
+  const springs = m.springs.map((v) => ({ ...v, size: BUILDINGS.spring.size }));
   const broken = new Set(m.rocks.flatMap((r) => r.shut));
   for (const h of heaps) for (let z = h.tz; z < h.tz + h.size; z++) for (let x = h.tx; x < h.tx + h.size; x++) broken.add(z * N + x);
   const opened = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && broken.has(z * N + x));
@@ -396,7 +398,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     if (shore.length) out.twistGround = fin(reach(f, shore).d);
     if (road.length) out.runRoad = fin(reach(f, road).d);
     // the walk to the nearer and the farther Watching Stone and Rockfall, and Bright Seam gold within a walk
-    for (const [key, xs] of [['stone', stones], ['rocks', heaps]] as const) {
+    for (const [key, xs] of [['stone', stones], ['rocks', heaps], ['shrine', shrines], ['spring', springs]] as const) {
       if (!xs.length) continue;
       const ds = xs.map((x) => dTo(x)).sort((a, b) => a - b);
       out[`${key}Near`] = fin(ds[0]);
@@ -422,8 +424,8 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       if (m.wisps) out.marsh60 = marsh;
     }
     // what the rebuilt peoples lean on (docs/BALANCE.md, "Static checks"): floors, judged in tools/fastsim/fairness.mjs
-    // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs; shrines once built)
-    const relics = lairs.map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);
+    // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs and Relic Shrines)
+    const relics = [...lairs, ...shrines].map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);
     out.relicTime = fin(relics[0] ?? Infinity);
     // the Company's stakes: sites a chain of links within STAKE_LINK tiles can hold from the hall, counted to
     // STAKE_ENOUGH (past that a chain is the whole map, and seats differing there is noise)

@@ -1,6 +1,6 @@
 # Map homages
 
-**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). The first lean, the Winterfold as StarCraft, is built (section 6, 2026-12-02) with its planned numbers and placeholder looks. Its on/off A/B and any tuning wait until the people numbers are settled, and the AI's use of it belongs to the AI-design session. The other leans wait their turn. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
+**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). The first lean, the Winterfold as StarCraft, is built (section 6, 2026-12-02) with its planned numbers and placeholder looks. Its on/off A/B and any tuning wait until the people numbers are settled, and the AI's use of it belongs to the AI-design session. The rest are being built cheapest first (2026-12-09), each recorded in section 7 as it lands. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
 
 The user: "some maps maybe should lean more towards a specific game. Various things on the map should parody various features from games. Some maps could be a medley."
 
@@ -411,3 +411,43 @@ No feature here is "not for them". The rocks and the stones are open to any army
   - the Rimeswarm stays at 58% or less;
   - a feature's own numbers are tuned, never a people's.
 - A 1920 capture of each feature, before and after (`tools/audit/map.mjs`).
+
+## 7. Built after the Winterfold
+
+Each feature below is behind its own switch, scored per seat by `mapcheck`, tested, and staged in the determinism check. The looks are first passes in the ruins' style (`src/pixel/hero/ruins.ts`).
+
+### The Cinderwaste's tech buildings (`waste:-tech`, 2026-12-09)
+
+- **What:** the map's ruins stand as tech buildings instead of the Wellwrights'. The Pumphouse becomes the **Tar Derrick**, a timber lattice tower over a tar pit that pays its holder 4 gold a second (the Pumphouse pays 0.4 aether). The Mending House becomes the **Field Infirmary**, a canvas tent under an oxblood-and-bone banner that mends exactly as the Mending House does. The Old Watchfire stays.
+- **How:** `GameMap.tech` (set by `cinderwaste.ts`) picks `TECH` over `RUINS` by kind (`defs.ts`); the ruins' spots, kinds and capture are unchanged. The Wheelfen's derricks can use the same switch when it gets them.
+- **mapcheck:** the ruins already score per seat (the spots don't move): every metric is identical to main's on layouts 100–109, and every seat matches its twin.
+- **Usage counter:** `tech.held`, seconds a side holds a Derrick or an Infirmary (`after: 12`, floor 60 until the first AI runs set it).
+- **Test:** `tests/waste-lean.test.ts` (the switch puts the Wellwrights back on the same spots, a held Derrick pays 4 gold a second, a held Infirmary mends its holder's soldiers and not the foe's).
+- **Determinism:** the Cinderwaste's vents stage also takes a Derrick, a Watchfire and an Infirmary with hurt soldiers, one of them contested.
+- **Every people:** a Derrick or an Infirmary is held by presence, as every ruin is (section 2a's row): the Gnash's Hogvesters and Yaks don't hold one, and the Company stakes one.
+
+### The Moot's Relic Shrines (`moot:-shrines`, 2026-12-09)
+
+- **What:** two stone daises on the Moot Hill, each with a relic on it from the start: a black-iron reliquary under the pale shaft every relic shows.
+  - **Held** as a Watching Stone is held: a side with a unit within 2 tiles, and no foe there, holds it, with no capture time. Held, it flies the holder's pennant.
+  - **The boon:** while its relic rests there, the holder's units (and allies') within 12 tiles see a tenth farther.
+  - **The Empire:** a Monk who comes to it lifts the relic and walks it to a Monastery for its gold (`Relics.ts`). The shrine stands bare after, and holding it gives nothing. A map with shrines seeds no loose relics: the shrines are its two.
+- **Where:** `moot.ts`, at [124, 130] and its half turn [130, 124], 8.5 tiles apart on the hill top. Both lie on the line between the corners, so a side's two halls walk alike to each. Clear of every site on layouts 0–11 (`tests/moot-lean.test.ts`).
+- **mapcheck** (layouts 100–109, no flags with the shrines on or off): `shrineNear` 109.7 / 107 / 109.7 / 107 and `shrineFar` 116.9 / 115 / 116.9 / 115 by seat; each seat matches its twin. `relicTime` (the Empire's floor) now counts shrines: 76.1 / 75.7, was 76.1 / 76.
+- **Usage counter:** `shrines.held`, seconds a side holds a shrine with its relic on it (`after: 12`, floor 60 until the first AI runs set it). The AI's use of the shrines is the AI-design session's.
+- **Test:** `tests/moot-lean.test.ts` (placement and the switch, holding and contesting, the sight boon, a Monk lifting the relic and the bare shrine giving nothing).
+- **Determinism:** the Moot's wildfire stage also has side 0 hold one shrine while its Monk lifts the relic, and side 1 hold the other while a band of side 0 marches on it.
+- **Every people:** any unit holds it (section 2a). Only an Empire Monk lifts the relic; anyone else holds it for the sight.
+- **Not yet:** the Crowned Ring's shrines by the lake (§1), one a sector, after the Moot's are seen in play.
+
+### The Vale's Mending Springs (`vale:-spring`, 2026-12-09)
+
+- **What:** a round stone basin of pale water on each half's hill, east of the road over it. Every side's units within 4 tiles heal 3 health a second, foes included. Nobody holds it and it can't be attacked.
+- **Where:** `mapgen.ts`, at [106, 160] and its half turn [148, 94]. It stays on open ground off the road, clear of every site, on layouts 0–11 (`tests/vale-lean.test.ts`).
+- **mapcheck** (layouts 100–109, no flags): `springNear` 95.6 and `springFar` 208.3 for both seats; every other metric matches main's.
+- **Usage counter:** `spring.mended`, unit-seconds a side mends at a spring (`after: 12`, floor 30 until the first AI runs set it).
+- **Test:** `tests/vale-lean.test.ts` (placement and the switch; ours and the foe's mend beside it, and nobody beyond its reach).
+- **Determinism:** the map homages stage on the Vale also sends hurt soldiers of both sides to fight at each spring.
+- **Every people:** any unit mends there: the Council's wrought (the only field mending they get), the Rimeswarm on top of their regeneration, and the Company's men.
+- **Not yet:** the Still Pool (casters regain aether) and the Mirefields' spring on the Rush Bridge island.
+

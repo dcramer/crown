@@ -207,7 +207,8 @@ export class Unit extends Entity {
   get seeing() {
     const g = this.game;
     const m = this.team !== NEUTRAL && nightEyed(this) ? 1 : g.sightMul;
-    return this.sight * m;
+    // (a held Relic Shrine's relic: its holder's units nearby see a little farther, Shrines.ts)
+    return this.sight * m * (g.sites.shrines?.sees(this) ?? 1);
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {

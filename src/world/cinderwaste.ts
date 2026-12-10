@@ -5,7 +5,8 @@
  * - no river and no wall between the halves: the plain is open, broken only by mesas and outcrops;
  * - the Scar at the heart, a crater ringed by a rim of rock with four breaches, holds the rich veins and a lair;
  * - vents (src/core/Vents.ts) in the Scar and along the plain burst in mirrored pairs every minute or so;
- * - each hall on a mesa with two ramps; tar pools here and there.
+ * - each hall on a mesa with two ramps; tar pools here and there;
+ * - its ruins are tech buildings: Tar Derricks pay gold, Field Infirmaries mend (`map.tech`).
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
 import type { GameMap } from './GameMap';
@@ -109,4 +110,6 @@ const CINDERWASTE: DuelSpec = {
 
 export function generateCinderwaste(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, CINDERWASTE);
+  // the map's Command & Conquer lean (docs/MAP-HOMAGES.md): its Pumphouses stand as Tar Derricks, its Mending Houses as Field Infirmaries
+  map.tech = true;
 }

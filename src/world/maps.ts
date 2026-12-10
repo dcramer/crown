@@ -79,6 +79,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
+    features: [{ id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) }],
     generate: (map, seed, _sides, layout) => generateVale(map, seed, layout),
   },
   {
@@ -114,7 +115,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'wasteland',
-    features: [{ id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) }],
+    features: [
+      { id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) },
+      { id: 'tech', name: 'the Tar Derricks and Field Infirmaries', off: (map) => void (map.tech = false) },
+    ],
     generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
   },
   {
@@ -144,7 +148,10 @@ export const MAPS: readonly MapInfo[] = [
     max: 4,
     sides: 2,
     theme: 'forest',
-    features: [{ id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) }],
+    features: [
+      { id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) },
+      { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },
   {
