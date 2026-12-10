@@ -419,7 +419,7 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 ### The Cinderwaste's tech buildings (`waste:-tech`, 2026-12-09)
 
 - **What:** the map's ruins stand as tech buildings instead of the Wellwrights'. The Pumphouse becomes the **Tar Derrick**, a timber lattice tower over a tar pit that pays its holder 4 gold a second (the Pumphouse pays 0.4 aether). The Mending House becomes the **Field Infirmary**, a canvas tent under an oxblood-and-bone banner that mends exactly as the Mending House does. The Old Watchfire stays.
-- **How:** `GameMap.tech` (set by `cinderwaste.ts`) picks `TECH` over `RUINS` by kind (`defs.ts`); the ruins' spots, kinds and capture are unchanged. The Wheelfen's derricks can use the same switch when it gets them.
+- **How:** `GameMap.tech` (set by `cinderwaste.ts`) picks `TECH` over `RUINS` by kind (`defs.ts`); the ruins' spots, kinds and capture are unchanged. The Wheelfen's derrick stands on its own instead (`GameMap.derricks`, below).
 - **mapcheck:** the ruins already score per seat (the spots don't move): every metric is identical to main's on layouts 100–109, and every seat matches its twin.
 - **Usage counter:** `tech.held`, seconds a side holds a Derrick or an Infirmary (`after: 12`, floor 60 until the first AI runs set it).
 - **Test:** `tests/waste-lean.test.ts` (the switch puts the Wellwrights back on the same spots, a held Derrick pays 4 gold a second, a held Infirmary mends its holder's soldiers and not the foe's).
@@ -504,4 +504,20 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Usage counter:** none new: the veins count as veins.
 - **Test:** `tests/longice-lean.test.ts` (three twins on the line over seeds and layouts, clear of trees, the switch; a seam's vein holds a fifth of the gold).
 - **Determinism:** the Long Ice's thin-ice stage plays with the seams on.
+
+### The Wheelfen's Tar Derrick on the pier (`wheel:-tech`, 2026-12-09)
+
+- **What:** one Tar Derrick on the Wellwrights' Wheel's pier at the heart of the mere, held and paid as the Cinderwaste's are (4 gold a second, `Sites.ts`). The plan asked for derricks "on the causeways", but a causeway is under water half the time; the pier is where both causeways meet, so whichever pair of corners the wheel joins can walk out and take it, and the next bell hands the road to the other pair. It joins the sluice twist rather than adding a second one.
+- **Where:** `wheelfen.ts` pushes it to `GameMap.derricks` at the pier's centre (127, 127), the four-fold turn's own centre, so every corner stands as far from it as every other. `Game.setup` raises it neutral.
+- **mapcheck** (8 seats, layouts 100–109): nothing else moves, no flags. `derrickNear`/`derrickFar` read "—": the pier is reachable only over a drained causeway, and mapcheck walks the map as it is at the start, with both causeways flooded.
+- **Usage counter:** `tech.held` now counts the Wheelfen too (floor 60 seconds a game).
+- **Test:** `tests/wheel-lean.test.ts` (on the pier at the centre over layouts, the switch; three men beside it take it and are paid).
+
+### The Crowned Ring's Relic Shrines (`ring:-shrines`, 2026-12-09)
+
+- **What:** a Relic Shrine by the lake shore in each sector, held as the Moot's are (`Shrines.ts`): a quarter of a sector round from the shore ley stone, so each sits between a side's ley stone and its left neighbour's, and a side fights its neighbour for it.
+- **Where:** `realm.ts` places it with the ring's own `place` (every sector's copy, on open land, cleared round), at 7 tiles out from the lake's rim. It doesn't move with the layout, so every layout keeps it.
+- **mapcheck** (3, 4, 6 and 8 seats, layouts 100–109, no flags): `shrineNear` 64–75 tiles and `shrineFar` 122–146, even across seats; on 8 seats `shrineNear` warns on 3 of 10 layouts (63.6–66.6, within the spread the Ring's other sites already show). The trees cleared round the shrines move `vein3`, `ley2` and `chokeOut` by 0.1 at most.
+- **Usage counter:** `shrines.held` now counts the Ring too; it waits for a `shrines` AI scenario before it is judged (the Moot's 2v2 held them 40–54 seconds a game against the floor of 60, on main and here alike).
+- **Test:** `tests/ring-lean.test.ts` (one per sector, on open land by the lake, at 3, 5 and 8 sides and two layouts, the switch; a man beside one holds it).
 

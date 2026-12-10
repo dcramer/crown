@@ -139,6 +139,7 @@ export const MAPS: readonly MapInfo[] = [
     min: 3,
     max: 8,
     theme: 'forest',
+    features: [{ id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) }],
     generate: (map, seed, sides, layout) => generateRealm(map, seed, sides, layout),
   },
   {
@@ -211,6 +212,7 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'swamp',
     sides: 2,
+    features: [{ id: 'tech', name: 'the Tar Derrick on the pier', off: (map) => void (map.derricks.length = 0) }],
     generate: (map, seed, sides, layout) => generateWheelfen(map, seed, sides, layout),
   },
   {

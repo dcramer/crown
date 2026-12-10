@@ -120,6 +120,8 @@ export class GameMap {
   readonly springs: { tx: number; tz: number }[] = [];
   /** Still Pools (Springs.ts): basins where casters regain aether, anyone's. */
   readonly pools: { tx: number; tz: number }[] = [];
+  /** Tar Derricks standing on their own, not as a dressed ruin (wheelfen.ts: one on the Wheel's pier). */
+  readonly derricks: { tx: number; tz: number }[] = [];
   /** Shallow Seams (longice.ts): small veins, in `mines` too, drawn thin from the start. */
   readonly shallow: { tx: number; tz: number }[] = [];
   /** Boar Wallows (Wallows.ts): mud pits with two wild boars each. */

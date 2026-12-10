@@ -324,6 +324,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const springs = m.springs.map((v) => ({ ...v, size: BUILDINGS.spring.size }));
   const pools = m.pools.map((v) => ({ ...v, size: BUILDINGS.pool.size }));
   const wallows = m.wallows.map((v) => ({ ...v, size: BUILDINGS.wallow.size }));
+  const derricks = m.derricks.map((v) => ({ ...v, size: BUILDINGS.derrick.size }));
   const broken = new Set(m.rocks.flatMap((r) => r.shut));
   for (const h of heaps) for (let z = h.tz; z < h.tz + h.size; z++) for (let x = h.tx; x < h.tx + h.size; x++) broken.add(z * N + x);
   const opened = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && broken.has(z * N + x));
@@ -400,7 +401,7 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     if (shore.length) out.twistGround = fin(reach(f, shore).d);
     if (road.length) out.runRoad = fin(reach(f, road).d);
     // the walk to the nearer and the farther Watching Stone and Rockfall, and Bright Seam gold within a walk
-    for (const [key, xs] of [['stone', stones], ['rocks', heaps], ['shrine', shrines], ['spring', springs], ['pool', pools], ['wallow', wallows]] as const) {
+    for (const [key, xs] of [['stone', stones], ['rocks', heaps], ['shrine', shrines], ['spring', springs], ['pool', pools], ['wallow', wallows], ['derrick', derricks]] as const) {
       if (!xs.length) continue;
       const ds = xs.map((x) => dTo(x)).sort((a, b) => a - b);
       out[`${key}Near`] = fin(ds[0]);

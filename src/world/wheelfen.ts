@@ -8,7 +8,7 @@
  * - marsh along the rivers and round the mere, a rich vein under a lair on each corner's shore of it.
  * Twist: the Wellwrights' Wheel. A water-wheel on a pier in the mere still drives their sluices: at each bell it
  * drains one causeway across the mere and floods the other, so it joins one pair of opposite corners at a time
- * (src/core/Shifts.ts, 'sluice').
+ * (src/core/Shifts.ts, 'sluice'). A Tar Derrick on the pier pays whoever holds it (src/core/Sites.ts).
  */
 import { Ground, type GameMap } from './GameMap';
 import { generateMany, type ManySpec, type P } from './many';
@@ -101,6 +101,9 @@ const WHEELFEN: ManySpec = {
       for (const i of tiles) map.ground[i] = Ground.Water;
       map.shifts.push({ kind: 'sluice', tiles, phase: k ^ first });
     });
+    // the Command & Conquer homage (docs/MAP-HOMAGES.md): a Tar Derrick on the pier, the heart of the turn, reached
+    // only over a drained causeway, so whichever pair of corners the wheel joins can take it until the next bell
+    map.derricks.push({ tx: c - 1, tz: c - 1 });
   },
 };
 

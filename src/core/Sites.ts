@@ -27,7 +27,7 @@ import { mendAtSprings } from './Springs';
 
 const RUIN_TAKEN = defineUsage({ id: 'ruins.taken', about: 'Wellwright ruins taken', after: 12, min: 0.5 });
 const CRATES = defineUsage({ id: 'crates.opened', about: 'strongboxes a side opened on the Cinderwaste', maps: ['waste'], feature: 'crates', after: 12, min: 1 });
-const TECH_HELD = defineUsage({ id: 'tech.held', about: 'seconds a side holds a Tar Derrick or Field Infirmary', maps: ['waste'], feature: 'tech', after: 12, min: 60 });
+const TECH_HELD = defineUsage({ id: 'tech.held', about: 'seconds a side holds a Tar Derrick or Field Infirmary', maps: ['waste', 'wheel'], feature: 'tech', after: 12, min: 60 });
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */

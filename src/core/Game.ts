@@ -333,6 +333,7 @@ export class Game {
     for (const s of m.shrines) this.spawnBuilding('shrine', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.springs) this.spawnBuilding('spring', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.pools) this.spawnBuilding('pool', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    for (const s of m.derricks) this.spawnBuilding('derrick', NEUTRAL, 'neutral', s.tx, s.tz, true);
     raiseWallows(this);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
