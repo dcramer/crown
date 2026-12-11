@@ -3,528 +3,476 @@
   "melee": {
    "key": "melee",
    "variant": "",
-   "fw": 68,
-   "fh": 64,
-   "cols": 12,
+   "fw": 38,
+   "fh": 52,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 19,
+   "ay": 50
   },
   "ranged": {
    "key": "ranged",
    "variant": "",
-   "fw": 68,
-   "fh": 64,
-   "cols": 12,
+   "fw": 42,
+   "fh": 52,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 21,
+   "ay": 50
   },
   "bear": {
    "key": "bear",
    "variant": "",
-   "fw": 76,
-   "fh": 64,
-   "cols": 12,
+   "fw": 70,
+   "fh": 62,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 35,
+   "ay": 59
   },
   "cavalry": {
    "key": "cavalry",
    "variant": "",
-   "fw": 80,
-   "fh": 76,
-   "cols": 12,
+   "fw": 74,
+   "fh": 68,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 37,
+   "ay": 65
   },
   "siege": {
    "key": "siege",
    "variant": "",
-   "fw": 156,
-   "fh": 96,
-   "cols": 12,
+   "fw": 98,
+   "fh": 84,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 49,
+   "ay": 81
   },
   "caster": {
    "key": "caster",
    "variant": "",
-   "fw": 88,
+   "fw": 44,
    "fh": 64,
-   "cols": 12,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 22,
+   "ay": 62
   },
   "air": {
    "key": "air",
    "variant": "",
-   "fw": 92,
-   "fh": 76,
-   "cols": 12,
+   "fw": 78,
+   "fh": 70,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 39,
+   "ay": 67
   },
   "scout": {
    "key": "scout",
    "variant": "",
-   "fw": 76,
-   "fh": 64,
-   "cols": 12,
+   "fw": 80,
+   "fh": 52,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 40,
+   "ay": 49
   },
   "warden": {
    "key": "warden",
    "variant": "",
    "fw": 60,
-   "fh": 76,
-   "cols": 12,
+   "fh": 82,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 30,
+   "ay": 79
   },
   "priestess": {
    "key": "priestess",
    "variant": "",
-   "fw": 96,
-   "fh": 92,
-   "cols": 12,
+   "fw": 100,
+   "fh": 78,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 50,
+   "ay": 76
   },
   "treant": {
    "key": "treant",
    "variant": "",
-   "fw": 68,
-   "fh": 68,
-   "cols": 12,
+   "fw": 56,
+   "fh": 60,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 28,
+   "ay": 57
   },
   "ancient-hall": {
    "key": "ancient",
    "variant": "hall",
-   "fw": 108,
-   "fh": 96,
-   "cols": 12,
+   "fw": 88,
+   "fh": 112,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 44,
+   "ay": 109
   },
   "ancient-keep": {
    "key": "ancient",
    "variant": "keep",
-   "fw": 108,
+   "fw": 72,
    "fh": 96,
-   "cols": 12,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 36,
+   "ay": 93
   },
   "ancient-castle": {
    "key": "ancient",
    "variant": "castle",
-   "fw": 108,
-   "fh": 96,
-   "cols": 12,
+   "fw": 80,
+   "fh": 110,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 40,
+   "ay": 108
   },
   "ancient-barracks": {
    "key": "ancient",
    "variant": "barracks",
-   "fw": 108,
-   "fh": 96,
-   "cols": 12,
+   "fw": 98,
+   "fh": 98,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 49,
+   "ay": 95
   },
   "ancient-arcane": {
    "key": "ancient",
    "variant": "arcane",
-   "fw": 108,
+   "fw": 90,
    "fh": 96,
-   "cols": 12,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 45,
+   "ay": 93
   },
   "ancient-aviary": {
    "key": "ancient",
    "variant": "aviary",
-   "fw": 108,
-   "fh": 96,
-   "cols": 12,
+   "fw": 94,
+   "fh": 98,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 47,
+   "ay": 96
   },
   "ancient-tower": {
    "key": "ancient",
    "variant": "tower",
-   "fw": 108,
-   "fh": 96,
-   "cols": 12,
+   "fw": 68,
+   "fh": 88,
+   "cols": 1,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
     }
-   ]
+   ],
+   "ax": 34,
+   "ay": 85
+  },
+  "worker": {
+   "key": "worker",
+   "variant": "",
+   "fw": 24,
+   "fh": 40,
+   "cols": 1,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    }
+   ],
+   "ax": 12,
+   "ay": 37
   }
  },
  "buildings": {
   "hall-0": {
-   "w": 128,
-   "h": 216
+   "w": 256,
+   "h": 336,
+   "ay": 208,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    1,
+    0.6
+   ]
   },
   "keep-0": {
-   "w": 128,
-   "h": 232
+   "w": 256,
+   "h": 336,
+   "ay": 208,
+   "d": 4,
+   "tell": [
+    0,
+    0.1,
+    1,
+    0.7
+   ]
   },
   "castle-0": {
-   "w": 128,
-   "h": 248
+   "w": 256,
+   "h": 356,
+   "ay": 228,
+   "d": 4,
+   "tell": [
+    0.2,
+    0,
+    0.8,
+    0.5
+   ]
   },
   "barracks-0": {
-   "w": 96,
-   "h": 148
+   "w": 188,
+   "h": 176,
+   "ay": 80,
+   "d": 4,
+   "tell": [
+    0.1,
+    0,
+    0.9,
+    0.8
+   ]
   },
   "mill-0": {
-   "w": 96,
-   "h": 148
+   "w": 176,
+   "h": 180,
+   "ay": 84,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    1,
+    1
+   ]
   },
   "smith-0": {
-   "w": 96,
-   "h": 144
+   "w": 176,
+   "h": 176,
+   "ay": 80,
+   "d": 4,
+   "tell": [
+    0.1,
+    0,
+    0.9,
+    0.5
+   ]
   },
   "stables-0": {
-   "w": 96,
-   "h": 124
+   "w": 192,
+   "h": 160,
+   "ay": 64,
+   "d": 4,
+   "tell": [
+    0.2,
+    0,
+    0.8,
+    0.5
+   ]
   },
   "arcane-0": {
-   "w": 96,
-   "h": 156
+   "w": 192,
+   "h": 224,
+   "ay": 128,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    0.8,
+    0.8
+   ]
   },
   "aviary-0": {
-   "w": 96,
-   "h": 148
+   "w": 192,
+   "h": 240,
+   "ay": 144,
+   "d": 4,
+   "tell": [
+    0.1,
+    0,
+    0.9,
+    0.5
+   ]
   },
   "chapel-0": {
-   "w": 96,
-   "h": 144
+   "w": 176,
+   "h": 176,
+   "ay": 80,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    1,
+    1
+   ]
   },
   "tower-0": {
-   "w": 64,
-   "h": 136
+   "w": 112,
+   "h": 256,
+   "ay": 192,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    1,
+    0.4
+   ]
   },
   "mineworks-0": {
-   "w": 96,
-   "h": 144
+   "w": 188,
+   "h": 144,
+   "ay": 48,
+   "d": 4,
+   "tell": [
+    0,
+    0.2,
+    1,
+    1
+   ]
   },
   "leywell-0": {
-   "w": 64,
-   "h": 124
+   "w": 112,
+   "h": 120,
+   "ay": 56,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    1,
+    0.7
+   ]
   },
   "farm-0": {
-   "w": 64,
-   "h": 96
+   "w": 128,
+   "h": 80,
+   "ay": 16,
+   "d": 4,
+   "tell": [
+    0,
+    0,
+    1,
+    1
+   ]
   }
  }
 }

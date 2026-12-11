@@ -1,0 +1,338 @@
+{
+  "about": "The Night Elms drawn from their IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Druid of the Clause first, in the Empire's Militia's line and shading, then every unit anchored on the Clause), turned to eight facings (create_character_pro_flash); `shift` where it was drawn from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Ancient of Woes with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Ancient of Woes as its style image, the seat's second and third tiers with the first as their reference. Each Uprooted Ancient drawn by create_image_pro from its building (reference) in the Clause's style, then turned (first_job, index: the candidate kept). Unanimated: stage 2 draws the clips.",
+  "chroma": 1.0,
+  "team": {
+    "share": 0.12,
+    "steps": 4
+  },
+  "strays": true,
+  "buildings": {
+    "hall-0": {
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.6
+      ],
+      "job": "75e5f42a-505c-40a5-9766-a418449280f4",
+      "d": 4
+    },
+    "keep-0": {
+      "size": 4,
+      "tell": [
+        0,
+        0.1,
+        1,
+        0.7
+      ],
+      "job": "f17f14ed-5ab3-4ae4-8ac7-51f9458247d4",
+      "rerolled": "seed 7 (keep-a): its moss too faint to part it from the Tree of Strife; seed 8 with heavier, paler curtains (2 calls, the coordinator's cap for a tier)",
+      "d": 4
+    },
+    "castle-0": {
+      "size": 4,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.5
+      ],
+      "job": "5287c312-6de6-427f-9eab-6bd572fb3415",
+      "d": 4
+    },
+    "barracks-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.8
+      ],
+      "job": "43983e97-cf60-45ab-a01d-0a60a24537ef",
+      "d": 4
+    },
+    "stables-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.5
+      ],
+      "job": "8559a898-a930-4230-84b9-91f5d9be6add",
+      "d": 4
+    },
+    "aviary-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.5
+      ],
+      "job": "ff294fc1-2ae2-45ef-ac83-31a44c8d4646",
+      "d": 4
+    },
+    "mill-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "9afc4f11-0abd-4d9f-bd27-483bb31e67e0",
+      "d": 4
+    },
+    "smith-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.5
+      ],
+      "job": "026806e7-f5e5-4730-84c6-fb8596207bc2",
+      "d": 4
+    },
+    "arcane-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        0.8,
+        0.8
+      ],
+      "job": "6c38f65d-dc2c-40fb-a75a-839a31b1e012",
+      "d": 4
+    },
+    "chapel-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "33d6b3ff-ed31-4cbf-a509-ecb3ab96ebc8",
+      "d": 4
+    },
+    "tower-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.4
+      ],
+      "job": "878c4d9b-1a29-4381-a2e9-743ee3cdba36",
+      "d": 4
+    },
+    "mineworks-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0.2,
+        1,
+        1
+      ],
+      "job": "1449fe93-b680-40a6-b5e3-f66e66217a29",
+      "d": 4
+    },
+    "leywell-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.7
+      ],
+      "job": "2dd92cb6-8281-4809-bcf5-0b563b388ec8",
+      "index": 2,
+      "d": 4
+    },
+    "farm-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "2f1cd51f-da16-4a6d-b4a7-e7542841fe85",
+      "index": 1,
+      "d": 4
+    }
+  },
+  "units": {
+    "melee": {
+      "character": "f925312a-d370-446d-b6c5-c64c7fb1fe42",
+      "first": "b442a4ac-0e8a-5a1f-9453-6cf5b8210393",
+      "canvas": [
+        44,
+        52
+      ],
+      "rerolled": "seed 7 (melee-a) and seed 8 drawn together; seed 8 chosen as the anchor (the claw raised higher)"
+    },
+    "worker": {
+      "character": "23bd40c7-2651-4d51-a7f3-c2ec78ce3a04",
+      "first": "acc4ce09-a30f-527a-9fb8-5b7178fdd22d",
+      "canvas": [
+        44,
+        52
+      ],
+      "rerolled": "the first call refused: the anchor (44x52) is larger than a 36x44 canvas; drawn on 44x52"
+    },
+    "ranged": {
+      "character": "9020da50-0edb-4fa9-b2aa-70bc8a003556",
+      "first": "4cc6a6d9-d07d-5a1f-ad99-0d97d45e5d78",
+      "canvas": [
+        48,
+        52
+      ],
+      "shift": 1
+    },
+    "caster": {
+      "character": "52a22d0b-648f-4f74-a415-d9e969b3b7e2",
+      "first": "048f19cc-eec6-507b-a07e-1faa1b5c1914",
+      "canvas": [
+        44,
+        64
+      ]
+    },
+    "bear": {
+      "character": "c7aeb2e0-b9f7-4d2c-a420-76fecff22321",
+      "first": "7980b7e4-48fe-5a89-8648-58fffb016787",
+      "canvas": [
+        76,
+        52
+      ],
+      "shift": 1
+    },
+    "cavalry": {
+      "character": "b62bd2e7-c489-461a-95f0-920612e75ae6",
+      "first": "fb938729-a8ac-5758-b798-9bcd43fff458",
+      "canvas": [
+        80,
+        60
+      ],
+      "shift": 1
+    },
+    "scout": {
+      "character": "89acc80a-5714-4fe1-9cac-afc061679a64",
+      "first": "b60b10f2-05fd-55d3-a3ad-1bb7f6bb91cf",
+      "canvas": [
+        80,
+        52
+      ]
+    },
+    "air": {
+      "character": "caeb72c7-1f37-470f-beb6-cd61034973ca",
+      "first": "c964f24a-f015-5a31-8be4-e3e25a7b80c8",
+      "canvas": [
+        88,
+        64
+      ],
+      "shift": 1
+    },
+    "treant": {
+      "character": "2ed6292d-7b58-4650-8098-d9aa9075f293",
+      "first": "0e1bdf85-4272-594b-8da1-4e42f0d42c75",
+      "canvas": [
+        60,
+        64
+      ]
+    },
+    "siege": {
+      "character": "98d05a9e-b462-4ad4-af81-ae46073ac1da",
+      "first": "6c8a0cb4-c90b-55e4-a4da-a8c743fe564b",
+      "canvas": [
+        124,
+        88
+      ],
+      "shift": 1,
+      "rerolled": "siege-a (92x76) stood upright, 35 tall and 19.5 long, against the ruling (hunched, wider than tall); drawn again hunched on 100x72 (siege-b), which came out 27 x 25.5, short of L; drawn again filling 124x88 (siege-c), 34 x 42"
+    },
+    "warden": {
+      "character": "d51d1aee-997a-4ebb-9ef6-434cfa2c4607",
+      "first": "9c970877-3f0b-5e10-bd8d-500d917162c9",
+      "canvas": [
+        60,
+        88
+      ]
+    },
+    "priestess": {
+      "character": "275928c1-4845-47c6-ba60-295214b1cdac",
+      "first": "0350879b-8176-54f3-b415-c7b08b904ff3",
+      "canvas": [
+        108,
+        80
+      ],
+      "shift": 1
+    },
+    "ancient-hall": {
+      "character": "2a89b094-5ed3-4c4d-b0b6-c100368a3023",
+      "first_job": "b2c23085-2cca-4acf-84f3-3d8c310a7757",
+      "index": 1,
+      "canvas": [
+        96,
+        108
+      ]
+    },
+    "ancient-keep": {
+      "character": "618bcd89-c645-4fdb-af93-740d9eb882b0",
+      "first_job": "905ad65d-b0d9-419c-a447-db1f28c29507",
+      "index": 0,
+      "canvas": [
+        96,
+        108
+      ]
+    },
+    "ancient-castle": {
+      "character": "003c0de2-0b39-47a8-aa49-15529c5bd14d",
+      "first_job": "9148aa58-9d02-4086-9313-eed91f6f95f1",
+      "index": 2,
+      "canvas": [
+        96,
+        108
+      ]
+    },
+    "ancient-barracks": {
+      "character": "40e0e317-064f-4a51-88c2-f8f9070e5155",
+      "first_job": "70de57e1-394d-490a-ac4e-67d166f08ffb",
+      "index": 0,
+      "canvas": [
+        96,
+        96
+      ]
+    },
+    "ancient-arcane": {
+      "character": "d2ee6575-94e0-46e5-8309-462a3b10b142",
+      "first_job": "b44eda14-5ae0-43de-a7fd-d25d856b38bb",
+      "index": 0,
+      "canvas": [
+        96,
+        96
+      ]
+    },
+    "ancient-aviary": {
+      "character": "9889273b-d632-4815-8c1a-64f2380c165e",
+      "first_job": "7a290cb0-ba91-45f6-ae32-6759f7c7c7bf",
+      "index": 1,
+      "canvas": [
+        96,
+        96
+      ]
+    },
+    "ancient-tower": {
+      "character": "6ca2adf6-3ca0-4096-a5a5-f0f2870a2c13",
+      "first_job": "2cbceaa6-5edc-41bb-815d-d2ad5b9452ee",
+      "index": 1,
+      "canvas": [
+        96,
+        96
+      ]
+    }
+  }
+}
