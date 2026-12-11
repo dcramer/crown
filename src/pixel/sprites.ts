@@ -68,7 +68,8 @@ function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?
   const c = document.createElement('canvas');
   c.width = fw * cols;
   c.height = fh * rows;
-  const ctx = c.getContext('2d')!;
+  // (kept on the CPU: a hurt building's soot is cut from it, sootTexture, and a GPU canvas read back slowly)
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const id = ctx.createImageData(c.width, c.height);
   frames.forEach((row, r) =>
     row.forEach((p, i) => {
@@ -385,39 +386,54 @@ const shadowGeo = (() => {
   return g;
 })();
 
-const sootCache = new Map<string, THREE.Texture>();
-/** The whole building sheet with soot and scorch dithered over it (stage 1 light, 2 heavy). */
+const sootCache = new WeakMap<Sheet, Map<string, THREE.Texture>>();
+/**
+ * The whole building sheet with soot and scorch dithered over it (stage 1 light, 2 heavy), on the texture the building
+ * wears: a generated building's is 2× or 4× (genSheet), and a hurt one cut from our 1× canvas fell to 1× art, its char
+ * a mosaic of 6 px blocks at the opening zoom. The burns are sized by the frame, so they are drawn at the texture's
+ * own density; the broken roof, beams and fallen stone (breakUp) and the Rimeswarm's wounds are drawn on our grid and
+ * carried up over the art they change.
+ */
 function sootTexture(sheet: Sheet, stage: number, wounds?: typeof rimeWounds): THREE.Texture {
-  const key = sheet.canvas.toDataURL().length + ':' + sheet.fw + ':' + stage + ':' + sheet.cols + (wounds ? ':w' : '');
-  let t = sootCache.get(key);
+  const hi = sheet.tex.image as HTMLCanvasElement;
+  const d = Math.max(1, Math.round(hi.width / sheet.canvas.width));
+  const key = stage + (wounds ? ':w' : '');
+  let cache = sootCache.get(sheet);
+  if (!cache) sootCache.set(sheet, (cache = new Map()));
+  let t = cache.get(key);
   if (!t) {
     const c = document.createElement('canvas');
-    c.width = sheet.canvas.width;
-    c.height = sheet.canvas.height;
+    c.width = hi.width;
+    c.height = hi.height;
     const ctx = c.getContext('2d')!;
-    ctx.drawImage(sheet.canvas, 0, 0);
+    ctx.drawImage(hi, 0, 0);
+    const id = ctx.getImageData(0, 0, c.width, c.height);
     // (the Rimeswarm's buildings are flesh: they crack and bleed rather than char, rimeWounds.ts)
     if (wounds) {
-      wounds(c, sheet.fw, sheet.fh, stage);
+      onOurGrid(sheet, id.data, d, (lo) => wounds(lo, sheet.fw, sheet.fh, stage));
+      ctx.putImageData(id, 0, 0);
       t = makeTexture(c);
-      sootCache.set(key, t);
+      cache.set(key, t);
       return t.clone();
     }
-    const d = ctx.getImageData(0, 0, c.width, c.height);
-    const a = d.data;
+    const a = id.data;
     // scorch decals: a few irregular burns per frame that char the art (darken, keep its
     // detail) with a dithered fringe; heavy damage adds broken holes glowing with embers
     const hash = (n: number) => {
       const v = Math.sin(n * 91.7 + 13.3) * 43758.5453;
       return v - Math.floor(v);
     };
+    // the burns' field on our grid (sized by the frame), read up to the texture smoothly: computing it per texel of a
+    // 4× sheet took a quarter of a second the first time a hall burned
     const fw = sheet.fw,
-      fh = sheet.fh;
+      fh = sheet.fh,
+      LW = sheet.canvas.width,
+      LH = sheet.canvas.height;
     const n = stage === 1 ? 4 : 7;
-    const char = new Float32Array(c.width * c.height);
-    const hole = new Uint8Array(c.width * c.height);
-    for (let fy = 0; fy < c.height; fy += fh)
-      for (let fx = 0; fx < c.width; fx += fw)
+    const char = new Float32Array(LW * LH);
+    const hole = new Float32Array(LW * LH);
+    for (let fy = 0; fy < LH; fy += fh)
+      for (let fx = 0; fx < LW; fx += fw)
         for (let i = 0; i < n; i++) {
           const k = i * 7.1 + stage * 3.3;
           const cx = fx + fw * (0.22 + hash(k) * 0.56),
@@ -425,44 +441,106 @@ function sootTexture(sheet: Sheet, stage: number, wounds?: typeof rimeWounds): T
           const r = fw * (stage === 1 ? 0.1 : 0.13) * (0.8 + hash(k + 2) * 0.5);
           for (let y = Math.max(fy, Math.floor(cy - r * 1.4)); y < Math.min(fy + fh, cy + r * 1.4); y++)
             for (let x = Math.max(fx, Math.floor(cx - r * 1.6)); x < Math.min(fx + fw, cx + r * 1.6); x++) {
-              // lumpy outline: radius wobbles with angle
-              const ang = Math.atan2(y - cy, x - cx);
+              // lumpy outline: radius wobbles with angle (measured from the pixel's middle)
+              const ang = Math.atan2(y + 0.5 - cy, x + 0.5 - cx);
               const rr = r * (1 + 0.28 * Math.sin(ang * 3 + k) + 0.15 * Math.sin(ang * 5 + k * 2));
-              const dd = Math.hypot((x - cx) / 1.25, y - cy) / rr;
-              const j = y * c.width + x;
+              const dd = Math.hypot((x + 0.5 - cx) / 1.25, y + 0.5 - cy) / rr;
+              const j = y * LW + x;
               if (dd < 1) char[j] = Math.max(char[j], 1 - dd);
               if (stage === 2 && i < 2 && dd < 0.32) hole[j] = 1;
             }
         }
-    for (let y = 0; y < c.height; y++)
-      for (let x = 0; x < c.width; x++) {
-        const j = y * c.width + x,
-          o = j * 4;
-        if (!a[o + 3] || !char[j]) continue;
-        const f = char[j];
-        const grain = hash(x * 13 + y * 157);
-        if (hole[j]) {
-          // a burnt-through hole: black, with ember pixels
-          const ember = grain < 0.18;
-          a[o] = ember ? 232 : 26;
-          a[o + 1] = ember ? 120 : 20;
-          a[o + 2] = ember ? 40 : 18;
-          continue;
-        }
-        // fringe dithers out so the burn has a ragged, painted edge
-        if (f < 0.35 && grain > f / 0.35) continue;
-        const k = f > 0.5 ? 0.38 : 0.6;
-        a[o] = Math.round(a[o] * k * 0.95);
-        a[o + 1] = Math.round(a[o + 1] * k * 0.88);
-        a[o + 2] = Math.round(a[o + 2] * k * 0.85);
+    const at = (m: Float32Array, u: number, v: number) => {
+      const x0 = Math.max(0, Math.min(LW - 1, Math.floor(u))),
+        y0 = Math.max(0, Math.min(LH - 1, Math.floor(v))),
+        x1 = Math.min(LW - 1, x0 + 1),
+        y1 = Math.min(LH - 1, y0 + 1),
+        tx = Math.max(0, Math.min(1, u - x0)),
+        ty = Math.max(0, Math.min(1, v - y0));
+      const top = m[y0 * LW + x0] + (m[y0 * LW + x1] - m[y0 * LW + x0]) * tx,
+        bot = m[y1 * LW + x0] + (m[y1 * LW + x1] - m[y1 * LW + x0]) * tx;
+      return top + (bot - top) * ty;
+    };
+    // (the grain in clumps of half our pixel: a texel-fine dither read as static on a 4× building)
+    const g = Math.max(1, d >> 1);
+    // by our pixels, each a d×d block of texels, so the unburnt bulk of the sheet costs one read a pixel
+    const near = (lx: number, ly: number) => {
+      for (let v = Math.max(0, ly - 1); v <= Math.min(LH - 1, ly + 1); v++)
+        for (let u = Math.max(0, lx - 1); u <= Math.min(LW - 1, lx + 1); u++) if (char[v * LW + u]) return true;
+      return false;
+    };
+    for (let ly = 0; ly < LH; ly++)
+      for (let lx = 0; lx < LW; lx++) {
+        if (!near(lx, ly)) continue;
+        for (let y = ly * d; y < ly * d + d; y++)
+          for (let x = lx * d; x < lx * d + d; x++) {
+            const o = (y * c.width + x) * 4;
+            if (!a[o + 3]) continue;
+            const u = (x + 0.5) / d - 0.5,
+              v = (y + 0.5) / d - 0.5;
+            const f = at(char, u, v);
+            if (f <= 0) continue;
+            const grain = hash(Math.floor(x / g) * 13 + Math.floor(y / g) * 157);
+            if (stage === 2 && at(hole, u, v) > 0.5) {
+              // a burnt-through hole: black, with ember pixels
+              const ember = grain < 0.18;
+              a[o] = ember ? 232 : 26;
+              a[o + 1] = ember ? 120 : 20;
+              a[o + 2] = ember ? 40 : 18;
+              continue;
+            }
+            // fringe dithers out so the burn has a ragged, painted edge
+            if (f < 0.35 && grain > f / 0.35) continue;
+            const k = f > 0.5 ? 0.38 : 0.6;
+            a[o] = Math.round(a[o] * k * 0.95);
+            a[o + 1] = Math.round(a[o + 1] * k * 0.88);
+            a[o + 2] = Math.round(a[o + 2] * k * 0.85);
+          }
       }
-    if (stage === 2) breakUp(a, c.width, c.height, fw, fh, hash, hole);
-    ctx.putImageData(d, 0, 0);
+    if (stage === 2)
+      onOurGrid(sheet, a, d, (lo) => {
+        const ld = lo.getContext('2d')!.getImageData(0, 0, lo.width, lo.height);
+        const lh = new Uint8Array(LW * LH);
+        for (let j = 0; j < lh.length; j++) lh[j] = hole[j] > 0.5 ? 1 : 0;
+        breakUp(ld.data, LW, LH, fw, fh, hash, lh);
+        lo.getContext('2d')!.putImageData(ld, 0, 0);
+      });
+    ctx.putImageData(id, 0, 0);
     t = makeTexture(c);
-    sootCache.set(key, t);
+    cache.set(key, t);
   }
   const clone = t.clone();
   return clone;
+}
+
+/**
+ * Draw on a copy of our 1× sheet and carry what changed up onto `a`, the texture's RGBA at `d` texels a pixel: a
+ * pixel cut away clears its texels, a pixel painted over paints them.
+ */
+function onOurGrid(sheet: Sheet, a: Uint8ClampedArray, d: number, draw: (lo: HTMLCanvasElement) => void) {
+  const W = sheet.canvas.width,
+    H = sheet.canvas.height;
+  const lo = document.createElement('canvas');
+  lo.width = W;
+  lo.height = H;
+  const lc = lo.getContext('2d', { willReadFrequently: true })!;
+  lc.drawImage(sheet.canvas, 0, 0);
+  const before = lc.getImageData(0, 0, W, H).data;
+  draw(lo);
+  const after = lc.getImageData(0, 0, W, H).data;
+  const HW = W * d;
+  for (let j = 0; j < W * H; j++) {
+    const o = j * 4;
+    if (before[o] === after[o] && before[o + 1] === after[o + 1] && before[o + 2] === after[o + 2] && before[o + 3] === after[o + 3]) continue;
+    const x0 = (j % W) * d,
+      y0 = Math.floor(j / W) * d;
+    for (let v = 0; v < d; v++)
+      for (let u = 0; u < d; u++) {
+        const q = ((y0 + v) * HW + x0 + u) * 4;
+        if (!after[o + 3]) a[q + 3] = 0;
+        else (a[q] = after[o]), (a[q + 1] = after[o + 1]), (a[q + 2] = after[o + 2]), (a[q + 3] = 255);
+      }
+  }
 }
 
 /**

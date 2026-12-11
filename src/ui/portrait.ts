@@ -8,6 +8,7 @@
 import { crop, upscale } from './fine';
 import { unitFrames } from '../pixel/sprites';
 import { unitBust } from '../pixel/busts';
+import { genUnit } from '../pixel/genArt';
 import { TEAM_CSS } from '../pixel/palette';
 import { tableOf, type Faction, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
@@ -38,8 +39,11 @@ function cutUnit(f: Faction, k: UnitKey, team: number, look = 0): Cut | null {
   if (cuts.has(id)) return cuts.get(id)!;
   let out: Cut | null = null;
   try {
-    const { frames, spec } = unitFrames(f, k, team, look ? String(look) : '');
-    const sets = spec.frames ?? [];
+    // a look in generated art shows its own 2× frames, as the field does, not our 1× doll under it
+    const own = genUnit(f, k, look ? String(look) : '');
+    const ours = own ? null : unitFrames(f, k, team, look ? String(look) : '');
+    const frames = own ? own.frames : ours!.frames;
+    const sets = own ? own.sets : (ours!.spec.frames ?? []);
     let col = 0;
     const at: Record<string, [number, number]> = {};
     for (const s of sets) {
@@ -82,9 +86,11 @@ function cutUnit(f: Faction, k: UnitKey, team: number, look = 0): Cut | null {
         }
     const bw = x1 - x0 + 1,
       bh = y1 - y0 + 1;
-    // the 'xl' icon rule (icons.ts): 4×, stepping down a whole scale until a tall rider fits
-    let s = 4;
-    while (s > 1 && bh * s > H - 4) s--;
+    // the 'xl' icon rule (icons.ts): 4× of our pixels (2× of a generated look's), stepping down a whole scale until a
+    // tall rider fits
+    let s = own ? 2 : 4;
+    // (a generated look may lose its feet rather than drop to 1×, as its icon does: specIcon.ts)
+    while (s > 1 && bh * s > (H - 4) * (own ? 1.35 : 1)) s--;
     const dw = bw * s,
       dh = bh * s;
     const cells = new Map<number, HTMLCanvasElement>();
@@ -106,7 +112,7 @@ function cutUnit(f: Faction, k: UnitKey, team: number, look = 0): Cut | null {
     // stand on the ground strip (a few pixels above the floor), centred
     const mid = (ix0 + ix1) / 2 - x0;
     out = { cells, dx: Math.round(W / 2 - (mid + 0.5) * s), dy: Math.min(H - dh - 6, Math.max(0, H - dh - 6)), idle, walk, attack };
-    if (dh > H - 6) out.dy = H - dh;
+    if (dh > H - 6) out.dy = own ? 2 : H - dh;
   } catch {
     out = null;
   }
@@ -275,7 +281,8 @@ export class LivePortrait {
 
   private drawUnit(u: Unit, dt: number, fl: number) {
     const look = unitLook(u);
-    const bust = bustCells(tableOf(u.faction), u.key as UnitKey, u.team, look);
+    // a look in generated art is itself, as its icon is (IDENTITY.md §6): the doll's bust was a second, coarser design
+    const bust = genUnit(tableOf(u.faction), u.key as UnitKey, look ? String(look) : '') ? null : bustCells(tableOf(u.faction), u.key as UnitKey, u.team, look);
     if (bust) return this.drawBust(u, bust, fl);
     const cut = cutUnit(tableOf(u.faction), u.key as UnitKey, u.team, look);
     if (!cut) return this.drawStatic(u, fl);

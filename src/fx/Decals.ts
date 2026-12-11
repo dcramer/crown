@@ -10,10 +10,10 @@ import { QuadBatch } from '../render/QuadBatch';
 import { patchFog } from '../render/FogView';
 
 const SLOTS = 200;
-/** The atlas: rubble cells along the top, the recurring stamps packed in shelves below. */
-const AW = 1024,
-  AH = 512,
-  CELL = 80,
+/** The atlas: rubble cells along the top, the recurring stamps packed in shelves below (a blast's char at DEN, 4×, is 256 texels). */
+const AW = 2048,
+  AH = 1024,
+  CELL = 160,
   CELLS = Math.floor(AW / CELL) * 2;
 
 const VERT = /* glsl */ `
@@ -112,10 +112,10 @@ export class Decals {
   }
 
   /**
-   * Show `img` in slot `i` (from `take`), `px` art pixels square, centred at x, y, z, turned by `turn` quarters.
+   * Show `img` in slot `i` (from `take`), `w` world units square, centred at x, y, z, turned by `turn` quarters.
    * `once`: a picture drawn for this mark alone (rubble), stamped into a cell of its own.
    */
-  show(i: number, img: HTMLCanvasElement, once: boolean, x: number, y: number, z: number, px: number, turn: number, life: number, opacity: number) {
+  show(i: number, img: HTMLCanvasElement, once: boolean, x: number, y: number, z: number, w: number, turn: number, life: number, opacity: number) {
     this.clear(i);
     const st = once ? this.cell(img, i) : this.recurring(img);
     if (!st) return;
@@ -124,7 +124,7 @@ export class Decals {
     this.x[i] = x;
     this.y[i] = y;
     this.z[i] = z;
-    this.size[i] = px / 8;
+    this.size[i] = w;
     this.turn[i] = turn & 3;
     this.life[i] = life;
     this.base[i] = opacity;
