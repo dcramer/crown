@@ -25,12 +25,12 @@
       "size": 4,
       "tell": [
         0.3,
-        0,
+        0.1,
         0.7,
-        0.45
+        0.6
       ],
-      "job": "2b6ec902-5d50-465a-9a5b-5d2f002a1173",
-      "rerolled": "seed 7 (hall-a) 55 tall and without its cloths; seed 8 with the Mark I as reference",
+      "job": "34d2303d-fed8-4221-a9ff-decfcbb9f078",
+      "rerolled": "seed 7 (hall-a) 55 tall and without its cloths; seed 8 (hall-b) 62 tall, a twin of the Mark II (the coordinator: a squat single-storey hall, the dome on a low drum); seed 7 again from text, 39 tall",
       "d": 4
     },
     "keep-0": {
@@ -214,7 +214,20 @@
         44,
         44
       ],
-      "rerolled": "683f34c5 (seed 7): its slot and block read darker on the ground; seed 8 chosen as the anchor"
+      "rerolled": "683f34c5 (seed 7): its slot and block read darker on the ground; seed 8 chosen as the anchor",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "east": "attack-u",
+          "north-east": "attack-u",
+          "north": "attack-u"
+        }
+      }
     },
     "worker": {
       "character": "19c86e18-c751-4902-b018-4adfeecaa4c3",
@@ -222,7 +235,12 @@
       "canvas": [
         44,
         44
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ranged": {
       "character": "0a9a2b81-5b6c-4d17-bdab-45502ef3035e",
@@ -231,7 +249,12 @@
         48,
         44
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true,
+      "recoil": true
     },
     "sapper": {
       "character": "6c5384c6-00b1-4fd7-a541-431c30d071a9",
@@ -249,7 +272,13 @@
           1.0,
           0.35
         ]
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90
     },
     "caster": {
       "character": "9a36b107-2e77-4776-ae2e-769291b8d603",
@@ -257,7 +286,13 @@
       "canvas": [
         44,
         60
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90
     },
     "cavalry": {
       "character": "b20a3831-d8b3-4574-b64a-aff2e55c9607",
@@ -266,7 +301,19 @@
         64,
         56
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "north-east": "attack-t"
+        }
+      }
     },
     "scout": {
       "character": "89abf7ec-fc46-4604-8ebd-6d246dad255d",
@@ -276,7 +323,9 @@
         56
       ],
       "shift": 1,
-      "rerolled": "0950547c (56x52): 15 long, short of M; drawn again wider at 64x56"
+      "rerolled": "0950547c (56x52): 15 long, short of M; drawn again wider at 64x56",
+      "wreck": true,
+      "bob": true
     },
     "air": {
       "character": "d610f175-4050-428b-be4c-8e4d1456f783",
@@ -285,7 +334,12 @@
         76,
         52
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true,
+      "recoil": true
     },
     "siege": {
       "character": "a1aa2277-d32c-4e7c-9693-55844104c68f",
@@ -294,7 +348,17 @@
         96,
         60
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true,
+      "recoil": true,
+      "takes": {
+        "walk": {
+          "north-east": "walking_away_on_its_four_splayed_legs_like_a_heavy"
+        }
+      }
     },
     "golem": {
       "character": "c738c71a-a7a4-4412-8a58-e381a5626524",
@@ -304,7 +368,18 @@
         72
       ],
       "shift": 1,
-      "rerolled": "a5d6c74a (84x68): 28.5 long, short of L; drawn again at 96x72"
+      "rerolled": "a5d6c74a (84x68): 28.5 long, short of L; drawn again at 96x72",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90,
+      "takes": {
+        "walk": {
+          "north-east": "walk-t"
+        }
+      }
     },
     "councillor": {
       "character": "273434d7-5b35-47d5-a6d0-4e967a7dc550",
@@ -312,7 +387,13 @@
       "canvas": [
         72,
         68
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90
     },
     "colossus": {
       "character": "68681cfd-4641-4446-b2df-26b46dec824c",
@@ -330,7 +411,13 @@
           1.0,
           0.3
         ]
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true,
+      "nofx": 90
     }
   }
 }

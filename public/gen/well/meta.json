@@ -4,7 +4,7 @@
    "key": "worker",
    "variant": "",
    "fw": 56,
-   "fh": 44,
+   "fh": 48,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -26,40 +26,12 @@
     }
    ],
    "ax": 28,
-   "ay": 42
+   "ay": 43
   },
   "melee": {
    "key": "melee",
    "variant": "",
-   "fw": 56,
-   "fh": 42,
-   "cols": 12,
-   "rows": 8,
-   "sets": [
-    {
-     "action": "idle",
-     "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
-    }
-   ],
-   "ax": 28,
-   "ay": 40
-  },
-  "ranged": {
-   "key": "ranged",
-   "variant": "",
-   "fw": 60,
+   "fw": 48,
    "fh": 46,
    "cols": 12,
    "rows": 8,
@@ -81,14 +53,42 @@
      "n": 3
     }
    ],
-   "ax": 30,
-   "ay": 44
+   "ax": 24,
+   "ay": 40
+  },
+  "ranged": {
+   "key": "ranged",
+   "variant": "",
+   "fw": 48,
+   "fh": 52,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ],
+   "ax": 24,
+   "ay": 46
   },
   "cavalry": {
    "key": "cavalry",
    "variant": "",
-   "fw": 86,
-   "fh": 60,
+   "fw": 62,
+   "fh": 64,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -109,14 +109,14 @@
      "n": 3
     }
    ],
-   "ax": 43,
-   "ay": 58
+   "ax": 31,
+   "ay": 59
   },
   "siege": {
    "key": "siege",
    "variant": "",
-   "fw": 122,
-   "fh": 84,
+   "fw": 92,
+   "fh": 76,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -137,14 +137,14 @@
      "n": 3
     }
    ],
-   "ax": 61,
-   "ay": 82
+   "ax": 46,
+   "ay": 68
   },
   "caster": {
    "key": "caster",
    "variant": "",
-   "fw": 70,
-   "fh": 58,
+   "fw": 46,
+   "fh": 62,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -165,42 +165,14 @@
      "n": 3
     }
    ],
-   "ax": 35,
+   "ax": 23,
    "ay": 56
   },
   "golem": {
    "key": "golem",
    "variant": "",
-   "fw": 116,
-   "fh": 82,
-   "cols": 12,
-   "rows": 8,
-   "sets": [
-    {
-     "action": "idle",
-     "n": 1
-    },
-    {
-     "action": "walk",
-     "n": 4
-    },
-    {
-     "action": "attack",
-     "n": 4
-    },
-    {
-     "action": "die",
-     "n": 3
-    }
-   ],
-   "ax": 58,
-   "ay": 80
-  },
-  "air": {
-   "key": "air",
-   "variant": "",
    "fw": 94,
-   "fh": 74,
+   "fh": 78,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -224,10 +196,10 @@
    "ax": 47,
    "ay": 72
   },
-  "scout": {
-   "key": "scout",
+  "air": {
+   "key": "air",
    "variant": "",
-   "fw": 82,
+   "fw": 80,
    "fh": 60,
    "cols": 12,
    "rows": 8,
@@ -249,14 +221,42 @@
      "n": 3
     }
    ],
-   "ax": 41,
-   "ay": 57
+   "ax": 40,
+   "ay": 54
+  },
+  "scout": {
+   "key": "scout",
+   "variant": "",
+   "fw": 58,
+   "fh": 54,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ],
+   "ax": 29,
+   "ay": 48
   },
   "sapper": {
    "key": "sapper",
    "variant": "",
-   "fw": 56,
-   "fh": 48,
+   "fw": 48,
+   "fh": 44,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -277,14 +277,14 @@
      "n": 3
     }
    ],
-   "ax": 28,
-   "ay": 45
+   "ax": 24,
+   "ay": 39
   },
   "councillor": {
    "key": "councillor",
    "variant": "",
-   "fw": 102,
-   "fh": 68,
+   "fw": 78,
+   "fh": 72,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -305,14 +305,14 @@
      "n": 3
     }
    ],
-   "ax": 51,
-   "ay": 65
+   "ax": 39,
+   "ay": 67
   },
   "colossus": {
    "key": "colossus",
    "variant": "",
-   "fw": 190,
-   "fh": 142,
+   "fw": 150,
+   "fh": 148,
    "cols": 12,
    "rows": 8,
    "sets": [
@@ -333,21 +333,21 @@
      "n": 3
     }
    ],
-   "ax": 95,
+   "ax": 75,
    "ay": 139
   }
  },
  "buildings": {
   "hall-0": {
    "w": 240,
-   "h": 248,
-   "ay": 120,
+   "h": 156,
+   "ay": 28,
    "d": 4,
    "tell": [
     0.3,
-    0,
+    0.1,
     0.7,
-    0.45
+    0.6
    ]
   },
   "keep-0": {

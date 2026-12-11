@@ -127,6 +127,8 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
     }
     return { x0, x1, y0, y1, n, w: x1 - x0 + 1, h: y1 - y0 + 1, body: y1 - yb + 1, px, W: w };
   };
+  // giants on two legs, measured like a man (the coordinator's ruling on the Galvanic Colossus, 2026-12-10)
+  const ON_FOOT = { well: ['colossus'] }[people] ?? [];
   const units = [];
   for (const [k, vs] of Object.entries(looks)) {
     const v = face(vs);
@@ -153,8 +155,8 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
       const lo = (v) => Math.floor(v * 0.9),
         hi = (v) => Math.ceil(v * 1.1);
       if (u.h < lo(b.h0) || u.h > hi(b.h1)) u.fails.push(`height ${u.h} outside ${t.step}'s ${lo(b.h0)}–${hi(b.h1)}`);
-      // (a man on foot is graded by height alone: his length is whatever his weapon reaches)
-      if (t.step !== 'S' && (u.l < lo(b.l0) || u.l > hi(b.l1))) u.fails.push(`length ${u.l} outside ${t.step}'s ${lo(b.l0)}–${hi(b.l1)}`);
+      // (a man on foot is graded by height alone: his length is whatever his weapon reaches; so is a walking giant)
+      if (t.step !== 'S' && !ON_FOOT.includes(u.k) && (u.l < lo(b.l0) || u.l > hi(b.l1))) u.fails.push(`length ${u.l} outside ${t.step}'s ${lo(b.l0)}–${hi(b.l1)}`);
     }
   }
   // the step is the size: nothing of a lower step outsizes (in mass) anything of a higher one; heroes stand apart
