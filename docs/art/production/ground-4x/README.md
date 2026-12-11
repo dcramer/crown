@@ -78,6 +78,19 @@ Plates (main on the left, this build on the right), at the opening zoom:
 - `cliff-winter-6x-day.png`, `cliff-winter-6x-night.png`;
 - `cliff-waste-6x-day.png`, `cliff-waste-6x-night.png`.
 
+### Against the generated pieces
+
+PixelLab's set was finished anyway (branch `claude/cliffs-4x`, 19 pieces a set, stone and winter), so it was placed in
+game for a three-way comparison: a throwaway build laid the south faces along every south-facing run the painter draws,
+abutting at an 88-texel step (as PixelLab's mocks advised), anchored on the painted face's top row, the stone set toned
+per theme, the painter's cliff underneath. Plates `cliff-three-*-6x-{day,night}.png` and the `-detail` crops: main, the
+code-drawn faces, the pieces, left to right.
+
+The code-drawn faces win on every theme. The pieces were cut from our 1× cliff and enlarged, so they keep its stair-steps,
+with a speckle over them that breaks up the slabs; the lip doubles where a piece's own lip meets the painted one; a
+piece's fixed height doesn't follow the painted face's, which changes along a run. Winter is the busiest.
+`claude/cliffs-4x` stays unmerged, as the record.
+
 ### Checks
 
 | | main | this build |
