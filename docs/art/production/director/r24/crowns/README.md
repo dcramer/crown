@@ -65,3 +65,5 @@ The machine was at load 50 to 58 throughout, so these are rough reads.
   beside them took 120–175 ms. Testing a lump's distance before its edge noise sped both up.
 - **Startup** (`--startup`, alternated, two each): this build ran 6.7 to 13.5 s cold, main 12.7 to 14.0 s. That's
   noise at this load; the crowns' ~100 ms is under it.
+- **Smoke:** all pass but `startup: game` (5.0 s of CPU at load 58, against a 4.5 s cap). Main fails the same check
+  at 5.0–5.2 s at load 35 (r23). Determinism is the same, headless against drawn.
