@@ -285,7 +285,20 @@
         0,
         1,
         0.72
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "from": "its 2x drawing (image) enlarged 2x",
+        "windows": "too big for one call: redrawn in 4 overlapping windows (tools/gen-art/coin/spec/tile4x.py), each kept 16 px clear of its cut edges",
+        "jobs": [
+          "fead458a-2bea-4384-bdab-2aabfe821806",
+          "10a5a9a3-451f-4f1b-866a-c8cd8438b19c",
+          "032088b0-752c-45cf-b378-c631e1c4d692",
+          "0c4c4ac6-b17a-466b-8501-ada8c251cd69"
+        ]
+      }
     },
     "keep-0": {
       "image": "6d116f47-6c15-5c5a-ab06-818bfda07650",
@@ -295,7 +308,21 @@
         0,
         1,
         0.8
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "from": "its 2x drawing (image) enlarged 2x",
+        "windows": "too big for one call: redrawn in 4 overlapping windows (tools/gen-art/coin/spec/tile4x.py), each kept 16 px clear of its cut edges",
+        "jobs": [
+          "c8fde5a3-9cca-4b90-9dfd-bca7a95dcab4",
+          "0f99ef5e-f944-4fd4-ace7-ee3ca9fc379d",
+          "d8cbf4da-bfd8-4dba-9bbb-5a7b8b4ead37",
+          "9d3b0ce7-8ba4-4405-b32e-512b2ea6df72"
+        ],
+        "rerolled": "window 3 on seed 7 painted the right tent panel magenta; seed 8"
+      }
     },
     "castle-0": {
       "image": "bf2c0a7f-cd9c-56b7-b9c3-0a6223ef1a6e",
@@ -305,7 +332,20 @@
         0,
         1,
         0.72
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "from": "its 2x drawing (image) enlarged 2x",
+        "windows": "too big for one call: redrawn in 4 overlapping windows (tools/gen-art/coin/spec/tile4x.py), each kept 16 px clear of its cut edges",
+        "jobs": [
+          "986856d1-294b-411e-a5cf-38d9d902e731",
+          "ab63c12f-edec-490f-97a1-91d7383642cc",
+          "784864ed-d28e-4f1b-8960-bd714ac10c56",
+          "90b8422d-8fba-484f-972f-b8dc6337e126"
+        ]
+      }
     },
     "farm-0": {
       "image": "e1662d9e-f56d-5cd6-bdbe-a1636d2504aa",
@@ -315,7 +355,14 @@
         0,
         1,
         1
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "45642a44-1a5a-4934-b65e-6e6d8545c03a",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "barracks-0": {
       "image": "9ff66867-a349-5dd9-8b00-b0c5ac9ade4e",
@@ -327,7 +374,14 @@
         0,
         1,
         1
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "5512f957-1105-4e55-b76f-4fb107e93d62",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "stables-0": {
       "image": "0885f28a-249e-5a94-a5e8-2f95a34abadf",
@@ -338,7 +392,14 @@
         0.9,
         1
       ],
-      "rerolled": "2026-12-09, the coordinator: 29eeb7c9 came out 27 tall against the sheet's 36; redrawn on tall posts (96x80)"
+      "rerolled": "2026-12-09, the coordinator: 29eeb7c9 came out 27 tall against the sheet's 36; redrawn on tall posts (96x80)",
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "57051f48-4fe9-4b18-a8f9-26ae74d50800",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "workshop-0": {
       "image": "f4df2e0d-b3d1-560c-8748-acd0749e85af",
@@ -348,7 +409,14 @@
         0,
         0.9,
         0.8
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "83a89e9c-3a7f-4696-8d3a-77a258867bbb",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "aviary-0": {
       "image": "f8110164-5b2a-58d4-bc88-bc6c2a6bdd95",
@@ -358,7 +426,14 @@
         0,
         1,
         0.62
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "1da09b6b-75e1-485b-99ad-e1b970fc2595",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "smith-0": {
       "image": "821bfce4-a9c2-5556-9c7c-0dbec951e07f",
@@ -369,7 +444,14 @@
         0,
         1,
         1
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "c0f31693-9674-4022-9ee3-900641496fc1",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "mill-0": {
       "image": "897ce4af-4f4e-57d7-ace3-18b2a30cae79",
@@ -379,7 +461,14 @@
         0.1,
         1,
         1
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "f335a578-5ca4-46a0-b0d3-6599475cb698",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "arcane-0": {
       "image": "e12c94dc-e7ce-54c4-94de-764f301665fa",
@@ -390,7 +479,14 @@
         1,
         0.62
       ],
-      "rerolled": "2026-12-09, the coordinator: 373e99e2 came out 36 wide against the sheet's 48; redrawn wide (96x88, the booth across the canvas)"
+      "rerolled": "2026-12-09, the coordinator: 373e99e2 came out 36 wide against the sheet's 48; redrawn wide (96x88, the booth across the canvas)",
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "job": "73dedcab-cab2-4b74-a68a-6017d218d7c0",
+        "from": "its 2x drawing (image) enlarged 2x"
+      }
     },
     "tower-0": {
       "image": "b7489212-c9c8-55d0-bb56-9b0d17a5291e",
@@ -400,7 +496,18 @@
         0,
         1,
         0.42
-      ]
+      ],
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "from": "its 2x drawing (image) enlarged 2x",
+        "windows": "too big for one call: redrawn in 2 overlapping windows (tools/gen-art/coin/spec/tile4x.py), each kept 16 px clear of its cut edges",
+        "jobs": [
+          "6e9798fb-39c9-462e-b308-71ff5c080474",
+          "8b927719-07a4-4ea7-9277-1dc1a3e0d290"
+        ]
+      }
     }
   },
   "chroma_why": "units only: the takes came back at about 1.6x the chroma of main's Company (mean 0.19 against 0.12), and the night grade's saturation lift turned the ochre coats salmon; 0.6 read grey by day, 0.75 is the coordinator's next try",

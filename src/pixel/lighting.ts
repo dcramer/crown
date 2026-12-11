@@ -146,14 +146,16 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
   const own = scan(raw, f, k, lit);
   if (!own) return lit;
   const gen = genBuilding(f, k, links);
-  if (!gen || gen.w !== fw * 2 || gen.h !== fh * 2) {
+  // (at the gen look's own density, 2 or 4)
+  const s = gen ? gen.w / fw : 0;
+  if (!gen || (s !== 2 && s !== 4) || gen.h !== fh * s) {
     for (let i = 0; i < own.px.length; i++) if (own.px[i]) own.px[i] = 0x1000000 | (own.px[i] & 0xffffff);
     return (lit.glow = own), lit;
   }
   const glow = new Pix(gen.w, gen.h);
   for (let y = 0; y < gen.h; y++)
     for (let x = 0; x < gen.w; x++) {
-      const g = own.px[(y >> 1) * fw + (x >> 1)];
+      const g = own.px[((y / s) | 0) * fw + ((x / s) | 0)];
       if (!g) continue;
       const halo = g & 0x2000000,
         v = gen.px[y * gen.w + x];

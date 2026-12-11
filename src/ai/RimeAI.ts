@@ -15,6 +15,7 @@ import { TILE, toTile } from '../world/GameMap';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, free, type Pt } from './People';
 import { monstersNear } from './Economy';
+import { AETHER } from './Aether';
 
 /** The angles off the line to the foe Hild tries a tumour at, straight ahead first. */
 const TUMOUR_FAN = [0, 0.5, -0.5, 1, -1];
@@ -266,7 +267,10 @@ export class RimePlan extends Plan {
    */
   override aetherSinks() {
     const sinks = super.aetherSinks();
-    return this.core.canSpend(unitDef('rime', 'air').cost) ? sinks : sinks.filter((s) => s.key !== 'air');
+    // (but a bank past twice the spender's line takes up to four on whatever gold there is: held for tiers, the
+    // Hivemaw's 5,000-7,000 kept every Mutelisk out and 4,500 aether stood at minute 29 of a long game)
+    const deep = this.p.oil > 2 * AETHER.over && this.count('air') < 4;
+    return deep || this.core.canSpend(unitDef('rime', 'air').cost) ? sinks : sinks.filter((s) => s.key !== 'air');
   }
 
   override think(spells: boolean) {
@@ -278,9 +282,10 @@ export class RimePlan extends Plan {
     // and first, once aether banks with nothing to spend it on: the rime pays it by the tile, and with no Spire its
     // sinks (a Mutelisk, a Defroster) had nowhere to hatch, so 2,000-5,000 stood unspent; a Mutelisk takes 250 a time
     if (!this.tech.some((t) => t[0] === 'aviary') && this.core.aetherStuck()) this.tech.unshift(['aviary', 1]);
-    // the Hivemaw standing: the Defroster Mound next, as their spells are what thin the sky for the Hand
+    // the Hivemaw standing: the Defroster Mound next, as their spells are what thin the sky for the Hand; and as soon
+    // as aether banks with nothing to spend it on, its research (400) and Defrosters are the sinks a Lairmaw can raise
     const mound = this.tech.findIndex((t) => t[0] === 'arcane');
-    if (mound > 0 && p.has('castle')) this.tech.unshift(...this.tech.splice(mound, 1));
+    if (mound > 0 && (p.has('castle') || this.core.aetherStuck())) this.tech.unshift(...this.tech.splice(mound, 1));
     if (this.hildDue() && p.gold >= 900 && p.oil >= 60) {
       const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && free(b));
       seat?.enqueue('unit', 'hild');

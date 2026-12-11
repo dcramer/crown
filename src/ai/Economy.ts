@@ -339,12 +339,19 @@ export class Economy {
     return n;
   }
 
-  /** Production buildings this people trains its soldiers at (not a Chapel kept for two Friars). */
+  /**
+   * Production buildings this people trains its soldiers at now (not a Chapel kept for two Friars, nor a Maw before
+   * the Spawning Floe: nothing hatches there yet, and counted, it let a Maw claim go before the Floe at one Tithefields
+   * seat, the first Rimeling at minute 3.7).
+   */
   producers() {
-    return this.p.buildings.filter((b) => !b.dead && b.built && (!isSeat(b.key) || this.g.swarm.isMaw(b)) && !!b.def.trains?.length && this.ai.plan.mix(b).length > 0);
+    const p = this.p;
+    return p.buildings.filter((b) => !b.dead && b.built && (!isSeat(b.key) || this.g.swarm.isMaw(b)) && !!b.def.trains?.length && this.ai.plan.mix(b).some(([k]) => p.meets(unitDef(p.faction, k).requires)));
   }
 
   /** Gold held back for a tier (once an army stands) and for the plan's champion. */
+  /** The part of the reserve held for the next tier (this think). */
+  private tierHeld = 0;
   private planReserve(hall: Building) {
     this.supplyShort = false;
     this.reserve = { ...ZERO };
@@ -353,6 +360,7 @@ export class Economy {
       const c = this.bdef(tier).cost;
       this.reserve = { gold: holdGold(this.p, c), oil: c.oil };
     }
+    this.tierHeld = this.reserve.gold;
     this.reserve.gold += this.ai.plan.reserve();
     this.reserve.oil += this.ai.plan.reserveAether();
     this.reserve.gold += this.ai.aether.held;
@@ -587,7 +595,9 @@ export class Economy {
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)
     // (after what's already held back this think: the farm, a builder on its way, a tier, a champion)
-    const free = p.gold - this.reserve.gold;
+    // (with hands standing idle the works comes before the tier: an Empire saving for its Keep stood five Villeins
+    // idle three minutes on the Tithefields once its back vein ran dry)
+    const free = p.gold - this.reserve.gold + (this.spareHands ? this.tierHeld : 0);
     if (vein && free < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
     if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) || this.ai.plan.claimVein(vein) : this.go('mineworks', vein))) {
       if (!home(vein)) {
@@ -646,6 +656,11 @@ export class Economy {
     for (const t of this.g.foes(this.p.team)) {
       const s = this.g.map.starts[t];
       if (b.distTo(tc(s.tx + 2), tc(s.tz + 2)) < d) return false;
+    }
+    // (nor a living ally's home vein: its own miners fill it)
+    for (const q of this.g.players) {
+      const s = this.g.map.starts[q.team];
+      if (q.team !== this.p.team && !q.defeated && s && this.g.allied(q.team, this.p.team) && b.distTo(tc(s.tx + 2), tc(s.tz + 2)) < d) return false;
     }
     return true;
   }

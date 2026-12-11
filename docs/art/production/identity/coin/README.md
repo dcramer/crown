@@ -15,6 +15,19 @@ The Company of Zeroes redrawn from its sheet in docs/factions/IDENTITY.md: Pixel
     and 66%. By role: worker 81% (main 36%), caster 75% (12%), siege and cavalry 100% (100%), ranged 73% (95%),
     hero 43% (31%).
 
+- **Buildings at 4×** (`buildings-4x/`), 2026-12-10, for review: all 12 redrawn at 4× (spec.json `d: 4`), so a
+  building's texel is a unit's texel, as the Empire's and the Rimeswarm's are. Each is its approved 2× drawing enlarged
+  2× and redrawn by `edit_image_pro_flash` on seed 7 (`x4` in spec.json), so the designs, footprints and team cloth
+  stay. Sizes at 1× are unchanged within a texel; the stature table is unchanged.
+  - The HQ Camp, Fortified Camp, Counting House and Watch Wagon are past Pro Flash's 256 px, so each is redrawn in four
+    (the Wagon two) overlapping windows (`tools/gen-art/coin/spec/tile4x.py`). Each window keeps only its pixels 16 px
+    clear of its cut edges, so no seam is kept. Two routes failed first: giving the whole building as context drew it
+    whole and shrunk into each window, and inpainting a window filled the empty sky around a tent.
+  - One reroll: the Fortified Camp's last window painted a tent panel in team magenta.
+  - `town{a,b,c}-{day,night}-s4.png`, `-day-s3.png`: plates.mjs `--people coin --only town`, main left;
+    `sheets.png`: each building's 2× drawing enlarged (left) and its 4× look (right).
+  - Cost: 180 generations (54 for the eight small, 90 for the four tiled, 36 lost to the two failed routes).
+
 ## Interim: one look per squad
 
 Until the reset, a look not yet drawn from the spec wears another's sheet (spec.json `alias`), so no art from before
