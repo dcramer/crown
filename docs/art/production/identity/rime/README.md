@@ -39,3 +39,21 @@ building overlaps are accepted, the tiers parting by their tells. Two fixes, bot
   reverse: the shading under value 0.6 a step darker, and a one-texel dark line outside the outline on the shadow
   side (right and below; on the left for frames mirrored after). `deepen.png`: after (left two, on rime and on dirt
   and grass) against before; `*-s4.png` shot again with it.
+
+- **Stage 2** (`stage2/`), 2026-12-10, landed: the swarm moves (PixelLab pixminimax clips, 4 frames, the five drawn
+  facings, the west ones mirrored; 117 generations from the subscription).
+  - Walk and attack: the Drain, Rimeling, Hydrolisk, Defroster, Lurcher, Cold Maw, Glacialisk, Hild and the Hand. The
+    Brineling waddles (its burst is the game's) and the Overlorn drifts; neither has an attack of its own. The
+    Mutelisk bites, and hovers on `bob`: two rounds of wingbeats banked and curled it in three facings.
+  - Takes (spec.json `takes`): the Hydrolisk's south-east and east attacks spat a team-coloured stream that `nofx`
+    can't take out (its hood wears the colour), so they are a closed-mouth jab; the Mutelisk's south and
+    south-east attacks spat a blob, so they are a bite.
+  - **`slump`** in spec.py (no calls): the shared fall dropped a body to its knees and laid it down, which stood a
+    low beast on its end. A slumping look sags flat instead, spreading and darkening over three frames.
+  - The checks (`report.md`): units 12 of 12 on the ladder, buildings 11 of 12 (the Colony's skirt, ruled). The
+    stature row measured again; typecheck, rules tests 344/344, the determinism ban and determinism.mjs pass.
+  - `clips-1.png` to `clips-3.png`: every sheet as the game loads it (rows S to N, columns idle, walk, attack, die).
+    `fight`, `crowd`, `base-day/night` at scale 3 and 4 against main; `town-s3/s4` (`town-main-s4.png` on main).
+  - Perf (perf-scene `--fa rime,crown --night --uncapped --runs 3`, alternated with main's build, load 29-37): pairs
+    54.6/50.1, 59.7/59.7, 53.8/51.0 fps (mean 56.0 against 53.6), GPU 1.74-1.76 ms both, at most 61 draws. (The
+    scene fields the Empire and the Gnash unless told `--fa`: the Night Elms' stage 2 perf line measured neither people.)
