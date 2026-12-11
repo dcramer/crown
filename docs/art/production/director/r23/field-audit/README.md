@@ -49,11 +49,13 @@ screen px). Plates are from the Vale (seed 4242, 7 minutes, a staged fight), the
 8. **HUD portraits and selection chips.** *Code; done.* Generated art was resampled smooth to an odd size, which
    blurred every chip and the group portrait. Now whole scales through Scale2x/3x, a unit losing a little of its feet
    rather than its size. The live portrait shows a generated unit's own frames instead of the old doll's bust (a
-   second, coarser design: IDENTITY.md §6); the Company keeps its busts until its units are redrawn.
+   second, coarser design: IDENTITY.md §6). The Company's followed with its stage 3 (2026-12-10).
    ![](pair-hud.png) ![](pair-portrait.png) ![](portraits-after.png)
 9. **Projectiles.** *Low; generation or a Scale2x of the atlas.* MiniWorld 16 px arrows, spears, balls and fireballs
    at the units' art pixel (2 texels). Small and moving, so they read well enough; redraw with the Company's shells
    when it comes up.
+   **Done 2026-12-10:** redrawn at the units' 2× texel, every shot and mote in one atlas
+   (`docs/art/production/fx/shots-2x/`).
 10. **Bones, the wrought's wreck and oil leaks.** *Low; code.* 1× stamps, small (2 world units). Redraw at 4 texels an
    art pixel as the scorch was, when someone is next in fx/Effects.ts.
 11. **The war table.** *No action.* A parchment map in its own medium; its icons are crisp at their size.

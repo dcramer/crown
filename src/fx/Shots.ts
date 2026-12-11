@@ -3,7 +3,8 @@
  * fireballs, thrown skulls, stones, cannon balls and casters' motes, and the shadows under the heavy ones. Every
  * shot is an instance of one batch and every shadow of another, so a volley is two draw calls, not a mesh and a
  * material an arrow. Their art is cut once into one atlas (the MiniWorld sheets' arrow, spear, fireball and axe;
- * factionFx.ts's stones and motes).
+ * factionFx.ts's stones and motes), held at the units' 2× texel: the shots redrawn there (public/gen/fx/shots.png,
+ * tools/gen-art/shots/) are laid over ours once they load, and the trail and the shadow stay ours, doubled.
  */
 import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
@@ -47,6 +48,11 @@ const ARROW: Cell = [0, 0, 16, 16, 1],
   FIRE_ARROW: Cell = [80, 16, 16, 16, 1],
   // the stroke behind an arrow or a spear, its head end at the cell's right edge
   TRAIL: Cell = [96, 16, 16, 16, 1];
+/** Texels per atlas pixel: the units' generated density. */
+const D = 2;
+/** The cells public/gen/fx/shots.png redraws (x, y, w, h in atlas pixels, every frame and mote). */
+const REDRAWN: [number, number, number, number][] = [ARROW, SPEAR, FIREBALL, BALL, FIRE_ARROW, BOULDER, CANNON, SHELL].map(([x, y, w, h]) => [x, y, w, h]);
+REDRAWN.push([SKULL[0], SKULL[1], SKULL[2] * SKULL[4], SKULL[3]], [MOTES, 16, 48, 8]);
 /** Where each shaft's tail is, in art pixels behind its middle: the stroke starts there. */
 const TAIL = { arrow: 3, spear: 7 } as const;
 
@@ -82,7 +88,18 @@ function atlas(): THREE.Texture {
   p.rect(BALL[0] + 11, BALL[1] + 7, 2, 2, 0x3a3c40);
   p.set(BALL[0] + 11, BALL[1] + 7, 0x8a9296);
   p.ellipse(SHADOW[0] + 3.5, SHADOW[1] + 1.5, 3.5, 1.6, (x, y, nx, ny) => (nx * nx + ny * ny < 0.55 || (x + y) % 2 ? 0x0a0c0a : null));
-  const t = new THREE.CanvasTexture(p.toCanvas());
+  const c = p.toCanvas(0, D);
+  const t = new THREE.CanvasTexture(c);
+  const img = new Image();
+  img.onload = () => {
+    const g = c.getContext('2d')!;
+    for (const [x, y, w, h] of REDRAWN) {
+      g.clearRect(x * D, y * D, w * D, h * D);
+      g.drawImage(img, x * D, y * D, w * D, h * D, x * D, y * D, w * D, h * D);
+    }
+    t.needsUpdate = true;
+  };
+  img.src = `${import.meta.env.BASE_URL}gen/fx/shots.png`;
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
   t.generateMipmaps = false;
