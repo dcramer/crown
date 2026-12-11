@@ -1,5 +1,5 @@
 {
-  "about": "The Rimeswarm drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Rimeling first, in the Empire's Militia's line and shading, then every unit anchored on the Rimeling), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn side-on from the front-right (1). Unanimated: stage 2 draws the clips.",
+  "about": "The Rimeswarm drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Rimeling first, in the Empire's Militia's line and shading, then every unit anchored on the Rimeling), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn side-on from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Hatchmaw with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with that first Hatchmaw as its style image, the Lairmaw and the Hivemaw from the seat's Hatchmaw (reference). The Frost Pit is retired (no art). Unanimated: stage 2 draws the clips.",
   "chroma": 1.0,
   "team": {
     "share": 0.12,
@@ -16,7 +16,143 @@
     ],
     "k": 0.55
   },
-  "buildings": {},
+  "buildings": {
+    "hall-0": {
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.7
+      ],
+      "job": "60a9dea8-05e4-4999-a0f6-848a0c082aaf",
+      "d": 4,
+      "rerolled": "seed 7 (hall-a) came out 60 x 46, a seat lower than the Mute Spire; it stays as the style image of every other building, and this one is drawn from it (reference) with horns as tall again as the mound"
+    },
+    "keep-0": {
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.7
+      ],
+      "job": "64a4783d-aa3f-4942-a5b6-7aeea1720ed3",
+      "d": 4
+    },
+    "castle-0": {
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.6
+      ],
+      "job": "7ed1b7ba-ed5c-4be8-94e2-6ab9cf0f20fc",
+      "d": 4,
+      "rerolled": "seed 7 (castle-a) came out 81 tall, level with the Lairmaw; seed 8 from it (reference) with the middle horn towering"
+    },
+    "barracks-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0.1,
+        0.9,
+        0.8
+      ],
+      "job": "f065b1de-7e2b-4a05-8f41-a01657acd04a",
+      "d": 4
+    },
+    "stables-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.8
+      ],
+      "job": "6676061b-6920-4fb1-b1d3-f1bb9b43eee3",
+      "d": 4
+    },
+    "workshop-0": {
+      "size": 3,
+      "tell": [
+        0.15,
+        0,
+        0.85,
+        0.7
+      ],
+      "job": "94c134ba-c69a-4ded-85a2-8bd71a109f01",
+      "d": 4
+    },
+    "aviary-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.9,
+        0.6
+      ],
+      "job": "13fe5d24-898b-4bc6-abf4-8d6798789766",
+      "d": 4
+    },
+    "mill-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.6
+      ],
+      "job": "cf35305e-6b60-43f2-8282-7acc4c9496cf",
+      "d": 4
+    },
+    "smith-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.7
+      ],
+      "job": "88acc571-6e43-4c48-891e-4ea3c7a9a60b",
+      "d": 4
+    },
+    "arcane-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.6
+      ],
+      "job": "5f5f7139-56da-4e27-a19c-5dfb6ae49419",
+      "d": 4
+    },
+    "tower-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.4
+      ],
+      "job": "1781751e-d1d2-443c-82a9-a7f218160765",
+      "d": 4
+    },
+    "tumour-0": {
+      "size": 1,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "6f9fa390-8c6b-4b4f-a43b-bfdfd4d9ca31",
+      "index": 2,
+      "d": 4
+    }
+  },
   "alias": {
     "_why": "Until the Drain's laden look is drawn (its ore lump doubled), a hauling Drain wears its own sheet: the ore hump is already its tell. No art from before the spec shows in play.",
     "worker-haul": "worker"
