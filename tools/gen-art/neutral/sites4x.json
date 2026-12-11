@@ -309,6 +309,264 @@
    "job": "186a21b3-949c-4582-aaa5-a7182d045754",
    "what": "A Hungry Den: black banners on poles and a heap of skulls at its threshold",
    "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "derrick-0": {
+   "canvas": [
+    128,
+    232
+   ],
+   "at": [
+    0,
+    -4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "294b3473-31d3-4bfe-a4fd-81366ec8db61",
+   "what": "an oil derrick",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "infirmary-0": {
+   "canvas": [
+    128,
+    192
+   ],
+   "at": [
+    -4,
+    -4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "e4d016c9-2d0b-4e4c-911d-cbc65270b301",
+   "what": "a field infirmary",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "spring-0": {
+   "canvas": [
+    128,
+    160
+   ],
+   "at": [
+    0,
+    16
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "a47ad896-96f4-48fe-8d76-19490560d1fd",
+   "what": "a healing spring",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "pool-0": {
+   "canvas": [
+    128,
+    160
+   ],
+   "at": [
+    0,
+    16
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "71406163-3f52-4b68-8256-ebb872fc3ab6",
+   "what": "a mana pool",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "wallow-0": {
+   "canvas": [
+    128,
+    136
+   ],
+   "at": [
+    0,
+    28
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "3034e5fb-3e15-45a7-8df5-fda4811050fd",
+   "what": "a boar wallow",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "door-0": {
+   "canvas": [
+    128,
+    208
+   ],
+   "at": [
+    0,
+    0
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "2acdad70-51df-4c3c-bf1e-8af05fd9911d",
+   "what": "a fold door",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "post-0": {
+   "canvas": [
+    128,
+    144
+   ],
+   "at": [
+    4,
+    4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "cb1cfc7e-d4a2-423e-9f5b-16b61845cb02",
+   "what": "a hireling post",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "muster-0": {
+   "canvas": [
+    128,
+    216
+   ],
+   "at": [
+    0,
+    48
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "34d259da-8bec-4ff2-98e4-e5c249b8c5a4",
+   "what": "muster stones",
+   "from": "our 1x sprite (ours/), enlarged 4x",
+   "fixed": "the edit cleared the pennant inside its outline as background: each row filled between its drawn edges in team paint, darker downward"
+  },
+  "altar-0": {
+   "canvas": [
+    128,
+    160
+   ],
+   "at": [
+    4,
+    36
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "39b9e019-e25e-4c57-a118-b367ab9282f5",
+   "what": "a stone altar",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "shrine-0": {
+   "canvas": [
+    128,
+    216
+   ],
+   "at": [
+    0,
+    92
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "eec65dcc-29ec-4183-92ac-abf4a538958b",
+   "what": "an empty relic shrine",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "wreck-0": {
+   "canvas": [
+    128,
+    168
+   ],
+   "at": [
+    4,
+    8
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "2ceb2975-23f0-434c-9d5d-effd34ff76d3",
+   "what": "a wrecked trebuchet",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "wreck-1": {
+   "canvas": [
+    128,
+    168
+   ],
+   "at": [
+    -4,
+    40
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "0fdcca54-1030-425e-899c-28593a3ae8e8",
+   "what": "a wrecked golem",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "leystone-1": {
+   "canvas": [
+    128,
+    136
+   ],
+   "at": [
+    4,
+    32
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "c4a6c907-7010-450e-a17d-0be30c366089",
+   "what": "a black seep",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "shrine-16": {
+   "base": "shrine-0",
+   "window": [
+    0,
+    4,
+    128,
+    208
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "582361b1-b423-4082-8d64-9827296c7aaa",
+   "what": "A Relic Shrine holding its relic: a violet reliquary lantern and its shaft of light",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "shrine-1": {
+   "base": "shrine-0",
+   "window": [
+    0,
+    48,
+    128,
+    208
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "30dbdf2e-5b95-451e-9941-b9678268da1a",
+   "what": "A held Relic Shrine: its holder's pennant",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "wreck-2": {
+   "base": "wreck-0",
+   "window": [
+    0,
+    0,
+    128,
+    148
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "8968512e-a5f6-4be7-a865-699c25759673",
+   "what": "A trebuchet wreck picked over",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "wreck-3": {
+   "base": "wreck-1",
+   "window": [
+    0,
+    32,
+    128,
+    140
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "0ef890d1-4c5d-46d6-b51f-8ed7fed96d1d",
+   "what": "A golem wreck picked over",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "shrine-17": {
+   "base": "shrine-16",
+   "from": "shrine-1",
+   "over": "shrine-0",
+   "what": "A held Relic Shrine holding its relic: shrine-1s pennant on shrine-16, no call"
   }
  },
  "prompt": "This is a pixel-art sprite of {what} enlarged to twice its size, so every pixel is a 2x2 block. Redraw it as finely detailed crisp pixel art at this full resolution, single-pixel outlines and fine texture, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size, colours and place of every part. Then the look's own description (prompts.json), light from the upper left, grim muted colours, dark outline."

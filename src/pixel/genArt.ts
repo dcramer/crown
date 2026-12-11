@@ -119,8 +119,6 @@ function kneel(p: Pix, foot: number): Pix {
  * ours is; a Council Mass Exactor's Mark II (`links` 1); 0 for the rest.
  */
 export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = 'built'): Pix | null {
-  // (a ley site in the shallows is a Black Seep, a drawing of its own: hero/neutral.ts)
-  if (k === 'leystone' && links) return null;
   // a site of the world's: one look per stage (a vein running thin, worked out) and per state where one is drawn, else
   // the plain look with our state laid over it (sprites.ts)
   if (genSite(k)) {
@@ -158,8 +156,12 @@ export const genDensity = (f: Faction, k: BuildingKey, links: number) =>
 /** Whether a building is a site of the world's drawn in generated art. */
 export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);
 
-/** A site's state as its sheet's number: a held stone 1 whoever holds it; a heap's cracks, a Bright Seam, a market, a den's grade as they are. */
-const siteState = (k: BuildingKey, links: number) => (k === 'watchstone' ? +(links > 0) : links);
+/**
+ * A site's state as its sheet's number: a held stone 1 whoever holds it, a shrine's holder likewise beside its relic (16);
+ * a heap's cracks, a Bright Seam, a market, a den's grade, a wreck, a Black Seep as they are.
+ */
+const siteState = (k: BuildingKey, links: number) =>
+  k === 'watchstone' ? +(links > 0) : k === 'shrine' ? (links & 16) | +((links & 15) > 0) : links;
 
 /** Whether a site's state at this stage is drawn as a look of its own, not ours laid over its plain look. */
 export const genSiteDrawn = (k: BuildingKey, links: number, stage = 'built') =>

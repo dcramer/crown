@@ -4,7 +4,8 @@
 # canvas), put back at `at` on our canvas at 4x, so the footprint, anchor and every state's place stay ours. A state
 # (a held stone, a heap's cracks, a Bright Seam, a market, a den's grade) is its `base` look inpainted where our own
 # state differs: raw4/<id>.png is the inpainted `window`, laid over the base (built first: rocks-2 is rocks-1's cracks
-# and more). The calls are recorded in sites4x.json.
+# and more). A state of two (`from` laid on `base` wherever it differs from `over`: a shrine both holding its relic and
+# held) costs no call. The calls are recorded in sites4x.json.
 import json, os, sys
 from PIL import Image
 
@@ -46,11 +47,20 @@ meta = json.load(open(meta_path))
 for sid, s in spec['sites'].items():
     if only and sid not in only:
         continue
-    im = key(Image.open(f'{HERE}/raw4/{sid}.png'))
-    if 'base' in s:
+    if 'over' in s:
+        out = Image.open(f'{OUT}/{s["base"]}.png').convert('RGBA')
+        a, b = Image.open(f'{OUT}/{s["from"]}.png').convert('RGBA'), Image.open(f'{OUT}/{s["over"]}.png').convert('RGBA')
+        po, pa, pb = out.load(), a.load(), b.load()
+        for y in range(out.height):
+            for x in range(out.width):
+                if pa[x, y] != pb[x, y]:
+                    po[x, y] = pa[x, y]
+    elif 'base' in s:
+        im = key(Image.open(f'{HERE}/raw4/{sid}.png'))
         out = Image.open(f'{OUT}/{s["base"]}.png').convert('RGBA')
         out.paste(im, tuple(s['window'][:2]))
     else:
+        im = key(Image.open(f'{HERE}/raw4/{sid}.png'))
         out = Image.new('RGBA', tuple(s['canvas']))
         out.paste(im, tuple(s['at']), im)
     w, h = out.size
