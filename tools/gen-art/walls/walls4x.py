@@ -8,6 +8,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUB = f'{HERE}/../../../public/gen'
 PEOPLES = ['wild', 'rime', 'well', 'coin']
+EDGE = 2  # texels of ours at a run's joint
 
 
 def tiles(f):
@@ -84,8 +85,17 @@ else:
             for b in boxes:
                 x, y, w, h = b['box']
                 pc = im.crop((x * 4, y * 4, (x + w) * 4, (y + h) * 4))
+                ours = Image.open(f'{HERE}/in/{cid}.png').convert('RGBA').crop((x * 4, y * 4, (x + w) * 4, (y + h) * 4))
                 for m in b['masks']:
                     pc.save(f'{PUB}/{f}/wall-{m}.png')
+                    # where a run leaves the tile east or west, its outer texels are ours: our pieces join seamlessly,
+                    # and two redrawn edges side by side stepped (the Coping Wall's coping notched at every join)
+                    t = Image.open(f'{PUB}/{f}/wall-{m}.png')
+                    for side, on in (('e', m & 2), ('w', m & 8)):
+                        if on:
+                            x0 = pc.width - EDGE if side == 'e' else 0
+                            t.paste(ours.crop((x0, 0, x0 + EDGE, pc.height)), (x0, 0))
+                    t.save(f'{PUB}/{f}/wall-{m}.png')
                     meta['buildings'][f'wall-{m}'] = {'w': pc.width, 'h': pc.height, 'd': 4}
         json.dump(meta, open(mp, 'w'), indent=1)
         print(f, 'installed')
