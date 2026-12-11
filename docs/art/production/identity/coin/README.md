@@ -64,6 +64,10 @@ Started early on the user's call ("Start it now"). Every look below wears its ow
   in one frame of her front attack. teamcheck `--gen`: the same 3 flagged as main (the Tallyman, the Balloon, the
   Lairbreaker, seat 7's teal).
 - The stature table is re-measured from the new sheets: ranged 1.19 to 1.25, captain 2.28 to 2.19, ribald 1.09 to 1.03.
+- **HUD portraits** (`ui/portrait.ts`): a Company man's portrait is now the man the field draws (his `m0`..`m4`
+  frames; for a gun's first man, the gun), standing even when he's pinned or in cover. Before, it asked for the bare
+  key. The Company's sheets are all variants, so the seven squad units fell back to the old doll busts.
+  `stage3/portraits.png` shows before (top) and after for every Company unit.
 - **Plates** (`stage3/`): `crowd.png`, `fight.png` and `fight-night.png` from plates.mjs `--scale 6`, main on the left.
   `sheets-units-*.png` hold the sheets.
 - **Cost:** 198 generations: 18 looks at 10, the Powder Cart's 8 and the two loads' 10. 734.5 of the cycle left;
