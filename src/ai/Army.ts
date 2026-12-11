@@ -1036,15 +1036,15 @@ export class Army {
       .sort((a, b) => pick.b.distTo(a.pos.x, a.pos.z) - pick.b.distTo(b.pos.x, b.pos.z))
       .slice(0, pick.kind === 'guarded' ? undefined : pick.need);
     if (pick.kind === 'guarded') {
-      // a pack is cleared by strength, not heads: the nearest until they're half as strong again as the whole pack
-      // (counted by heads, squads of eight and ten came back three from a pack of golems)
+      // a pack is cleared by strength, not heads: the heads it needs, and more of the nearest while there are any,
+      // until they're half as strong again as the whole pack (by heads alone, squads of eight and ten came back three
+      // from a pack of golems; waiting for the strength left the Tithefields' lair veins unworked, idle hands at home)
       const pack = 1.5 * packWorth(this.g, pick.b);
       let s = 0,
         n = 0;
-      while (n < sq.length && s < pack) s += Army.worth(sq[n++]);
-      if (s < pack) return false;
-      sq = sq.slice(0, Math.max(n, 2));
-      pick.need = sq.length;
+      while (n < sq.length && (n < pick.need || s < pack)) s += Army.worth(sq[n++]);
+      sq = sq.slice(0, n);
+      if (sq.length > pick.need) pick.need = sq.length;
     }
     // a squad leaves two behind at the rally, unless it's the whole job of the army now
     if (sq.length < pick.need || (from.length - sq.length < 2 && !want)) return false;
