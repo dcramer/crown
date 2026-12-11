@@ -21,6 +21,13 @@ import { canAssist } from '../core/Assist';
 const REFINE_UNTIL = 500;
 /** Aether in hand, over what's saved, that counts as banked: the mix leans on what costs the most of it. */
 const BANKED = 800;
+/**
+ * The Mason's Lodge waits for the first three wrought. They wait on aether, and the Lodge's 600 gold in the first
+ * minute held them back and the second Cistern with them (192 Vale games against the Empire, minute 10: 13% fewer
+ * lost, 5% more standing, 2% more aether).
+ */
+const OPENING: [BuildingKey, number][] = [['barracks', 1], ['mill', 1]];
+const FIRST_FLOOR: [BuildingKey, number][] = [['barracks', 1]];
 
 export class WellPlan extends Plan {
   override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['wardstone', 1], ['workshop', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['tower', 2], ['barracks', 3], ['wardstone', 2]];
@@ -57,11 +64,27 @@ export class WellPlan extends Plan {
     return 1 + Math.floor(this.p.buildings.filter((b) => !b.dead && b.key === 'barracks').length / 2);
   }
 
+  /**
+   * Where the grid reaches, nearest the hall first: not in a town. The town's front row and lanes cost the Council
+   * (192 Vale games against the Empire, minute 10: 7% of its aether and 9% of its army); its supply is Cisterns on the
+   * stones, so it has no rows of houses for a town to lay.
+   */
+  override spot(k: BuildingKey): [number, number] | null {
+    const hall = this.core.hall();
+    if (!hall || k === 'tower' || k === 'wardstone' || isSeat(k)) return null;
+    return this.core.findSpot(k, hall.cx, hall.cz, 5, 16);
+  }
+
   override owns(u: Unit) {
     return u.key === 'councillor';
   }
 
+  override opening = FIRST_FLOOR;
+
   override think(spells: boolean) {
+    let made = 0;
+    for (const u of this.p.units) if (!u.dead && !u.isWorker) made++;
+    this.opening = made >= 3 ? OPENING : FIRST_FLOOR;
     this.raise();
     if (spells) this.spells();
   }
