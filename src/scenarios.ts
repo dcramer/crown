@@ -221,6 +221,15 @@ export const SCENARIOS: Scenario[] = [
   ),
   { name: '2v2', about: 'two against two, the AI with a human-like (scripted) ally', seats: [null, 'script', null, null], alliances: [0, 0, 1, 1], outcome: null },
   { name: 'ffa', about: 'four AIs, each for itself, on the Crowned Ring', seats: [null, null, null, null], map: 'ring', outcome: null },
+  {
+    name: 'muster',
+    about: 'four AIs against four on the Tithefields: from the harvest (minute 7) an alliance holding fewer Muster Stones bleeds Resolve and is beaten at none, so the AI must take and hold them (muster.held, judged here)',
+    seats: [null, null, null, null, null, null, null, null],
+    alliances: [0, 0, 0, 0, 1, 1, 1, 1],
+    map: 'tithe',
+    quick: { games: 10, max: 20 },
+    outcome: null,
+  },
   { name: '3v3', about: 'three AIs against three on the Mirefields', seats: [null, null, null, null, null, null], alliances: [0, 0, 0, 1, 1, 1], map: 'mire', outcome: null },
 ];
 
@@ -276,7 +285,9 @@ export function homeOf(d: { people?: Faction; after?: number; scenario?: string 
   if (d.scenario) return { name: d.scenario, after: d.after ?? 0 };
   if (!d.people || (d.after ?? 0) <= LATE) return null;
   const h = SCENARIOS.find((s) => s.home?.people === d.people);
-  return h ? { name: h.name, after: h.home!.after } : null;
+  // (from the counter's own minute when that comes first: the Monks' turns land in games ending at minutes 22 to 25,
+  // and judged from 25 hymn.turned sat on its floor over a handful of games)
+  return h ? { name: h.name, after: Math.min(h.home!.after, d.after!) } : null;
 }
 
 /** The seats the AI plays in a scenario. */

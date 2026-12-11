@@ -81,14 +81,24 @@ export function specIcon(kind: 'unit' | 'building', key: string, f: Faction, tea
   grad.addColorStop(1, tint(0.62));
   c.fillStyle = grad;
   c.fillRect(0, 0, w, h);
-  // as large as fits with a texel of margin: Scale2x first, so a smooth shrink keeps the drawing's edges
+  // as large as fits with a texel of margin, at a whole scale through Scale2x/3x like the rest of the HUD (fine.ts):
+  // a smooth resample to an odd size blurred every texel. A unit may lose a little of its feet, a tell a little of
+  // its edge, rather than drop a scale (a man to the shins reads better than a small whole one); one too big for the
+  // box even at 1× still shrinks smooth
   const m = 3,
-    k = Math.min((w - 2 * m) / bw, (h - 2 * m) / bh);
-  const big = k > 1 ? upscale(lit, 2) : lit;
+    rw = (w - 2 * m) * 1.15,
+    rh = (h - 2 * m) * (kind === 'unit' ? 1.35 : 1.15);
+  let k = 1;
+  while (k < 3 && bw * (k + 1) <= rw && bh * (k + 1) <= rh) k++;
+  if (bw > rw || bh > rh) k = Math.min((w - 2 * m) / bw, (h - 2 * m) / bh);
+  const whole = Number.isInteger(k);
+  const big = whole ? upscale(lit, k) : k > 1 ? upscale(lit, 2) : lit;
   const dw = Math.round(bw * k),
     dh = Math.round(bh * k);
-  c.imageSmoothingEnabled = true;
+  c.imageSmoothingEnabled = !whole;
   c.imageSmoothingQuality = 'high';
-  c.drawImage(big, Math.round((w - dw) / 2), kind === 'unit' ? h - m - dh : Math.round((h - dh) / 2), dw, dh);
+  // a unit stands on the plate's foot, or shows its head where it is taller than the plate; a tell is centred
+  const dy = kind === 'unit' ? (dh <= h - 2 * m ? h - m - dh : m) : Math.round((h - dh) / 2);
+  c.drawImage(big, Math.round((w - dw) / 2), dy, dw, dh);
   return out;
 }

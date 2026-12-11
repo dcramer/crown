@@ -32,6 +32,17 @@ export class Mining {
     return rule ? new Mining(g, team, rule) : null;
   }
 
+  /**
+   * Places taken at a vein: ours sent, and any other side's at work there. A vein turns away a miner past its full
+   * crew whoever's they are (Carry.mine), so an ally's full vein looked open and sent our hands back idle, over and
+   * over (the Tithefields' shared back veins, the 2v2s).
+   */
+  private taken(v: Building) {
+    let n = this.sent.get(v) ?? 0;
+    for (const u of this.g.carry.minersAt(v)) if (u.team !== this.team) n++;
+    return n;
+  }
+
   /** Seconds of gold left in a vein at a full crew's draw. */
   private left(v: Building) {
     return v.gold / fullDraw(this.rule);
@@ -50,20 +61,20 @@ export class Mining {
   /** Miner places at our veins with two and a half minutes of gold or more (a vein about to run dry needs no new hands). */
   crewSlots(veins: readonly Building[]) {
     let n = 0;
-    for (const v of veins) if (this.left(v) >= 150 && this.serves(v)) n += this.rule.miners;
+    for (const v of veins) if (this.left(v) >= 150 && this.serves(v)) n += Math.max(0, this.rule.miners - this.taken(v) + (this.sent.get(v) ?? 0));
     return n;
   }
 
   /** Is one of our veins short of miners, with half a minute of gold left? */
   room(veins: readonly Building[]) {
-    for (const v of veins) if ((this.sent.get(v) ?? 0) < this.rule.miners && this.left(v) > 30 && this.serves(v)) return true;
+    for (const v of veins) if (this.taken(v) < this.rule.miners && this.left(v) > 30 && this.serves(v)) return true;
     return false;
   }
 
   /** Is one of our veins short of miners with more than two and a half minutes of gold in it? Counts afresh. */
   short(veins: readonly Building[]) {
     this.count();
-    for (const v of veins) if ((this.sent.get(v) ?? 0) < this.rule.miners && this.left(v) >= 150 && this.serves(v)) return true;
+    for (const v of veins) if (this.taken(v) < this.rule.miners && this.left(v) >= 150 && this.serves(v)) return true;
     return false;
   }
 
@@ -72,7 +83,7 @@ export class Mining {
     let best: Building | null = null,
       bd = Infinity;
     for (const v of veins) {
-      if ((this.sent.get(v) ?? 0) >= this.rule.miners || !this.serves(v)) continue;
+      if (this.taken(v) >= this.rule.miners || !this.serves(v)) continue;
       const d = v.distTo(w.pos.x, w.pos.z);
       if (d < bd) {
         bd = d;

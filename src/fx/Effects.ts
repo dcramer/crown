@@ -121,40 +121,56 @@ function bloodTexture(seed: number) {
   return new THREE.CanvasTexture(c);
 }
 
+/** Texels per art pixel in the marks on the ground: the units' and the redrawn buildings' density (Renderer.density 4). */
+const DEN = 4;
+
 /**
- * A blast's char mark as pixel art (32 px): a ragged black-brown heart, a scorched ring, a dithered
- * rim and blast rays, a few embers still glowing. The soft radial burn it replaces dithered away to
- * a few specks on grass and read as nothing.
+ * A blast's char mark, `n` texels across (4 world units at DEN, or 8 under a fallen building): a ragged black-brown
+ * heart, a scorched ring, a rim and blast rays, a lip of thrown earth, a few embers still glowing. Drawn at the units'
+ * density, in art pixels (32 across) as the field measures them; the rim breaks in clumps of two texels.
  */
-function scorchTexture() {
-  const p = new Pix(32, 32);
-  const h = (n: number) => {
-    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-    return v - Math.floor(v);
+function scorchTexture(n: number) {
+  const p = new Pix(n, n);
+  const h = (v: number) => {
+    const w = Math.sin(v * 127.1 + 311.7) * 43758.5453;
+    return w - Math.floor(w);
   };
-  for (let y = 0; y < 32; y++)
-    for (let x = 0; x < 32; x++) {
-      const dx = x + 0.5 - 16,
-        dy = (y + 0.5 - 16) * 1.15;
+  const k = n / 32;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const dx = (x + 0.5) / k - 16,
+        dy = ((y + 0.5) / k - 16) * 1.15;
       const a = Math.atan2(dy, dx);
-      const r = 11 + Math.sin(a * 5 + 1.3) * 1.6 + Math.sin(a * 9) * 1;
+      // the outline wanders at three frequencies, the finest only a texel or two
+      const r = 11 + Math.sin(a * 5 + 1.3) * 1.6 + Math.sin(a * 9) * 1 + Math.sin(a * 23 + 0.7) * 0.35;
       const u = Math.hypot(dx, dy) / r;
-      if (u < 0.45) p.set(x, y, h(x * 31 + y) < 0.15 ? 0x3a2f24 : 0x2e261e);
-      else if (u < 0.75) p.set(x, y, h(x + y * 17) < 0.2 ? 0x2e261e : 0x3c3024);
-      // the rim ragged in 2x2 clumps, not a one-pixel checker: at 3x a checkerboard read as screen-door noise, a
-      // random pixel error under every fight
+      const cx = x >> 1,
+        cy = y >> 1;
+      if (u < 0.45) p.set(x, y, h(cx * 31 + cy * 1.3) < 0.15 ? 0x3a2f24 : 0x2e261e);
+      else if (u < 0.75) p.set(x, y, h(cx + cy * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      // the rim ragged in clumps, not a one-texel checker (screen-door noise under every fight)
       else if (u < 1) {
-        if (h((x >> 1) * 7 + (y >> 1) * 13) < 0.7) p.set(x, y, 0x4c3e2e);
-      }
-      // and a lip of thrown earth, paler than the char (char alone read as a dirty smudge under the fight)
-      else if (u < 1.3 && h((x >> 1) * 11 + (y >> 1) * 5) < 0.55) p.set(x, y, h((x >> 1) * 3 + (y >> 1) * 29) < 0.5 ? 0x7a6850 : 0x66563f);
+        if (h(cx * 7 + cy * 13) < 0.7 - (u - 0.75) * 0.8) p.set(x, y, 0x4c3e2e);
+      } else if (u < 1.3 && h(cx * 11 + cy * 5) < 0.55 - (u - 1) * 1.2) p.set(x, y, h(cx * 3 + cy * 29) < 0.5 ? 0x7a6850 : 0x66563f);
     }
-  // blast rays thrown out past the rim
+  // blast rays thrown out past the rim, an art pixel wide and thinning
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + h(i) * 0.6;
-    for (let d = 9; d < 13; d++) if (h(i * 13 + d) < 0.7) p.set(Math.round(16 + Math.cos(a) * d), Math.round(16 + Math.sin(a) * d * 0.87), d < 12 ? 0x3c3024 : 0x4c3e2e);
+    for (let d = 9 * k; d < 13 * k; d++) {
+      if (h(i * 13 + Math.floor(d / k)) >= 0.7) continue;
+      const w = Math.max(1, Math.round(k * (1 - (d / k - 9) / 6)));
+      const px = Math.round(n / 2 + Math.cos(a) * d - w / 2),
+        py = Math.round(n / 2 + Math.sin(a) * d * 0.87 - w / 2);
+      for (let j = 0; j < w * w; j++) p.set(px + (j % w), py + Math.floor(j / w), d < 12 * k ? 0x3c3024 : 0x4c3e2e);
+    }
   }
-  for (let i = 0; i < 5; i++) p.set(12 + Math.round(h(i + 40) * 8), 12 + Math.round(h(i + 50) * 8), i & 1 ? 0x8a3a18 : 0x6a2a12);
+  // embers: a hot texel in a duller one
+  for (let i = 0; i < 5; i++) {
+    const ex = Math.round((12 + h(i + 40) * 8) * k),
+      ey = Math.round((12 + h(i + 50) * 8) * k);
+    for (let j = 0; j < 4; j++) p.set(ex + (j & 1), ey + (j >> 1), 0x6a2a12);
+    p.set(ex, ey, i & 1 ? 0xa04a1c : 0x8a3a18);
+  }
   const t = new THREE.CanvasTexture(p.toCanvas());
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
@@ -162,25 +178,31 @@ function scorchTexture() {
 }
 
 /**
- * Where a star came down (Starfell): a small crater of char, 16 px, with a broken rim of thrown earth and a few points
- * of moonlight still in it. Smaller than a blast's mark, so a rain of them speckles the field rather than paving it.
+ * Where a star came down (Starfell): a small crater of char, 2 world units at DEN, with a broken rim of thrown earth
+ * and a few points of moonlight still in it. Smaller than a blast's mark, so a rain of them speckles the field rather
+ * than paving it.
  */
 function starBurnTexture() {
-  const p = new Pix(16, 16);
-  const h = (n: number) => {
-    const v = Math.sin(n * 91.7 + 17.3) * 43758.5453;
-    return v - Math.floor(v);
+  const n = 16 * DEN,
+    k = DEN;
+  const p = new Pix(n, n);
+  const h = (v: number) => {
+    const w = Math.sin(v * 91.7 + 17.3) * 43758.5453;
+    return w - Math.floor(w);
   };
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) {
-      const dx = x + 0.5 - 8,
-        dy = (y + 0.5 - 8) * 1.3;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const dx = (x + 0.5) / k - 8,
+        dy = ((y + 0.5) / k - 8) * 1.3;
       const u = Math.hypot(dx, dy) / (5.2 + Math.sin(Math.atan2(dy, dx) * 5) * 0.8);
+      const cx = x >> 1,
+        cy = y >> 1;
       if (u < 0.5) p.set(x, y, 0x241e1c);
-      else if (u < 0.85) p.set(x, y, h(x * 7 + y) < 0.25 ? 0x241e1c : 0x342a24);
-      else if (u < 1.25 && h((x >> 1) * 5 + (y >> 1) * 11) < 0.6) p.set(x, y, h(x + y * 3) < 0.5 ? 0x6e5c46 : 0x5a4a38);
+      else if (u < 0.85) p.set(x, y, h(cx * 7 + cy) < 0.25 ? 0x241e1c : 0x342a24);
+      else if (u < 1.25 && h(cx * 5 + cy * 11) < 0.6 - (u - 0.85)) p.set(x, y, h(cx + cy * 3) < 0.5 ? 0x6e5c46 : 0x5a4a38);
     }
-  for (const [x, y, c] of [[7, 7, HEART_HEX], [9, 8, MOON[3]], [6, 9, MOON[3]], [8, 6, MOON[2]]] as const) p.set(x, y, c);
+  for (const [x, y, c] of [[7, 7, HEART_HEX], [9, 8, MOON[3]], [6, 9, MOON[3]], [8, 6, MOON[2]]] as const)
+    for (let j = 0; j < 4; j++) p.set(Math.round((x + 0.25) * k) + (j & 1), Math.round((y + 0.25) * k) + (j >> 1), c);
   const t = new THREE.CanvasTexture(p.toCanvas());
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
@@ -260,7 +282,9 @@ export class Effects {
   private pings: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; life: number }[] = [];
   private texts: FloatText[] = [];
   private pi = 0;
-  private scorchTex = scorchTexture();
+  private scorchTex = scorchTexture(32 * DEN);
+  /** Under a fallen building: twice the size, drawn at it rather than doubled. */
+  private scorchBig = scorchTexture(64 * DEN);
   private starBurnTex = starBurnTexture();
   private bonesTex = bonesTexture();
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
@@ -364,9 +388,8 @@ export class Effects {
     }
   }
 
-  /** Re-draw a soft decal as hard-edged, dithered pixel art at ~2px per world unit. */
+  /** Re-draw a soft decal as hard-edged, dithered pixel art, `size` texels across. */
   private pixelized = new WeakMap<THREE.Texture, Map<number, THREE.Texture>>();
-  /** `size` is the result's width in texels: a decal pixelized at its own size × PPU is shown 1:1. */
   private pixelize(tex: THREE.Texture, size: number) {
     const n = Math.max(4, Math.round(size));
     let bySize = this.pixelized.get(tex);
@@ -398,21 +421,21 @@ export class Effects {
   }
 
   private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1, turn = Math.floor(Math.random() * 4)) {
-    // every decal is shown 1:1 on the art grid, turned only by quarters (a rotated, non-integer resample
-    // shredded the bones into pale shards): soft canvas decals are re-drawn as pixel art at their own
-    // size × PPU, the stamps (scorch, bones) are pixel art already
+    // every decal is shown on the art grid, turned only by quarters (a rotated, non-integer resample shredded the
+    // bones into pale shards): soft canvas decals are re-drawn as pixel art at DEN texels per art pixel, the stamps
+    // (scorch, bones) are pixel art already, at whatever density they were drawn
     const px = Math.max(4, Math.round(size * 8));
-    if (tex !== this.scorchTex && tex !== this.bonesTex && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px);
+    if (tex !== this.scorchTex && tex !== this.scorchBig && tex !== this.bonesTex && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
     const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
-    this.decals.show(i, tex.image as HTMLCanvasElement, false, Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8, px, turn, life, opacity);
+    this.decals.show(i, tex.image as HTMLCanvasElement, false, Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8, px / 8, turn, life, opacity);
   }
 
   scorch(pos: XYZ, size: number) {
     // a blast mark that stays half a minute and lets the ground through, so a body or a soldier on it still reads
-    // 32 px of char shown 1:1 (4 world units), or doubled under a fallen building
-    this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
+    // 4 world units of char, or 8 under a fallen building
+    this.decal(size > 5 ? this.scorchBig : this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
   }
 
   private ground = (x: number, z: number) => Math.max(-0.05, this.map.heightAt(x, z));
@@ -522,11 +545,12 @@ export class Effects {
     this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z + rand(-0.2, 0.2), size, life, 0.85);
   }
   rubble(pos: XYZ, size: number, make?: Make) {
-    // a heap of the fallen building's own stuff (pixel/rubble.ts); the swarm leaves a husk
-    const px = Math.round(size * 8);
+    // a heap of the fallen building's own stuff (pixel/rubble.ts); the swarm leaves a husk. Drawn at two texels an art
+    // pixel: at one, its chunks were 6 screen px at the opening zoom beside 4× buildings
+    const px = Math.round(size * 16);
     const seed = (Math.floor(pos.x * 13 + pos.z * 7) >>> 0) || 1;
     const p = make === 'rime' ? rimeRemains(px, seed % 997) : rubbleHeap(px, seed, make && make !== 'neutral' ? make : 'crown');
-    this.decals.show(this.decals.take(), p.toCanvas(), true, pos.x, 0.02, pos.z, px, 0, 120, 1);
+    this.decals.show(this.decals.take(), p.toCanvas(), true, pos.x, 0.02, pos.z, px / 16, 0, 120, 1);
   }
 
   ping(pos: XYZ, color: THREE.ColorRepresentation) {

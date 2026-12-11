@@ -40,7 +40,8 @@ export class Hearths {
   private time = { value: 0 };
 
   constructor(scene: THREE.Scene) {
-    const tex = new THREE.CanvasTexture(hearthStrip().toCanvas());
+    // (at the units' density, four texels an art pixel)
+    const tex = new THREE.CanvasTexture(hearthStrip(4).toCanvas());
     tex.magFilter = tex.minFilter = THREE.NearestFilter;
     tex.generateMipmaps = false;
     tex.colorSpace = THREE.NoColorSpace;
