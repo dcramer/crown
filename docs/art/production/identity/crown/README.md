@@ -40,8 +40,14 @@ The Empire of Ages redrawn from its sheet in docs/factions/IDENTITY.md: PixelLab
     every Empire building past its first Age kept the old look. spec.py's `ages` now makes them from the last look drawn.
   - Pro often copied the reference at its own size instead of redrawing it, so most buildings took two to four calls:
     776 generations against the estimated 250.
-  - The **Castle** and the **Bombard Tower** stay at 2× on their stage 1 art (`at_2x`). Six 4× calls each failed the
-    ladder: four copied stage 1 at its own size, and two came out too narrow or too low.
+  - The **Castle** and the **Bombard Tower** first stayed at 2× on their stage 1 art: six create_image_pro calls failed
+    the ladder (four copied stage 1 at its own size, two came out too narrow or too low). Redrawn at 4× on
+    2026-12-10 the way the Company's big buildings were: the stage 1 drawing enlarged 2× and redrawn by
+    `edit_image_pro_flash` in overlapping windows (`tools/gen-art/coin/spec/tile4x.py`: four for the Castle, two for
+    the Tower; spec.json `x4`), 36 generations. Their 1× sizes are unchanged (67 × 66 and 28 × 67), as is the
+    stature table. The Castle gained three small team banners on its towers and curtain wall; the right two came out
+    at hue 336, past spec.py's magenta key, and were shifted into it. `castle-town{a,b}-age3-{day,night}-s4.png` and
+    `-day-s3.png`: the last Age beside the HQ, main left.
   - The checks (`report.md`): buildings 18 of 19 on the ladder. The Watch Tower is 22.25 wide against 26; stage 1 drew it
     23. Silhouette pairs over 70%: 14, against stage 1's 18.
   - `town-s3.png`, `town-s4.png`: all 19 in the last Age beside the HQ; `town-s4-main.png` is the same on main, and

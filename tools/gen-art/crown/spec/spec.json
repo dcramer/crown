@@ -386,7 +386,17 @@
       ],
       "rerolled": "6ae49f3b came out 23 x 47 against the sheet 30 x 64; redrawn taller and thicker (seed 8)",
       "image": "5b1ca7a0-7df3-5a7b-b50e-335b097224c9",
-      "at_2x": "2026-12-10: still the stage-1 drawing at 2x. Six create_image_pro calls at 4x all failed the ladder: four copied the stage-1 drawing at its own size, and two came out too narrow or too low."
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "from": "its stage 1 drawing (image) enlarged 2x",
+        "windows": "past 256 px: redrawn in 2 overlapping windows (tools/gen-art/coin/spec/tile4x.py), each kept 16 px clear of its cut edges",
+        "jobs": [
+          "a61824ef-5eb7-48a0-ac39-92c7f2ec0061",
+          "b8e8db7b-d585-46e3-badd-34cb002fe648"
+        ]
+      }
     },
     "fortress-1": {
       "size": 4,
@@ -397,7 +407,20 @@
         1
       ],
       "image": "cdfc26b7-af0c-509a-8f4f-55cb3f4ee80d",
-      "at_2x": "2026-12-10: still the stage-1 drawing at 2x. Six create_image_pro calls at 4x all failed the ladder: four copied the stage-1 drawing at its own size, and two came out too narrow or too low."
+      "d": 4,
+      "x4": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "from": "its stage 1 drawing (image) enlarged 2x",
+        "windows": "past 256 px: redrawn in 4 overlapping windows (tools/gen-art/coin/spec/tile4x.py), each kept 16 px clear of its cut edges",
+        "jobs": [
+          "cf1ad920-5c53-44f0-9fe6-d8f33a2789d6",
+          "3d28b647-c83a-43ac-a91e-4ae5dbbeb8a1",
+          "aef94cce-6fee-425a-a79c-be79ebc8a1c9",
+          "84624da8-94fe-44e6-92f1-16799dcef510"
+        ],
+        "added": "three small team banners on its towers and curtain wall, not on the stage 1 drawing; the right two came out at hue 336 (past spec.py's magenta key), so their three shades were shifted to the left one's 323 (free)"
+      }
     },
     "wonder-2": {
       "size": 4,
