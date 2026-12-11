@@ -23,7 +23,7 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 **Keeps:** living buildings that grow and heal; forest walking and woods cover; the Green Warden (their champion) and Wake the Wood; Entangle, Thicket, Eat a Tree.
 **Drops:** Groves (Whisps on trees replace them); the twilight bonus (the whole night is theirs); Old Rowan, his cloak field and recall (his walking-tree art goes to the uprooted ancients); the Rotbloom and the Rot Garden (the user's call, 2026-12-02: the Night Owl comes from the Ancient of Wynd).
 
-**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **stay at the resource.** Whisps enter the Entangled Vein and draw its gold from inside, as Warcraft III's wisps work an entangled mine; nobody walks a load.
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **stay at the resource.** Whisps enter the Entangled Vein and draw its gold from inside, as Warcraft III's wisps work an entangled mine; nobody walks a load. Since nobody walks a load, the Vein yields more on its own than anyone's mine works: 9 gold base, against 7 (balance round 8, when the other peoples' carry and vein changes left the Night Elms' income lowest).
 
 **Names**
 
