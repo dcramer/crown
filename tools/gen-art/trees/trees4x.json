@@ -1,0 +1,18 @@
+{
+ "note": "Every Pro Flash call behind public/gen/trees/{winter4,stone4} and the forest folder's boulders (edit_image_pro_flash, seed 7, use_color_palette_correction true). Inputs are raw4/<call>-in.png: our 1x stamps (ours/, ours-winter/) enlarged 4x nearest, packed. Each call cost 6 generations. trees4x.py installs them.",
+ "prompts": {
+  "boulders": "These are <n> separate pixel-art boulders enlarged to four times their size, so every pixel is a 4x4 block. Redraw each as finely detailed crisp pixel art at this full resolution, fine stone texture and cracks: keep the exact same silhouette, size, colours and place of every boulder, each one apart, nothing added and nothing shrunk, the empty background left empty. Mossy grey boulders (winter: grey boulders with snow lying on their tops) for a 1990s real-time strategy game seen from above at three-quarters, lit on their upper left, shaded at their lower right.",
+  "bare": "This is a pixel-art sprite of a bare winter tree (or two side by side) enlarged to four times its size, so every pixel is a 4x4 block. Redraw it as finely detailed crisp pixel art at this full resolution: keep the exact same silhouette, size, colours and place of every branch, nothing added and nothing shrunk, the empty background left empty. A leafless tree for a 1990s real-time strategy game seen from above at three-quarters: a dark trunk and branching limbs thinning to fine twigs, a little snow along the tops of its limbs. Light from the upper left, grim muted colours."
+ },
+ "calls": {
+  "r-boulders": { "prompt": "boulders", "from": "ours/boulder-0..3", "grid": [2, 68], "stamps": ["boulder-0", "boulder-1", "boulder-2", "boulder-3"], "job": "e96be21a-a4c6-4b40-8478-9077547b2d13" },
+  "r-boulders2": { "prompt": "boulders", "from": "ours/boulder-4..8", "grid": [3, 68], "stamps": ["boulder-4", "boulder-5", "boulder-6", "boulder-7", "boulder-8"], "job": "22b750ca-07f6-4bad-a8b1-d94ad08aac94" },
+  "w-boulders": { "prompt": "boulders", "from": "ours-winter/boulder-0..3", "grid": [2, 68], "stamps": ["boulder-0", "boulder-1", "boulder-2", "boulder-3"], "job": "e25741ad-f451-4f32-ba2e-5fcc4786e8f7" },
+  "w-boulders2": { "prompt": "boulders", "from": "ours-winter/boulder-4..8", "grid": [3, 68], "stamps": ["boulder-4", "boulder-5", "boulder-6", "boulder-7", "boulder-8"], "job": "d89c8a01-a04e-4e04-9add-521b4bf5ac3b" },
+  "w-bare01": { "prompt": "bare", "from": "ours-winter/bare-0 (columns 1-27) and bare-1 (columns 2-26) side by side", "split": 108, "stamps": ["bare-0", "bare-1"], "job": "b36b956c-aa9c-455d-96c2-fc94f2fad75a" },
+  "w-bare-2": { "prompt": "bare", "from": "ours-winter/bare-2", "stamps": ["bare-2"], "job": "4cdec861-0d9c-4ad7-a78f-c82fce12df44" },
+  "w-bare-3": { "prompt": "bare", "from": "ours-winter/bare-3", "stamps": ["bare-3"], "job": "d58eae3a-5de9-483a-825d-fbd0e50da79a" }
+ },
+ "sets": { "stone4": ["r-boulders", "r-boulders2"], "forest": ["r-boulders", "r-boulders2"], "winter4": ["w-boulders", "w-boulders2", "w-bare01", "w-bare-2", "w-bare-3"] },
+ "pilot": "Also spent, not installed: broadleaf, edge and pine crowns (fine-texture, clean-clump and lobed prompts, with and without palette correction) and a snowy broadleaf crown; the crowns read as lattice or as ours in a wood (docs/art/production/gen-trees/4x/). 120 generations in all."
+}
