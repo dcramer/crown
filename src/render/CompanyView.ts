@@ -19,7 +19,7 @@ import { ZERO, type Squad, type Stake } from '../core/Company';
 import { NEUTRAL } from '../core/defs';
 import { N, TILE, tc } from '../world/GameMap';
 import { rand } from '../core/util';
-import { PPU } from './Renderer';
+import { PPU, UPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
 import { cellOf } from '../ui/hitbox';
 import { TEAM_RAMPS } from '../pixel/palette';
@@ -89,15 +89,19 @@ function material(over: boolean) {
   return m;
 }
 
-const snap = (v: number) => Math.round(v * PPU) / PPU;
+const snap = (v: number, px: number) => Math.round(v * px) / px;
 
-/** One instance: where its foot stands, which cell, whose colours. */
-function put(b: QuadBatch, x: number, y: number, z: number, cell: Cell, team = 0, grey = false) {
+/**
+ * One instance: where its foot stands, which cell, whose colours. `px` is its pixels to the world unit: the field's
+ * things (a stake, a petard, a shell) at the old art pixel, the marks over the men at the men's own (UPU), so a
+ * badge's pixel is the size of the hat's under it (at PPU the cover shield stood as broad as the man).
+ */
+function put(b: QuadBatch, x: number, y: number, z: number, cell: Cell, team = 0, grey = false, px = PPU) {
   const o = b.next() * 12,
     d = b.d;
   const [cx, cy, cw, ch] = cell;
-  d[o] = snap(x - (cw % 2) / (2 * PPU));
-  d[o + 1] = snap(y);
+  d[o] = snap(x - (cw % 2) / (2 * px), px);
+  d[o + 1] = snap(y, px);
   d[o + 2] = z;
   d[o + 3] = team;
   // the texture is flipped (canvas rows run down, v runs up): v0 is the cell's bottom edge
@@ -105,8 +109,8 @@ function put(b: QuadBatch, x: number, y: number, z: number, cell: Cell, team = 0
   d[o + 5] = 1 - (cy + ch) / ATLAS_H;
   d[o + 6] = (cx + cw) / ATLAS_W;
   d[o + 7] = 1 - cy / ATLAS_H;
-  d[o + 8] = cw / PPU;
-  d[o + 9] = ch / PPU;
+  d[o + 8] = cw / px;
+  d[o + 9] = ch / px;
   d[o + 10] = grey ? 1 : 0;
   d[o + 11] = 0;
 }
@@ -128,7 +132,7 @@ interface Petard {
 }
 
 /** Things that cover a squad: what a mark is drawn over. */
-const MAN_TOP = 2 / PPU;
+const MAN_TOP = 2 / UPU;
 /** How far to the side a squad man's head can still reach up into the marks (half the widest pair, and a man). */
 const HEAD_REACH = 18 / PPU;
 
@@ -230,8 +234,9 @@ export class CompanyView {
       if (co.inCover(m)) cover++;
     }
     if (sup) return MARK.suppressed;
-    // the squad in cover when most of it is
-    return cover * 2 > men.length ? MARK.cover : null;
+    // the squad in cover when most of it is, shown only on a squad the player has selected, where it's acted on
+    // (over every squad in cover, an army stood under a field of grey shields)
+    return cover * 2 > men.length && men.some((m) => m.selected) ? MARK.cover : null;
   }
 
   /**
@@ -246,7 +251,8 @@ export class CompanyView {
       p = r.root.position,
       s = r.sprite;
     if (Math.abs(p.x - x) > HEAD_REACH) return -Infinity;
-    const top = s ? s.dy + (s.sheet.ay - cellOf(s.sheet, s.col, s.row).y0) / PPU : m.height;
+    // (unit sheets are at the units' density, UPU, as ui/hitbox.ts reads them: at PPU every mark rode a man's height too high)
+    const top = s ? s.dy + (s.sheet.ay - cellOf(s.sheet, s.col, s.row).y0) / UPU : m.height;
     return p.y + top - (p.z - z);
   }
 
@@ -282,9 +288,9 @@ export class CompanyView {
           const sb = drawnBox(state),
             rb = drawnBox(rank);
           const left = -Math.floor((sb[2] + 1 + rb[2]) / 2);
-          put(this.over, at.x + (left - sb[0] + state[2] / 2) / PPU, y, at.z, state);
-          put(this.over, at.x + (left + sb[2] + 1 - rb[0] + rank[2] / 2) / PPU, y, at.z, rank);
-        } else put(this.over, at.x, y, at.z, (state ?? rank)!);
+          put(this.over, at.x + (left - sb[0] + state[2] / 2) / UPU, y, at.z, state, 0, false, UPU);
+          put(this.over, at.x + (left + sb[2] + 1 - rb[0] + rank[2] / 2) / UPU, y, at.z, rank, 0, false, UPU);
+        } else put(this.over, at.x, y, at.z, (state ?? rank)!, 0, false, UPU);
       }
     }
     for (const [sq, h] of this.heads) if (h.seen !== f) this.heads.delete(sq);
@@ -299,7 +305,7 @@ export class CompanyView {
       }
       if (!view.shown(s.u)) continue;
       const at = view.look(s.u)?.model.root.position;
-      if (at) put(this.over, at.x, at.y + s.u.height * 0.5, at.z, MARK.spark[k]);
+      if (at) put(this.over, at.x, at.y + s.u.height * 0.5, at.z, MARK.spark[k], 0, false, UPU);
     }
   }
 
