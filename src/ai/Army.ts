@@ -1159,10 +1159,14 @@ export class Army {
         this.tasks.splice(this.tasks.indexOf(t), 1);
         continue;
       }
+      // (a guarded site's squad there turns on the monsters still keeping it: two wargs standing 7 tiles off, past its
+      // sight, held one forever, the Empire's last vein unclaimed and nine of its hands idle the last eight minutes)
+      const keeper = t.kind === 'guarded' ? nearestMonster(g, b.cx, b.cz, 18) : null;
       for (const u of t.units)
         if (u.order.type === 'idle') {
           if (t.kind === 'lair' || t.kind === 'rocks') u.command({ type: 'attack', target: b });
           else if (b.distTo(u.pos.x, u.pos.z) > 8 * TILE) u.command({ type: 'attackMove', x: t.at!.x + (srand() - 0.5) * 6, z: t.at!.z + (srand() - 0.5) * 6 });
+          else if (keeper) u.command({ type: 'attack', target: keeper });
         }
     }
   }
@@ -1538,6 +1542,21 @@ function nearest<T extends { dead: boolean; distTo(x: number, z: number): number
  */
 function guardNeed(g: Game, v: Building) {
   return 2 + Math.ceil(monstersNear(g, v.cx, v.cz, 36) * 1.5);
+}
+
+/** The live monster nearest a point within `r`, or null. */
+function nearestMonster(g: Game, x: number, z: number, r: number) {
+  let best: Unit | null = null,
+    bd = r;
+  for (const e of g.spatial.query(x, z, r)) {
+    if (!(e instanceof Unit) || e.dead || !e.def.monster) continue;
+    const d = dhypot(e.pos.x - x, e.pos.z - z);
+    if (d < bd) {
+      bd = d;
+      best = e;
+    }
+  }
+  return best;
 }
 
 /** The worth of the monsters about a site (the pack that answers). */
