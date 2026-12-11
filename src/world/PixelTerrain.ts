@@ -820,8 +820,6 @@ export class PixelTerrain {
   /** `soften` false leaves the canopy's seams for the caller to soften over a larger rect (a strip of an edit). */
   private repaint(R: Rect, soften = true) {
     const m = this.map;
-    // fords and bridges sit in the river: the water is painted under (and through) them
-    const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? 1 : 0);
     for (let y = R.y0; y < R.y1; y++)
       for (let x = R.x0; x < R.x1; x++) {
         const tx = x >> 4,
@@ -833,14 +831,7 @@ export class PixelTerrain {
         const jit = (this.noise(this.noiseB, x * 0.7, y * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, x * 0.35, y * 0.35) - 0.5) * 0.12;
         // the shore is sampled through a gentle warp (about a third of a tile) so coastlines bend
         // instead of notching on the 16px grid
-        let w = 0;
-        if (nf & F.water) {
-          // (two scales of warp: at one small one a lake's shores still ran dead straight along its tiles)
-          const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12 + (this.noise(this.noiseA, x * 0.09 + 911, y * 0.09) - 0.5) * 16)),
-            sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12 + (this.noise(this.noiseB, x * 0.09, y * 0.09 + 911) - 0.5) * 16));
-          // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
-          w = this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, isW) * 0.4 + jit;
-        }
+        const w = nf & F.water ? this.shore(x, y, jit) : 0;
         // a bridge is painted over its banks as well as the water, so its ends rest on the land
         const br = nf & F.bridge ? this.bridgeAt(x, y, w > 0.5) : -1;
         if (br >= 0) {
@@ -3678,13 +3669,90 @@ export class PixelTerrain {
    * kerbs flaring out (a bare plank strip cut off at the waterline read as pasted on). `water` is whether the pixel is
    * in the water's outline: on the bank, only the deck's last stretch and its landing are drawn.
    */
-  private bridgeAt(px: number, py: number, water: boolean): number {
+  /** The water's outline at a pixel (wet above 0.5), given the pixel's edge jitter. */
+  private shore(x: number, y: number, jit: number) {
+    // (two scales of warp: at one small one a lake's shores still ran dead straight along its tiles)
+    const sx2 = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseB, x * 0.28 + 77, y * 0.28) - 0.5) * 12 + (this.noise(this.noiseA, x * 0.09 + 911, y * 0.09) - 0.5) * 16)),
+      sy2 = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.28, y * 0.28 + 133) - 0.5) * 12 + (this.noise(this.noiseB, x * 0.09, y * 0.09 + 911) - 0.5) * 16));
+    // the water outline, averaged over ±7px so a diagonal shore is one line, not a 16px staircase
+    return this.sf(this.soft.water, sx2, sy2) * 0.6 + this.field(sx2, sy2, PixelTerrain.wet) * 0.4 + jit;
+  }
+  // (fords and bridges sit in the river: the water is painted under, and through, them)
+  private static wet = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? 1 : 0);
+
+  /**
+   * One bridge drawn at `D` texels an art pixel, for the frame's 4× texels (render/GroundSprites.ts): the painter's
+   * own bridge, so it matches what the ground shows at the wider zooms, its straight lines drawn on the fine grid (at
+   * an angle, on the art grid they stepped in 6-screen-pixel stairs), toned as the painter tones it. Clear where the
+   * bridge isn't: its shadow and the water round it are the painter's. `x0`, `y0` in art pixels. Drawn a few rows at a
+   * time by `step`: a map's bridges take half a second, too long for the first frame.
+   */
+  bridgeArt(i: number, D: number) {
+    const b = this.map.crossings[i],
+      [r0, r1] = this.reach[i],
+      m = b.hw + 0.8;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
+    for (const a of [-r1 - 0.3, r0 + 0.3])
+      for (const l of [-m, m]) {
+        const x = (b.x + a * b.ux - l * b.uz) * TPX,
+          y = (b.z + a * b.uz + l * b.ux) * TPX;
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x);
+        y1 = Math.max(y1, y);
+      }
+    x0 = Math.max(0, Math.floor(x0));
+    y0 = Math.max(0, Math.floor(y0));
+    x1 = Math.min(SIZE, Math.ceil(x1));
+    y1 = Math.min(SIZE, Math.ceil(y1));
+    const w = (x1 - x0) * D,
+      h = (y1 - y0) * D,
+      rgba = new Uint8Array(w * h * 4);
+    let row = 0;
+    /** Paint art-pixel rows until `until` (performance.now()); true once the whole bridge is drawn. */
+    const step = (until: number) => {
+      for (; row < y1 - y0 && performance.now() < until; row++)
+        for (let ax = 0; ax < x1 - x0; ax++) {
+          // the art pixel's own wet or dry, so the deck's last stretch ends where the painter's does
+          const xi = x0 + ax,
+            yi = y0 + row;
+          const jit = (this.noise(this.noiseB, xi * 0.7, yi * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, xi * 0.35, yi * 0.35) - 0.5) * 0.12;
+          const wet = this.shore(xi, yi, jit) > 0.5;
+          for (let sy = 0; sy < D; sy++)
+            for (let sx = 0; sx < D; sx++) {
+              const c = this.bridgeAt(xi + (sx + 0.5) / D, yi + (sy + 0.5) / D, wet, i, D);
+              if (c < 0) continue;
+              const t = this.rawTone(c),
+                o = ((row * D + sy) * w + ax * D + sx) * 4;
+              rgba[o] = t >> 16;
+              rgba[o + 1] = (t >> 8) & 255;
+              rgba[o + 2] = t & 255;
+              rgba[o + 3] = 255;
+            }
+        }
+      return row >= y1 - y0;
+    };
+    return { x0, y0, w, h, rgba, step };
+  }
+
+  /** A raw palette colour as `putRaw` writes it on open ground: the map's theme laid over it. */
+  private rawTone(c: number) {
+    if (!this.tone || this.untoned) return c;
+    const [r, g, b] = rgb(c);
+    const [tr, tg, tb] = this.tone(r, g, b, 0);
+    return (tr << 16) | (tg << 8) | tb;
+  }
+
+  private bridgeAt(px: number, py: number, water: boolean, only = -1, D = 1): number {
     const x = px / TPX,
       z = py / TPX;
     const cr = this.map.crossings;
     for (let i = 0; i < cr.length; i++) {
       const b = cr[i];
-      if (b.kind !== 'bridge') continue;
+      if (b.kind !== 'bridge' || (only >= 0 && i !== only)) continue;
       const dx = x - b.x,
         dz = z - b.z;
       const a = dx * b.ux + dz * b.uz; // along the bridge
@@ -3696,9 +3764,14 @@ export class PixelTerrain {
       if (end < 0.2 || Math.abs(l) > hw + 0.22 + flare) continue;
       // a burnt bridge leaves charred stubs at either bank and open water between
       if (b.broken && end > 2.4) return -1;
-      if (b.broken) return Math.abs(l) <= hw ? (hash2(Math.floor(a * 16), Math.floor(l * 16), 63) < 0.5 ? 0x1a1410 : 0x2a1e16) : -1;
+      // (the char in clumps of an art pixel, or of two texels on the fine grid)
+      const q = D > 1 ? (TPX * D) / 2 : TPX;
+      if (b.broken) return Math.abs(l) <= hw ? (hash2(Math.floor(a * q), Math.floor(l * q), 63) < 0.5 ? 0x1a1410 : 0x2a1e16) : -1;
       const ap = a * TPX,
         lp = (hw + flare - Math.abs(l)) * TPX;
+      // a seam or joint's width: one art pixel, or on the fine grid two of its texels (an art pixel of near-black every
+      // plank read at 4x as a bar)
+      const sw = D > 1 ? 2 / D : 1;
       const T = HIGH.timber,
         P = HIGH.plank,
         C = HIGH.cliff;
@@ -3710,8 +3783,8 @@ export class PixelTerrain {
         if (lp < 3) return C[0];
         const row = Math.floor(ap / 3),
           blk = Math.floor((lp + (row & 1) * 3) / 6);
-        if (((Math.floor(ap) % 3) + 3) % 3 === 0) return C[0];
-        if (((Math.floor(lp + (row & 1) * 3) % 6) + 6) % 6 === 0) return C[0];
+        if (((ap % 3) + 3) % 3 < sw) return C[0];
+        if ((((lp + (row & 1) * 3) % 6) + 6) % 6 < sw) return C[0];
         const v = hash2(row, blk, 65);
         return v < 0.2 ? C[1] : v > 0.85 ? HIGH.cliffLip[0] : end < 0.6 ? C[2] : C[3];
       }
@@ -3736,19 +3809,37 @@ export class PixelTerrain {
       if (lp < 5) return HIGH.timberSeam;
       // the planks: 4px each across the line of travel, a dark seam between, each its own tone
       const plank = Math.floor(ap / 4),
-        ip = ((Math.floor(ap) % 4) + 4) % 4;
+        fp = ((ap % 4) + 4) % 4,
+        ip = Math.floor(fp);
       const pv = hash2(plank, 0, 61);
       // (a mid seam, the near-black one every 4px across a 45° deck read as corrugated iron)
-      if (ip === 0) return pv < 0.5 ? T[1] : HIGH.timberSeam;
+      // (on the fine grid a dark texel and a mid one: every seam a line, thin enough not to read as iron)
+      if (fp < sw) return D > 1 ? (fp < 1 / D ? HIGH.timberSeam : T[1]) : pv < 0.5 ? T[1] : HIGH.timberSeam;
       // the odd plank sprung or gone, the water dark through the gap
       if (pv < 0.03 && lp > 7 && lp < hw * TPX - 3 && water) return 0x16120e;
       let c = pv < 0.22 ? P[0] : pv > 0.78 ? P[2] : P[1];
-      // grain: a lighter line down the plank now and then
-      if (ip === 1 && hash2(plank, Math.floor(lp / 5), 62) < 0.3) c = P[3];
-      // the plank's lower edge in shade now and then, where it has warped up off the next
-      if (ip === 3 && pv > 0.6) c = P[0];
-      // nail heads where the planks cross the stringers under the kerbs, bright iron (dark ones sank into the plank)
-      if (lp >= 6 && lp < 7 && ip === 2) c = plank & 1 ? KERB[1] : KERB[0];
+      if (D > 1) {
+        // on the fine grid each plank in the round: lit along the edge after its seam, shaded along the one before the
+        // next (planks of flat tone between thin seams read as a painted floor), paler down the middle where carts have
+        // worn it in plank-long stretches, a dark line of grain in broken runs, and nail heads two texels across
+        const t = 1 / D;
+        if (fp < sw + t) c = pv < 0.5 ? P[2] : P[3];
+        else if (fp >= 4 - 2 * t) c = P[0];
+        else {
+          if (Math.abs(hw * TPX - lp) < 3.5 && hash2(plank, 1, 64) < 0.55) c = c === P[0] ? P[1] : P[2];
+          if (fp >= 2.5 && fp < 2.5 + t && hash2(plank, Math.floor((lp + 2.5) / 4), 67) < 0.4) c = P[0];
+        }
+        if (lp >= 6 && lp < 6.5 && fp >= 2 && fp < 2.5) c = KERB[1];
+        else if (lp >= 6 && lp < 6.5 && fp >= 2.5 && fp < 2.75) c = T[0];
+        return c;
+      } else {
+        // grain: a lighter line down the plank now and then
+        if (ip === 1 && hash2(plank, Math.floor(lp / 5), 62) < 0.3) c = P[3];
+        // the plank's lower edge in shade now and then, where it has warped up off the next
+        if (ip === 3 && pv > 0.6) c = P[0];
+        // nail heads where the planks cross the stringers under the kerbs, bright iron (dark ones sank into the plank)
+        if (lp >= 6 && lp < 7 && ip === 2) c = plank & 1 ? KERB[1] : KERB[0];
+      }
       // a worn track down the middle: carts and boots have taken the planks pale and grey
       const mid = hw * TPX - lp;
       if (Math.abs(mid) < 5 && hash2(plank, Math.floor(mid / 2), 64) < 0.5 && ip !== 3) c = Math.abs(mid) < 2 ? P[3] : 0x6a5e4e;

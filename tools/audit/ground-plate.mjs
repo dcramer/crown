@@ -2,12 +2,12 @@
 /**
  * The ground as a player sees it mid-game, on every theme: one seeded AI-vs-AI game (the Empire against the Gnash)
  * played to the same minute on each build, then shot at the same spots, by day and at night. The spots are the
- * Empire's base (its yards and paths), the Gnash base (its Bitterium), the most open meadow near the middle, and the
- * thickest crystal on the map. The sim doesn't change with the painter, so a build's game is the same game: before and
+ * Empire's base (its yards and paths), the Gnash base (its Bitterium), the most open meadow near the middle, the
+ * thickest crystal on the map, and on request the first bridge and the longest south-facing cliff. The sim doesn't change with the painter, so a build's game is the same game: before and
  * after differ only in how it is drawn.
  *
  *   node tools/audit/ground-plate.mjs out/ --urls http://localhost:5292,http://localhost:5291 [--labels before,after]
- *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal]
+ *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff]
  *   python3 tools/audit/compare.py out/before out/after out/compare
  */
 import { chromium } from 'playwright-core';
@@ -91,7 +91,20 @@ for (const [ui, url] of urls.entries()) {
             for (let z = -3; z <= 3; z++) for (let x = -3; x <= 3; x++) s += c[(tz + z) * N + tx + x] > 0 ? 1 : 0;
             if (!cr || s > cr.s) cr = { s, x: tx * 2 + 1, z: tz * 2 + 1 };
           }
-      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr };
+      // the first bridge, and the longest south-facing cliff (high ground just north of a run of cliff tiles), the face
+      // this camera sees
+      const br = m.crossings.find((c) => c.kind === 'bridge');
+      let cl = null;
+      for (let tz = 2; tz < N - 2; tz++)
+        for (let tx = 4; tx < N - 4; tx++) {
+          let s = 0;
+          for (let x = -4; x <= 4; x++) {
+            const i = tz * N + tx + x;
+            if (m.ground[i] === 5 && m.level[i - N] && m.ground[i - N] !== 5) s++;
+          }
+          if (s && (!cl || s > cl.s)) cl = { s, x: tx * 2 + 1, z: tz * 2 + 1 };
+        }
+      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl };
     }, minutes);
     // the painter fills the map a chunk at a time in the frames' spare time, and a fast-forward leaves most of it on its
     // underpaint (the woods a bare floor, no trees): let it finish, paused (the view paints on), as a player's minute would

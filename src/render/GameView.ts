@@ -15,6 +15,7 @@ import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
 import { TreeSprites } from './TreeSprites';
+import { GroundSprites } from './GroundSprites';
 import { Haulage } from './Haulage';
 import { Looks, type Look } from './Looks';
 import { Herald } from '../ui/Herald';
@@ -54,6 +55,8 @@ export class GameView {
   private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
   /** The woods as 2× sprites (render/TreeSprites.ts), or null where they are baked (`?trees=baked`). */
   private readonly trees: TreeSprites | null = null;
+  /** The ground's 4× pieces (render/GroundSprites.ts): bridges. */
+  private readonly groundArt: GroundSprites;
 
   constructor(
     private g: Game,
@@ -76,6 +79,7 @@ export class GameView {
     setUnitLight(this.renderer.lightTex, () => 1 - g.weather.light);
     this.terrain.renderer = this.renderer.renderer;
     this.scene.add(this.terrain.mesh);
+    this.groundArt = new GroundSprites(this.scene, this.terrain, g.map);
     fowUniforms.uFowOn.value = 0;
     this.fogView = new FogTexture(g.fog);
     this.scene.add(fogOverlay(this.fogView));
@@ -132,6 +136,7 @@ export class GameView {
     tv.y1 = (cam.cz + cam.viewH / 2) / TILE;
     this.terrain.update(performance.now() / 1000, tv);
     this.trees?.frame(performance.now() / 1000);
+    this.groundArt.frame(this.renderer.density);
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
