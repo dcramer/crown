@@ -75,3 +75,13 @@ Corpses are each unit's own frames, so they are as fine as the unit.
 - `ui/specIcon.ts`: whole scales only (Scale2x/3x); a unit may lose up to a quarter of its height at its feet.
 - `ui/portrait.ts`: a generated look's own 2× frames at 2× (Scale2x), cropping feet as the icons do; no doll bust
   over a generated look.
+
+## Checks
+
+- Perf (`tools/perf-scene.mjs --scale 6 --uncapped`, two runs alternated, main 7c645d23 against this, load 33 to 35,
+  so only a rough read): main 38.8 fps, 23.4 ms of main-thread work; this 42.4 fps, 22.2 ms; 35 to 47 draws on both.
+  The machine was too loaded for a clean A/B; nothing here adds a draw.
+- The first heavy-damage cut of an Empire hall (a 1632×376 sheet at 4×): 30 to 100 ms at load 36, once per building
+  type and stage (main's 1× cut: about 20 ms at the same load).
+- Smoke: all pass but `startup: game`, which fails on main too at this load (5.0 to 5.2 s of CPU on main, 4.6 to 5.7 s
+  on this, against a 4.5 s cap).
