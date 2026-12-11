@@ -24,7 +24,12 @@
       ],
       "team": {
         "steps": 1
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
     },
     "ranged-m0": {
       "character": "b41ccbac-959d-4ef0-a675-647e82434158",
@@ -33,7 +38,12 @@
         44,
         44
       ],
-      "team": {}
+      "team": {},
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
     },
     "sapper-m0": {
       "character": "226a1081-2406-445b-961f-2c47ac835e64",
@@ -122,7 +132,12 @@
             0.2
           ]
         ]
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
     },
     "scout": {
       "character": "85a7a72b-9231-499d-b8d6-3fc737a4fbf1",
@@ -150,7 +165,10 @@
         ]
       },
       "wreck": true,
-      "recoil": true
+      "recoil": true,
+      "clips": {
+        "walk": "walk"
+      }
     },
     "air": {
       "character": "abdb7084-bfd8-42da-87cd-d239746f55bb",
@@ -239,7 +257,20 @@
         52,
         72
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "team": {
+        "band": [
+          0,
+          0.3,
+          0.88,
+          1.0,
+          0.25
+        ]
+      }
     },
     "worker-m1": {
       "character": "05334f6e-b503-4ac1-9824-840b79dcabdd",
@@ -250,7 +281,12 @@
       ],
       "team": {
         "steps": 1
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
     },
     "worker-m2": {
       "character": "de4bbb6a-ba13-4a41-a170-dbeabf5cd824",
@@ -261,7 +297,13 @@
       ],
       "team": {
         "steps": 1
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true,
+      "nofx": true
     },
     "melee-m1": {
       "character": "b08901e4-6021-400a-a75c-62de55fdb15e",
@@ -270,7 +312,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "melee-m3": {
       "character": "cf4521d0-b13d-4494-b209-09a63213fb07",
@@ -279,7 +325,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "melee-m4": {
       "character": "715d23a1-0715-44a4-bb0a-5672c1272c45",
@@ -288,7 +338,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "ranged-m1": {
       "character": "668bb71e-27c2-45fa-af15-3c05e31e1a47",
@@ -297,7 +351,13 @@
         44,
         44
       ],
-      "team": {}
+      "team": {},
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true,
+      "nofx": true
     },
     "ranged-m2": {
       "character": "56e4466e-b899-4961-946b-44ed0ff4c88c",
@@ -306,7 +366,12 @@
         44,
         44
       ],
-      "team": {}
+      "team": {},
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
     },
     "sapper-m1": {
       "character": "13e5573e-f8bf-48b9-9883-b9b1f96d16b4",
@@ -314,7 +379,11 @@
       "canvas": [
         40,
         40
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "cavalry-m1": {
       "character": "f7ca4c69-079b-447d-8187-c3cc8079fb86",
@@ -336,7 +405,12 @@
             0.2
           ]
         ]
-      }
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
     },
     "ribald-m0": {
       "character": "525382af-b50d-49f0-9bc9-5c1adeca31d8",
@@ -345,7 +419,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "ribald-m1": {
       "character": "104b451d-6b1a-4e3a-97b4-eae0cd97636b",
@@ -354,7 +432,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "siege-m0": {
       "character": "9e7515d9-095b-4f90-9282-9846541899f2",
@@ -363,7 +445,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "siege-m1": {
       "character": "85491106-20ae-481f-946b-f53274aae3e6",
@@ -372,7 +458,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     },
     "siege-gun1": {
       "character": "927314e7-991c-4d54-bb1f-5d54178611a1",
@@ -400,7 +490,10 @@
         64
       ],
       "shift": 1,
-      "wreck": true
+      "wreck": true,
+      "clips": {
+        "walk": "walk"
+      }
     },
     "camp-cook": {
       "character": "445de796-09ac-46dd-bf04-99182cca50a3",
@@ -420,6 +513,9 @@
           0.4
         ],
         "steps": 1
+      },
+      "clips": {
+        "walk": "walk"
       }
     },
     "melee-m2": {
@@ -429,7 +525,11 @@
         40,
         40
       ],
-      "nofx": true
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
     }
   },
   "buildings": {
@@ -678,14 +778,12 @@
       ]
     ]
   },
+  "sat": 0.6,
   "chroma_hues": [
     [
       22,
       52,
       0.6
     ]
-  ],
-  "alias": {
-    "_why": "Interim, ending at the 2027-01-08 generation reset (stage 3): until each is drawn from the spec, a squad's other men wear its first man, the gun's second look its first, the guns' crews a Trifleman, and the camp wagon's loads (pixel/campWagon.ts: what it will set up as) the bare wagon. The coordinator, 2026-12-09: no art from before the spec may show in play."
-  }
+  ]
 }

@@ -28,9 +28,9 @@ The Company of Zeroes redrawn from its sheet in docs/factions/IDENTITY.md: Pixel
     `sheets.png`: each building's 2× drawing enlarged (left) and its 4× look (right).
   - Cost: 180 generations (54 for the eight small, 90 for the four tiled, 36 lost to the two failed routes).
 
-## Interim: one look per squad
+## Interim: one look per squad (ended with stage 3)
 
-Until the reset, a look not yet drawn from the spec wears another's sheet (spec.json `alias`), so no art from before
+Until stage 3, a look not yet drawn from the spec wears another's sheet (spec.json `alias`), so no art from before
 the spec shows in play:
 
 - a squad's other men wear its first man (worker, melee, ranged, sapper and cavalry m1 onwards);
@@ -38,9 +38,38 @@ the spec shows in play:
 - the guns' crews wear a Trifleman;
 - the Camp Wagon's loads (the HQ's and the Cook Tent's: pixel/campWagon.ts) wear the bare wagon.
 
-## After the generation reset (2027-01-08): stage 3
+## Stage 3, landed 2026-12-10
 
-The coordinator's list, 2026-12-09:
+Started early on the user's call ("Start it now"). Every look below wears its own sheet now: spec.json's interim
+`alias` is gone, and no squad mate wears his first man any more.
+
+- **Clips** for the 22 looks drawn and turned in stage 3: pixminimax, four frames, walk and attack in the five drawn
+  facings (`shift` looks in the five PixelLab facings their shift maps there). The Powder Cart limbered walks only, in
+  all eight of its facings, since its crew sits on one side and a mirror would swap it. The camp loads walk only. The
+  set-up gun has no clips; its `recoil` is the shot. The prompts are stage 2's; the crews' are new:
+  - ribald-m0: crouched with the powder bag, pushing it into the gun's mouth;
+  - ribald-m1: driving the hooked rammer home;
+  - siege-m0: heaving the iron shot off his shoulder as if loading;
+  - siege-m1: lowering the linstock to touch off the gun.
+
+  None of them shows a flash.
+- **`sat`** (spec.py, the spec's): the least saturation keyed as team. The Company's is 0.6, up from 0.45. Some of its
+  clips came back with a dull maroon outline, (70, 37, 51) at saturation 0.47, which keyed as team and ringed the whole
+  figure in team colour. Real team paint sits at 0.63 and above. Other peoples keep 0.45, since their sheets would move
+  on a rebuild.
+- **`strays`** on the workers, Arbalests and Outriders: the arrows leaving the bow, dropped. **`nofx`** on worker-m2
+  and ranged-m1: a white bolt and a white swish touching the figure.
+- **Nell's plume in team colour** (`team.band` over the top 30% of her, the plume's brightest cream). Her new look
+  carried team only on the saddle cloth and a sash (7%, under teamcheck's 10%). The coin keeps its gold, but turns team
+  in one frame of her front attack. teamcheck `--gen`: the same 3 flagged as main (the Tallyman, the Balloon, the
+  Lairbreaker, seat 7's teal).
+- The stature table is re-measured from the new sheets: ranged 1.19 to 1.25, captain 2.28 to 2.19, ribald 1.09 to 1.03.
+- **Plates** (`stage3/`): `crowd.png`, `fight.png` and `fight-night.png` from plates.mjs `--scale 6`, main on the left.
+  `sheets-units-*.png` hold the sheets.
+- **Cost:** 198 generations: 18 looks at 10, the Powder Cart's 8 and the two loads' 10. 734.5 of the cycle left;
+  credits untouched ($13.42).
+
+### The stage 3 list (the coordinator's, 2026-12-09)
 
 - **The squads' other men:**
   - worker-m1/m2, melee-m1..m4, ranged-m1/m2, sapper-m1 and cavalry-m1: each a first frame, a turn and walk and attack
