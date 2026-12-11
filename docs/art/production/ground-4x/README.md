@@ -88,7 +88,7 @@ code-drawn faces, the pieces, left to right.
 
 The code-drawn faces win on every theme. The pieces were cut from our 1× cliff and enlarged, so they keep its stair-steps,
 with a speckle over them that breaks up the slabs; the lip doubles where a piece's own lip meets the painted one; a
-piece's fixed height doesn't follow the painted face's, which runs from 14 to 30 art pixels. Winter is the busiest.
+piece's fixed height doesn't follow the painted face's, which changes along a run. Winter is the busiest.
 `claude/cliffs-4x` stays unmerged, as the record.
 
 ### Checks
