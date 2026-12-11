@@ -15,11 +15,12 @@ import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
 /**
- * Where each theme's woods and boulders find their 2× art (public/gen/trees/<folder>/, render/TreeSprites.ts): the
- * forest's, toned by the theme as the painter tones ours, where that reads better than ours; '' where ours, doubled,
- * still does (each theme's look judged in docs/art/production/director/r21/tree-sprites/).
+ * Where each theme's woods and boulders find their generated art (public/gen/trees/<folder>/, render/TreeSprites.ts),
+ * toned by the theme as the painter tones ours: the forest's 2× trees where they read better than ours (judged in
+ * docs/art/production/director/r21/tree-sprites/); elsewhere ours, doubled, but for the 4× boulders and the Winterfold's
+ * 4× bare trees (docs/art/production/gen-trees/4x/).
  */
-const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: '', swamp: '', winter: '' };
+const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: 'stone4', swamp: 'stone4', winter: 'winter4' };
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
