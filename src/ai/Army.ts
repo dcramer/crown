@@ -19,6 +19,7 @@ import { dhypot } from '../core/dmath';
 import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
 import type { Seen } from './Intel';
+import type { Game } from '../core/Game';
 import { wonderClocks } from '../core/Wonder';
 import { MUSTER, shortOfStones } from '../core/Muster';
 import { count, defineUsage } from '../core/usage';
@@ -603,7 +604,7 @@ export class Army {
     if (gr.job === 'defend') this.regroup(gr, rally, 0);
     // workers stand idle waiting on a site with monsters on it: a squad goes now, push or no push
     const vein0 = this.ai.econ.guarded;
-    if (vein0 && this.ai.econ.spareHands && !this.tasks.some((t) => t.target === vein0)) this.newTask(rally, { b: vein0, need: 2 + Math.ceil(monstersNear(g, vein0.cx, vein0.cz, 18) * 1.5), kind: 'guarded' });
+    if (vein0 && this.ai.econ.spareHands && !this.tasks.some((t) => t.target === vein0)) this.newTask(rally, { b: vein0, need: guardNeed(g, vein0), kind: 'guarded' });
     if (gr.job === 'push') {
       // a push that's bleeding, or losing where it stands, comes home to mend and gather
       if (this.wonderPush) {
@@ -633,7 +634,7 @@ export class Army {
     if (g.time < gr.until) return;
     // the next vein has monsters on it: clearing it is the best thing an early army can do
     const vein = this.ai.econ.guarded;
-    if (vein && !this.tasks.some((t) => t.target === vein) && this.newTask(rally, { b: vein, need: 2 + Math.ceil(monstersNear(g, vein.cx, vein.cz, 18) * 1.5), kind: 'guarded' })) return;
+    if (vein && !this.tasks.some((t) => t.target === vein) && this.newTask(rally, { b: vein, need: guardNeed(g, vein), kind: 'guarded' })) return;
     // a Rockfall that shortens the way to the foe, with no foe seen near it: a squad chips at it whenever the army is
     // home, ready to push or not (a push breaks it only on its way out, and seldom stands at the heap long enough)
     const heap = this.tasks.some((t) => t.kind === 'rocks') ? null : this.heapToBreak(gr.units.length - 2);
@@ -1030,10 +1031,21 @@ export class Army {
     const gr = this.army;
     // clearing the next vein is worth taking the guard along
     const from = want && !this.threatNow ? [...gr.units, ...this.guard.units] : gr.units;
-    const sq = pick.squad ?? from
+    let sq = pick.squad ?? from
       .filter((u) => u.domain === 'land' && u.def.basic + u.def.piercing > 0 && !u.def.explodes)
       .sort((a, b) => pick.b.distTo(a.pos.x, a.pos.z) - pick.b.distTo(b.pos.x, b.pos.z))
-      .slice(0, pick.need);
+      .slice(0, pick.kind === 'guarded' ? undefined : pick.need);
+    if (pick.kind === 'guarded') {
+      // a pack is cleared by strength, not heads: the nearest until they're half as strong again as the whole pack
+      // (counted by heads, squads of eight and ten came back three from a pack of golems)
+      const pack = 1.5 * packWorth(this.g, pick.b);
+      let s = 0,
+        n = 0;
+      while (n < sq.length && s < pack) s += Army.worth(sq[n++]);
+      if (s < pack) return false;
+      sq = sq.slice(0, Math.max(n, 2));
+      pick.need = sq.length;
+    }
     // a squad leaves two behind at the rally, unless it's the whole job of the army now
     if (sq.length < pick.need || (from.length - sq.length < 2 && !want)) return false;
     const slow = Math.min(...sq.map((u) => u.def.speed));
@@ -1092,7 +1104,7 @@ export class Army {
         const m = monstersNear(g, e.cx, e.cz, 18);
         if (!m) continue;
         kind = 'guarded';
-        need = 2 + Math.ceil(m * 1.5);
+        need = guardNeed(g, e);
       } else if (e.key === 'lair') {
         kind = 'lair';
         need = lairBand;
@@ -1517,4 +1529,20 @@ function nearest<T extends { dead: boolean; distTo(x: number, z: number): number
     }
   }
   return best;
+}
+
+/**
+ * Soldiers wanted before a squad goes for a vein's pack (newTask then sizes it by strength): it counts the pack that
+ * answers, about 18 tiles round, not only the monsters on the vein. Sized on those nine tiles, three went at seven and
+ * fell, again and again, and an Empire stood on two veins and eleven workers to minute 16 (seed 100, Normal).
+ */
+function guardNeed(g: Game, v: Building) {
+  return 2 + Math.ceil(monstersNear(g, v.cx, v.cz, 36) * 1.5);
+}
+
+/** The worth of the monsters about a site (the pack that answers). */
+function packWorth(g: Game, v: Building) {
+  let s = 0;
+  for (const e of g.spatial.query(v.cx, v.cz, 36)) if (e instanceof Unit && !e.dead && !!e.def.monster && dhypot(e.pos.x - v.cx, e.pos.z - v.cz) < 36) s += Army.worth(e);
+  return s;
 }
