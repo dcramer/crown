@@ -20,6 +20,10 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
 - `rear` (a unit's): its back facings (NE, N, NW) with the cream cloth darkened and, with `cross`, the team's cross on
   the back (`rear()`), since cream from behind reads as bare skin at game size.
 - `alias` {look: look}: a squad's other men, a gun's second look and the camp's loads wear the first look's sheet.
+- A seat's tiers parted without a call (the Night Elms' three trees, which PixelLab drew as one): `raise` {box, by} a
+  part above the rest (a dead fork over a crown) stretched upward; `crown` {seam, scale, blend} everything above the seam
+  scaled about its middle, eased back to 1 over `blend` so the trunk doesn't kink; `fringe` {...} moss strands and
+  lanterns hung from the crown's lower edge. Leaves are told by `hue` [h0, h1] (the night leaf's blue-grey).
 - Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value.
 - `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
   [[h0, h1, k]] another scale for a band of hue (the ochre the night grade's saturation push turns orange).
@@ -435,10 +439,147 @@ for uid, u in spec['units'].items():
     meta['units'][uid] = {'key': k, 'variant': v, 'fw': fw, 'fh': fh, 'cols': cols, 'rows': 8, 'sets': sets, 'ax': ax, 'ay': ay}
     print(f'{uid}: cell {fw}x{fh}, anchor {ax},{ay}; at 1x {top / 2:g} tall; ' + ', '.join(f"{a['action']} {a['n']}" for a in sets) + (' (animated)' if animated else ''))
 
+def leafy(c, hue):
+    r, g, b, a = c
+    h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    # (a leaf's dark outline is barely saturated, but still blue)
+    return a > 127 and hue[0] - 0.05 < h < hue[1] + 0.05 and (s_ > 0.12 or v < 0.35)
+
+
+def raise_part(im, rule, hue):
+    """`raise`: the largest piece in `box` (shares of the look) that isn't leaf, stretched upward `by` about the
+    box's foot, drawn behind the rest so the leaves still cover its roots."""
+    w, h = im.size
+    x0, y0, x1, y1 = (round(v * (w if i % 2 == 0 else h)) for i, v in enumerate(rule['box']))
+    by = rule['by']
+    src = im.load()
+    bare = {(x, y) for y in range(y0, y1) for x in range(x0, x1) if src[x, y][3] > 127 and not leafy(src[x, y], hue)}
+    # its largest connected piece (8-way): stray texels round the leaves stay put
+    best, seen = set(), set()
+    for p0 in bare:
+        if p0 in seen:
+            continue
+        piece, todo = set(), [p0]
+        while todo:
+            q = todo.pop()
+            if q in seen or q not in bare:
+                continue
+            seen.add(q)
+            piece.add(q)
+            todo += [(q[0] + dx, q[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        best = max(best, piece, key=len)
+    # and its dark outline, which reads as leaf by hue
+    dim = lambda c: c[3] > 127 and max(c[:3]) < 90
+    for _ in range(2):
+        best |= {(x + dx, y + dy) for x, y in best for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                 if x0 <= x + dx < x1 and y0 <= y + dy < y1 and dim(src[x + dx, y + dy])}
+    pad = round((y1 - y0) * (by - 1))
+    out = Image.new('RGBA', (w, h + pad))
+    part = out.load()
+    for y in range(y0 - pad, y1):
+        sy = int(y1 - (y1 - y) / by)
+        for x in range(x0, x1):
+            if (x, sy) in best:
+                part[x, y + pad] = src[x, sy]
+    rest = im.copy()
+    rp = rest.load()
+    for q in best:
+        rp[q] = (0, 0, 0, 0)
+    out.alpha_composite(rest, (0, pad))
+    return out
+
+
+def crown(im, rule):
+    """`crown`: above `seam` (a share of the height) the look scaled by `scale` about its middle column, easing from
+    the full scale to 1 over the `blend` share above the seam."""
+    w, h = im.size
+    ys, yb, k = rule['seam'] * h, (rule['seam'] - rule['blend']) * h, rule['scale']
+    sc = lambda y: k if y <= yb else (1 + (k - 1) * (ys - y) / (ys - yb) if y < ys else 1)
+    # each source row's height out, summed upward from the seam
+    pos, at = {}, ys
+    for y in range(int(ys), -1, -1):
+        pos[y] = at
+        at -= sc(y)
+    top = min(0, at)
+    W = max(w, int(w * max(k, 1)) + 2)
+    out = Image.new('RGBA', (W, round(h - top)))
+    src, dst = im.load(), out.load()
+    cx, ox, oy = w / 2, (W - w) // 2, -top
+    ys_i = int(ys)
+    for y in range(ys_i + 1, h):
+        for x in range(w):
+            dst[x + ox, y + oy] = src[x, y]
+    rows = sorted(pos)
+    j = 0
+    for yo in range(int(at + 1), ys_i + 1):
+        while j + 1 < len(rows) and pos[rows[j + 1]] <= yo:
+            j += 1
+        y = rows[j]
+        s_ = sc(y)
+        for xo in range(W):
+            x = cx + (xo - ox - cx) / s_
+            if 0 <= x < w:
+                dst[xo, round(yo + oy)] = src[int(x), y]
+    return out
+
+
+def fringe(im, rule, hue):
+    """`fringe`: moss strands hung every `every` texels from the crown's lower edge (above `seam`), `len` [a, b] long,
+    swaying and thinning to a point; `lanterns` of the longest end in a moonlit lantern with a glow."""
+    import math
+    w, h = im.size
+    px = im.load()
+    ys, (a, b), ev = int(rule['seam'] * h), rule['len'], rule['every']
+    light, mid, dark, line = [tuple(c) + (255,) for c in rule['moss']]
+    edge = []
+    for x in range(4, w - 8, ev):
+        x += (x * 7919) % 3
+        for y in range(ys, 0, -1):
+            if leafy(px[x, y], hue) and leafy(px[x, y - 2], hue):
+                edge.append((x, y))
+                break
+    hang = []
+    for x, y in edge:
+        n = a + (x * 2654435761) % (b - a + 1)
+        ph = (x * 37 % 11) / 2
+        for i in range(n):
+            wd = max(1, round(5 * (1 - i / n) + 0.5))
+            sx = x + round(1.6 * math.sin(i / 7 + ph) * i / n)
+            for dx in range(wd):
+                px[sx + dx, y + i] = (light, mid, mid, dark, dark)[min(4, dx * 5 // wd)]
+            for ex in (sx - 1, sx + wd):
+                if px[ex, y + i][3] < 128:
+                    px[ex, y + i] = line
+        hang.append((n, sx, y + n))
+    lit, core, frame = [tuple(c) + (255,) for c in rule['lantern']]
+    glow = lit[:3] + (90,)
+    picks = sorted(sorted(hang, reverse=True)[: rule['lanterns'] * 3], key=lambda t: t[1])[1::3][: rule['lanterns']]
+    for _, x, y in picks:
+        for dy in range(-4, 24):
+            for dx in range(-8, 12):
+                if (dx - 2) ** 2 / 100 + (dy - 10) ** 2 / 196 <= 1 and px[x + dx, y + dy][3] < 200:
+                    px[x + dx, y + dy] = glow
+        for dy in range(2, 20):
+            for dx in range(-3, 8):
+                edge_ = dy in (2, 19) or dx in (-3, 7)
+                px[x + dx, y + dy] = frame if edge_ else (core if 1 <= dx <= 3 and 6 <= dy <= 15 else lit)
+        for dx in range(-1, 6):
+            px[x + dx, y + 1] = frame
+    return im
+
+
 for bid, b in spec['buildings'].items():
     if only and bid not in only:
         continue
     im = key(Image.open(f'{SPEC}/raw/{bid}.png'))
+    im = im.crop(im.getbbox())
+    hue = spec.get('hue', (0.5, 0.7))
+    if 'raise' in b:
+        im = raise_part(im, b['raise'], hue)
+    if 'fringe' in b:
+        im = fringe(im, b['fringe'], hue)
+    if 'crown' in b:
+        im = crown(im, b['crown'])
     im = im.crop(im.getbbox())
     d = b.get('d', 2)
     w, h = -(-im.width // d) * d, -(-im.height // d) * d

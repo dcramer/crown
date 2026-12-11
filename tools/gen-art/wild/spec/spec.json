@@ -1,5 +1,5 @@
 {
-  "about": "The Night Elms drawn from their IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Druid of the Clause first, in the Empire's Militia's line and shading, then every unit anchored on the Clause), turned to eight facings (create_character_pro_flash); `shift` where it was drawn from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Ancient of Woes with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Ancient of Woes as its style image, the seat's second and third tiers with the first as their reference. Each Uprooted Ancient drawn by create_image_pro from its building (reference) in the Clause's style, then turned (first_job, index: the candidate kept). Unanimated: stage 2 draws the clips.",
+  "about": "The Night Elms drawn from their IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Druid of the Clause first, in the Empire's Militia's line and shading, then every unit anchored on the Clause), turned to eight facings (create_character_pro_flash); `shift` where it was drawn from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Ancient of Woes with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Ancient of Woes as its style image, the seat's second and third tiers with the first as their reference. Each Uprooted Ancient drawn by create_image_pro from its building (reference) in the Clause's style, then turned (first_job, index: the candidate kept). Stage 2 (the same day): every look walks and attacks in PixelLab pixminimax clips (4 frames, five facings, the rest mirrored), but the Night Owl, which glides, and the Mountain Gaunt, whose throw is its kick from the idle (`recoil`).",
   "chroma": 1.0,
   "team": {
     "share": 0.12,
@@ -16,7 +16,12 @@
         0.6
       ],
       "job": "75e5f42a-505c-40a5-9766-a418449280f4",
-      "d": 4
+      "d": 4,
+      "crown": {
+        "seam": 0.62,
+        "scale": 0.85,
+        "blend": 0.2
+      }
     },
     "keep-0": {
       "size": 4,
@@ -28,7 +33,55 @@
       ],
       "job": "f17f14ed-5ab3-4ae4-8ac7-51f9458247d4",
       "rerolled": "seed 7 (keep-a): its moss too faint to part it from the Tree of Strife; seed 8 with heavier, paler curtains (2 calls, the coordinator's cap for a tier)",
-      "d": 4
+      "d": 4,
+      "fringe": {
+        "seam": 0.5,
+        "every": 9,
+        "len": [
+          28,
+          72
+        ],
+        "moss": [
+          [
+            184,
+            192,
+            160
+          ],
+          [
+            149,
+            160,
+            127
+          ],
+          [
+            107,
+            117,
+            89
+          ],
+          [
+            58,
+            64,
+            52
+          ]
+        ],
+        "lanterns": 3,
+        "lantern": [
+          [
+            180,
+            166,
+            234
+          ],
+          [
+            239,
+            232,
+            255
+          ],
+          [
+            42,
+            37,
+            48
+          ]
+        ]
+      }
     },
     "castle-0": {
       "size": 4,
@@ -39,7 +92,21 @@
         0.5
       ],
       "job": "5287c312-6de6-427f-9eab-6bd572fb3415",
-      "d": 4
+      "d": 4,
+      "raise": {
+        "box": [
+          0.36,
+          0,
+          0.75,
+          0.3
+        ],
+        "by": 1.4
+      },
+      "crown": {
+        "seam": 0.62,
+        "scale": 1.1,
+        "blend": 0.2
+      }
     },
     "barracks-0": {
       "size": 3,
@@ -173,7 +240,19 @@
         44,
         52
       ],
-      "rerolled": "seed 7 (melee-a) and seed 8 drawn together; seed 8 chosen as the anchor (the claw raised higher)"
+      "rerolled": "seed 7 (melee-a) and seed 8 drawn together; seed 8 chosen as the anchor (the claw raised higher)",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-t",
+          "east": "attack-t"
+        }
+      }
     },
     "worker": {
       "character": "23bd40c7-2651-4d51-a7f3-c2ec78ce3a04",
@@ -182,7 +261,17 @@
         44,
         52
       ],
-      "rerolled": "the first call refused: the anchor (44x52) is larger than a 36x44 canvas; drawn on 44x52"
+      "rerolled": "the first call refused: the anchor (44x52) is larger than a 36x44 canvas; drawn on 44x52",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "takes": {
+        "walk": {
+          "south-east": "walk-t"
+        }
+      },
+      "nofx": 90
     },
     "ranged": {
       "character": "9020da50-0edb-4fa9-b2aa-70bc8a003556",
@@ -191,7 +280,12 @@
         48,
         52
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "caster": {
       "character": "52a22d0b-648f-4f74-a415-d9e969b3b7e2",
@@ -199,7 +293,18 @@
       "canvas": [
         44,
         64
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "north-east": "attack-t"
+        }
+      }
     },
     "bear": {
       "character": "c7aeb2e0-b9f7-4d2c-a420-76fecff22321",
@@ -208,7 +313,12 @@
         76,
         52
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "cavalry": {
       "character": "b62bd2e7-c489-461a-95f0-920612e75ae6",
@@ -217,7 +327,20 @@
         80,
         60
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "east": "attack-t",
+          "north-east": "attack-t",
+          "south-east": "attack-v"
+        }
+      }
     },
     "scout": {
       "character": "89acc80a-5714-4fe1-9cac-afc061679a64",
@@ -225,7 +348,10 @@
       "canvas": [
         80,
         52
-      ]
+      ],
+      "clips": {
+        "walk": "walk"
+      }
     },
     "air": {
       "character": "caeb72c7-1f37-470f-beb6-cd61034973ca",
@@ -234,7 +360,12 @@
         88,
         64
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "treant": {
       "character": "2ed6292d-7b58-4650-8098-d9aa9075f293",
@@ -242,7 +373,12 @@
       "canvas": [
         60,
         64
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "siege": {
       "character": "98d05a9e-b462-4ad4-af81-ae46073ac1da",
@@ -252,7 +388,11 @@
         88
       ],
       "shift": 1,
-      "rerolled": "siege-a (92x76) stood upright, 35 tall and 19.5 long, against the ruling (hunched, wider than tall); drawn again hunched on 100x72 (siege-b), which came out 27 x 25.5, short of L; drawn again filling 124x88 (siege-c), 34 x 42"
+      "rerolled": "siege-a (92x76) stood upright, 35 tall and 19.5 long, against the ruling (hunched, wider than tall); drawn again hunched on 100x72 (siege-b), which came out 27 x 25.5, short of L; drawn again filling 124x88 (siege-c), 34 x 42",
+      "clips": {
+        "walk": "walk"
+      },
+      "recoil": true
     },
     "warden": {
       "character": "d51d1aee-997a-4ebb-9ef6-434cfa2c4607",
@@ -260,7 +400,21 @@
       "canvas": [
         60,
         88
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-v",
+          "east": "attack-v",
+          "north-east": "attack-v",
+          "north": "attack-v"
+        }
+      }
     },
     "priestess": {
       "character": "275928c1-4845-47c6-ba60-295214b1cdac",
@@ -269,7 +423,12 @@
         108,
         80
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-hall": {
       "character": "2a89b094-5ed3-4c4d-b0b6-c100368a3023",
@@ -278,7 +437,12 @@
       "canvas": [
         96,
         108
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-keep": {
       "character": "618bcd89-c645-4fdb-af93-740d9eb882b0",
@@ -287,7 +451,12 @@
       "canvas": [
         96,
         108
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-castle": {
       "character": "003c0de2-0b39-47a8-aa49-15529c5bd14d",
@@ -296,7 +465,12 @@
       "canvas": [
         96,
         108
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-barracks": {
       "character": "40e0e317-064f-4a51-88c2-f8f9070e5155",
@@ -305,7 +479,12 @@
       "canvas": [
         96,
         96
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-arcane": {
       "character": "d2ee6575-94e0-46e5-8309-462a3b10b142",
@@ -314,7 +493,12 @@
       "canvas": [
         96,
         96
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-aviary": {
       "character": "9889273b-d632-4815-8c1a-64f2380c165e",
@@ -323,7 +507,12 @@
       "canvas": [
         96,
         96
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ancient-tower": {
       "character": "6ca2adf6-3ca0-4096-a5a5-f0f2870a2c13",
@@ -332,7 +521,13 @@
       "canvas": [
         96,
         96
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     }
-  }
+  },
+  "tiers_why": "The coordinator's review of stage 1 (2026-12-10): in town-s4 the seat's three tiers read as one tree, so spec.py parts them without a call: the Tree of Strife's crown at 85% (a younger tree), the Tree of Aches hung with a pale moss fringe and lanterns, the Tree of Grudges' crown at 110% with its dead fork raised to break the outline."
 }

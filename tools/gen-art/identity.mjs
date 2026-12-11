@@ -127,8 +127,10 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
     }
     return { x0, x1, y0, y1, n, w: x1 - x0 + 1, h: y1 - y0 + 1, body: y1 - yb + 1, px, W: w };
   };
-  // giants on two legs, measured like a man (the coordinator's ruling on the Galvanic Colossus, 2026-12-10)
-  const ON_FOOT = { well: ['colossus'] }[people] ?? [];
+  // giants on two legs, measured like a man (the coordinator's ruling on the Galvanic Colossus, 2026-12-10; the Woken Oak)
+  const ON_FOOT = { well: ['colossus'], wild: ['treant'] }[people] ?? [];
+  // a flier the sheet draws front-on, its wings out flat, measured by its span and its front (the Night Owl, 2026-12-10)
+  const FRONT_ON = { wild: ['scout'] }[people] ?? [];
   const units = [];
   for (const [k, vs] of Object.entries(looks)) {
     const v = face(vs);
@@ -145,8 +147,9 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
   for (const u of units) {
     u.h = Math.max(u.S.body, u.E.body) / 2;
     u.reach = Math.max(u.S.h, u.E.h) / 2;
-    u.l = u.E.w / 2;
-    u.mass = Math.round(u.E.n / 4);
+    const side = FRONT_ON.includes(u.k) ? u.S : u.E;
+    u.l = side.w / 2;
+    u.mass = Math.round(side.n / 4);
     const t = u.t;
     u.fails = [];
     if (!t) u.fails.push('no ladder row');
