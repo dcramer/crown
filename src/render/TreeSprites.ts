@@ -119,22 +119,6 @@ export class TreeSprites {
     terrain.spriteKinds.forEach(({ st, raw }, k) => {
       const cell = this.cells[k],
         { w, h } = st.pix;
-      // a stamp drawn at our density goes in texel for texel
-      const hi = st.hi?.();
-      if (hi && hi.w === w * D && hi.h === h * D) {
-        for (let y = 0; y < hi.h; y++)
-          for (let x = 0; x < hi.w; x++) {
-            const c = hi.px[y * hi.w + x] & 0xffffff;
-            if (!hi.px[y * hi.w + x] || c === SHADOW) continue;
-            const v = this.colour(c, raw),
-              o = ((cell.y + y) * ATLAS_W + cell.x + x) * 4;
-            data[o] = v[0];
-            data[o + 1] = v[1];
-            data[o + 2] = v[2];
-            data[o + 3] = texel(v);
-          }
-        return;
-      }
       const at = (x: number, y: number) => {
         const v = x < 0 || y < 0 || x >= w || y >= h ? 0 : st.pix.px[y * w + x];
         return !v || (v & 0xffffff) === SHADOW ? 0 : v & 0xffffff;
@@ -208,9 +192,47 @@ export class TreeSprites {
     this.mark.renderOrder = 1.31;
     scene.add(this.mark);
     void this.loadGen();
+    void this.loadHi();
   }
 
-  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled). The images decode off the
+  /** Our stamps drawn at this density (pixel/trees.ts `hi`) replace their doubled selves, built and folded in a couple
+   * of milliseconds a frame and uploaded once, off the first frame's path: built in one go they cost the startup a
+   * few hundred milliseconds under load. */
+  private async loadHi() {
+    const data = this.atlas.image.data as Uint8Array;
+    const W = this.atlas.image.width;
+    let slice = performance.now(),
+      any = false;
+    for (const [k, { st, raw }] of this.terrain.spriteKinds.entries()) {
+      if (!st.hi) continue;
+      if (performance.now() - slice > 2) {
+        await new Promise((r) => setTimeout(r));
+        if (this.stopped) return;
+        slice = performance.now();
+      }
+      const hi = st.hi(),
+        cell = this.cells[k];
+      if (hi.w !== cell.w * D || hi.h !== cell.h * D) continue;
+      for (let y = 0; y < hi.h; y++)
+        for (let x = 0; x < hi.w; x++) {
+          const c = hi.px[y * hi.w + x] & 0xffffff,
+            o = ((cell.y + y) * W + cell.x + x) * 4;
+          if (!hi.px[y * hi.w + x] || c === SHADOW) {
+            data[o + 3] = 0;
+            continue;
+          }
+          const v = this.colour(c, raw);
+          data[o] = v[0];
+          data[o + 1] = v[1];
+          data[o + 2] = v[2];
+          data[o + 3] = texel(v);
+        }
+      any = true;
+    }
+    if (any) this.atlas.needsUpdate = true;
+  }
+
+  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled, or drawn at this density). The images decode off the
    * main thread, and are folded in a couple of milliseconds a frame and uploaded once: done in one go, the first second
    * of a battle (and the title behind it) dropped a frame. */
   private async loadGen() {
