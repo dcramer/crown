@@ -285,7 +285,9 @@ export function homeOf(d: { people?: Faction; after?: number; scenario?: string 
   if (d.scenario) return { name: d.scenario, after: d.after ?? 0 };
   if (!d.people || (d.after ?? 0) <= LATE) return null;
   const h = SCENARIOS.find((s) => s.home?.people === d.people);
-  return h ? { name: h.name, after: h.home!.after } : null;
+  // (from the counter's own minute when that comes first: the Monks' turns land in games ending at minutes 22 to 25,
+  // and judged from 25 hymn.turned sat on its floor over a handful of games)
+  return h ? { name: h.name, after: Math.min(h.home!.after, d.after!) } : null;
 }
 
 /** The seats the AI plays in a scenario. */

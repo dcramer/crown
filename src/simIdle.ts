@@ -308,7 +308,8 @@ export class IdleSampler {
       heldShare: r2(s.held / Math.max(1, s.soldierN)),
       idleLong: r2(s.idleLong / Math.max(1, s.soldierN)),
       goldLate: Math.round(s.gold / Math.max(1, s.goldN)),
-      aetherLate: spendsAether(this.game.players[team].faction) && s.oilN ? Math.round(s.oil / s.oilN) : null,
+      // (judged on a minute of samples or more: a Hivemaw that stood 20 s before the base fell read 1,663 from two)
+      aetherLate: spendsAether(this.game.players[team].faction) && s.oilN >= 6 ? Math.round(s.oil / s.oilN) : null,
       capped: r2(s.capped / Math.max(1, s.cappedN)),
       firstSoldier: this.first[team] === null ? null : r2(this.first[team]!),
       producers: r2(s.producers / n),
