@@ -54,7 +54,7 @@ export const RUNES_LAID = defineUsage({ id: 'runes.laid', about: 'Rune Traps lai
 /** The numbers, in one place for the balance passes. */
 export const GNASH = {
   /** A field: rings beyond the blossom's footprint, crystal a tile holds, gold a second the blossom pours, and what it is worth. */
-  field: { reach: 4, cap: 300, pour: 24, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
+  field: { reach: 4, cap: 300, pour: 26, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
   /**
    * A wild field (a map's): rings around its heart, and gold a second its store regrows into it; and its burning: the
    * seconds one soldier holds the heart to burn it, the most that hurry it, and how near (tiles) they stand.

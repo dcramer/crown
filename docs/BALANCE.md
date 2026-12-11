@@ -537,6 +537,34 @@ People numbers only, on the Vale with no homage features, each round measured by
    - Seats even (324 of 655 and 299 of 630). The Night Elms' mirror on window 1000 went 3–12 to hall 1 (7–9 on window 100); no other people's did. Watched, not acted on.
    - Next: one lever each for the Council, the Gnash and the Night Elms, and the income spread, which now has the Night Elms at the bottom.
 
+10. **Round 8's levers: the Night Elms' Entangled Vein at 9, the Gnash's pour at 26** (measured on 7c645d23, builds 326a5ff615d3 and 938ad60e55ab; landed on the main after it, with the Muster AI changes, which the next baseline measures).
+   - **Why the Gnash fell: a bisect on wins** (the Gnash against the Empire, 16 games, seed0 100, `vale`). Judge the next haul change on wins too:
+
+     | Commit | Gnash wins of 16 |
+     |---|---|
+     | f2698f51^, f2698f51 (tier delay), ddd1239d^1 | 11 |
+     | ddd1239d (Empire carry) | 10 |
+     | c581120a, d6418eea, 0a5ff574 | 14 |
+     | d8e81093 (brings 0ea28f31, the Empire's camp placement fix) | 8 |
+     | a37821fe (the haul's pour 28 → 24 and the Hogvester's speed back) | 3 |
+     | cbca21c3, 3d60734c, df643efb | 3 |
+     | 237bdfc5 | 2 |
+
+     0ea28f31 is a fix and stays; the haul revert took the rest. Half scale cost the Gnash nothing against the Empire, and 8 → 5 against the Council.
+   - **Why the Night Elms fell:** their income at 10 real minutes rose 4% through the carry and vein changes, against 9–26% for every other people. They stay at the resource (docs/factions/thornwild.md), so nothing in those changes reached them.
+   - **Why the Council rose, and why it isn't levered:** at half scale its tier 2 came sooner and its army at 10 minutes was about 30% larger, the Lobber its top killer. Then the AI town layout (5ca25897) took it from 62.7% to 44.8% on its own, so the Lobber cut tried here (splash 0.75 → 0.5) sank it to 34.5% and was dropped.
+   - **The town layout moved the Empire, not the statures.** On 7c645d23 the Empire went 56.4 → 68.6%. Isolated on window 100 (48 games each, Empire–Council and Empire–Rimeswarm):
+     - the old AI placement: 25–23 and 20–28, the same games as 237bdfc5;
+     - the town for the Empire only: 28–20 and 33–15;
+     - the town for all but the Empire: 29–19 and 26–22;
+     - the town for all: 20–4 (stopped at 24) and 33–15.
+     The statures of the Council, Night Elms and Rimeswarm art (52bb51cf, 951032ac, 4376dfc8) changed no game. The town lifts the Empire's own play and costs the Council's (its income at 10 minutes down 6%). That is an AI-skill gap, not a people's strength, so the Empire gets no lever for it: a person lays out their own town. The Council's loss went to the AI.
+   - **Baseline on 7c645d23,** pooled (σ about 2.4): Empire 68.6% (out), Night Elms 34.3% (out), Gnash 45.3%, Council 44.8%, Rimeswarm 53.9%, Company 52.5%. Distance from 50: 51. Income spread 28/33/32% at 5/10/20 real minutes. 5 timeouts in 1288 games, median 21 real minutes.
+   - **With the three levers** (the vein, the pour, the Lobber cut): Night Elms 34.3 → 50.1%, Gnash 45.3 → 53.1%, Council 44.8 → 34.5%, Empire 62.5%, Rimeswarm 48.6%, Company 50.4%. Distance 33. Income spread 23–26/27/28–30%; the Night Elms' 10-minute income 5420 → 5900.
+     - The Gnash's pairings: Empire 67–29 → 61–35, Company 18–54 → 23–41, Night Elms 63–33 → 47–33 (the vein lever too), Rimeswarm 39–56 → 44–36. No overshoot; the Council's 57–39 → 72–24 is the Lobber cut's.
+     - The Night Elms' pairings: Empire 34–62 → 57–39, Council 12–52 → 36–43, Rimeswarm 22–58 → 37–43, Company 47–49 → 53–43.
+   - Landed: the vein and the pour, without the Lobber cut. Their sum without it was not measured on 7c645d23, since main has moved on; the next baseline measures it.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
