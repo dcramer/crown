@@ -3,7 +3,7 @@
 The Night Elms redrawn from their sheet in docs/factions/IDENTITY.md: PixelLab calls in
 `tools/gen-art/wild/spec/spec.json`, built by `PEOPLE=wild python3 tools/gen-art/spec.py`.
 
-- **Stage 1** (`stage1/`), 2026-12-10, for review, on the subscription (about 330 generations):
+- **Stage 1** (`stage1/`), 2026-12-10, for review, on the subscription (270 generations):
   - Each of the 12 units' first figure, turned to eight facings, unanimated. The Druid of the Clause was drawn first, in
     the Empire's Militia's line and shading; every other unit is anchored on it. Each of the seven Uprooted Ancients is
     its own building redrawn as a walker on four root legs, in the Clause's style (`ancient-hall` … `ancient-tower`).
