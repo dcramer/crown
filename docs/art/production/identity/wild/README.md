@@ -28,3 +28,33 @@ The Night Elms redrawn from their sheet in docs/factions/IDENTITY.md: PixelLab c
     darkening was offered.
   - `fight`, `crowd`, `base-day/night` at scale 3 and 4 against main; `town-s3/s4` (`town-main-s4.png` on main):
     every building beside the seat.
+
+**Approved** by the coordinator, 2026-12-10, as the base to animate. Rulings: the Night Owl is measured by its span,
+since the sheet asks for it front-on (identity.mjs `FRONT_ON`); the Woken Oak like a man on foot, as the Colossus
+(`ON_FOOT`); the Hauntress (29.5), Hippogriff (32), Gaunt (+0.5) and the Ancient's length (−1.5) pass. The seat's
+three tiers still read as one tree at a glance in `town-s4`, and a player has to see the tier change: part them in
+spec.py, without generations.
+
+- **Stage 2** (`stage2/`), 2026-12-10, landed: every look walks and attacks (PixelLab pixminimax clips, 4 frames, the
+  five drawn facings, the west ones mirrored; about 200 generations from the subscription).
+  - Walk and attack: the Whisp, Clause, Sentinel, Talion, Bear, Hauntress, Hippogriff, Woken Oak, Green Warden, the
+    Priestess and all seven Uprooted Ancients. The Night Owl glides (walk only). The Mountain Gaunt walks, and its
+    boulder throw is its kick from the idle (`recoil`; the game draws the boulder). Living things fall; none sinks.
+  - Takes (spec.json `takes`): swings drew arcs. The Clause's south, south-east and east attacks are a jab; the
+    Talion's south and north-east plant the staff without its bolt; the Hauntress thrusts her glaive (and its east,
+    drawn in PixelLab's v3, points forward); the Warden's south is a staff thrust and its other four v3 jabs, where
+    two pixminimax rounds kept drawing purple crescents. The Whisp's south-east walk lost its sparkles.
+  - **The seat's tiers parted in spec.py** (no calls): `crown` scales the crown about its middle, eased back over
+    its trunk (the Tree of Strife's at 85%, the Grudges' at 110%); `fringe` hangs the Tree of Aches' pale moss
+    strands and three moon lanterns from its crown's lower edge; `raise` lifts the Grudges' dead fork, its outline
+    with it, half again higher, so it breaks the crown. The silhouette pairs drop from 97% and 90% to 78% and 82%.
+    IDENTITY.md carries the drawn sizes (54 × 78, 64 × 84, 70 × 105).
+  - The checks (`report.md`): units 8 of 13 on the ladder, buildings 12 of 14; every miss is one ruled above
+    (the Owl's 39 is its span). Rules tests 344/344, the stature table measured again (the wild row), the
+    determinism ban and determinism.mjs pass.
+  - `clips-1.png` to `clips-3.png`: every sheet as the game loads it (rows S to N, columns idle, walk, attack, die).
+    `fight`, `crowd`, `base-day/night` at scale 3 and 4 against main; `town-s3/s4` (`town-main-s4.png` on main).
+  - Perf (perf-scene, 600 on screen, at night, uncapped, alternated against main's production build; load 22 to
+    49 from other work on the box, so only A/B pairs compare): of three pairs, the first was dropped (main at 166 fps
+    with a 2.7 ms median frame, ours with the GPU at 2.56 ms against 1.7 everywhere else); the two others 94.8 and
+    80.8 fps against main's 76.1 and 72.9. GPU 1.71 ms on both; draws 63 at most (main 62).
