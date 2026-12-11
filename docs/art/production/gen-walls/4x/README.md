@@ -16,6 +16,10 @@ Empire's walls are drawn in code per Age and keep that, and a people without the
   exactly where ours has it. Where a run leaves a tile east or west, its outer 2 texels are ours: our pieces join
   seamlessly, and two redrawn edges side by side stepped (the Coping Wall's coping notched at every join). It then cuts
   the tiles out and adds them to each people's `meta.json` with `d: 4`.
+- **The hedge calmed** (`CALM` in `walls4x.py`, the coordinator's note): at 6×, under the grade, its three palest
+  steps glittered all over it as single texels: the blossoms' near-white, the thorn tips' pale lilac and the leaves'
+  sage. Each now takes the step below it, so the hedge reads as bramble mass with lilac blossom in it.
+  `hedge-calm-6x.png` shows the ring before (left) and after (right).
 - **Cost:** 59 generations: nine calls of 6 and one of 5.
 
 ## How they read

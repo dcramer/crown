@@ -57,6 +57,22 @@ def snap(src, ref):
     return im
 
 
+# The hedge's palest steps (the blossoms' near-white, the thorn tips' pale lilac, the leaves' sage) glittered all over it
+# at 6x and under the grade: each takes the step below it, so the hedge reads as bramble mass with lilac blossom in it
+# (as the swarm's `deepen` does for snow). The dark ramp keeps its own.
+CALM = {'wild': {(230, 224, 250): (180, 166, 234), (200, 194, 208): (140, 138, 150), (152, 168, 162): (120, 138, 138)}}
+
+
+def calm(im, swap):
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = px[x, y]
+            if c[3] and c[:3] in swap:
+                px[x, y] = swap[c[:3]] + (c[3],)
+    return im
+
+
 if sys.argv[1] == 'pack':
     layout = {}
     for cid, ts in calls():
@@ -82,6 +98,7 @@ else:
             if not cid.startswith(f + '-'):
                 continue
             im = snap(Image.open(f'{HERE}/raw4/{cid}.png'), Image.open(f'{HERE}/in/{cid}.png'))
+            im = calm(im, CALM[f]) if f in CALM else im
             for b in boxes:
                 x, y, w, h = b['box']
                 pc = im.crop((x * 4, y * 4, (x + w) * 4, (y + h) * 4))
