@@ -1,4 +1,4 @@
-# The world's sites and map features at 4× (for review)
+# The world's sites and map features at 4×
 
 Every world site and map feature, redrawn at 4× so a texel is a unit's texel, as the peoples' buildings are. The
 coordinator asked for it on 2026-12-10, after the user's "gold mine and some other things still look really low res".
@@ -35,3 +35,6 @@ coordinator asked for it on 2026-12-10, after the user's "gold mine and some oth
 | `sites-s4.png` | Every world site spawned beside the Empire's seat at scale 4, main left |
 | `features-s4.png` | Every map feature spawned there, main left (main's Shrine holds its relic; the 4× one stands empty) |
 | `states.png`, `feature-states.png` | Every state of every site and feature as the game builds its sheet (`buildingModel`): our site and frame stages, then the look; holders in blue (side 0) and yellow (side 2) |
+| `vein-snow.png`, `vein-rime.png` | The home Gold Vein on the Winterfold's snow and the Rimeswarm's rime at scale 4, main left: the 4× rock is a step paler but keeps its edge on both (the coordinator's check), so no `deepen` |
+
+**Approved** by the coordinator, 2026-12-10, with the Company's 12 and the Castle and Bombard Tower.
