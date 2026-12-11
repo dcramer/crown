@@ -6,16 +6,6 @@
     "steps": 4
   },
   "strays": true,
-  "lift": {
-    "dark": 0.3,
-    "step": 0.09,
-    "rim": [
-      176,
-      196,
-      214
-    ],
-    "k": 0.55
-  },
   "buildings": {
     "hall-0": {
       "size": 4,
@@ -50,7 +40,16 @@
       ],
       "job": "7ed1b7ba-ed5c-4be8-94e2-6ab9cf0f20fc",
       "d": 4,
-      "rerolled": "seed 7 (castle-a) came out 81 tall, level with the Lairmaw; seed 8 from it (reference) with the middle horn towering"
+      "rerolled": "seed 7 (castle-a) came out 81 tall, level with the Lairmaw; seed 8 from it (reference) with the middle horn towering",
+      "raise": {
+        "box": [
+          0.4,
+          0,
+          0.6,
+          0.42
+        ],
+        "by": 1.3
+      }
     },
     "barracks-0": {
       "size": 3,
@@ -265,5 +264,18 @@
         144
       ]
     }
+  },
+  "hue": [
+    0.8,
+    0.9
+  ],
+  "deepen": {
+    "shade": 0.6,
+    "sink": 0.1,
+    "line": [
+      24,
+      22,
+      30
+    ]
   }
 }

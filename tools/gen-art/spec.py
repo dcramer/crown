@@ -30,6 +30,8 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
 - `team` (the spec's, merged with a unit's own): the team paint grown into the cloth round it (`grow`).
 - `lift` (the spec's, merged with a unit's own): a dark people's darkest ramp raised a step and a cool rim inside its
   outline on the sun's side (`lift()`), so soot and black hide stay apart from forest floor and night.
+- `deepen` (the spec's, merged with a unit's own): `lift` the other way, for pale looks on snow and rime: the shading
+  under `shade` sunk `sink` in value, and a one-texel `line` laid outside the outline on the shadow side (down and right).
 """
 import colorsys, json, os, shutil, sys
 from PIL import Image
@@ -214,6 +216,32 @@ def lift(im, rule):
     return out
 
 
+def deepen(im, rule, mirror=False):
+    """Pale figures off pale ground: the shading (value under `shade`) a step darker by `sink`, and a one-texel `line`
+    outside the outline on the shadow side (right and below), so bone and ice keep an edge on rime and snow. Team
+    paint and glow kept. `mirror`: a frame to be flipped after, so its line goes on the left."""
+    px = im.load()
+    W, H = im.size
+    shade, sink, line = rule.get('shade', 0.6), rule.get('sink', 0.1), tuple(rule.get('line', [24, 22, 30])) + (255,)
+    solid = lambda x, y: 0 <= x < W and 0 <= y < H and px[x, y][3] > 127
+    out = im.copy()
+    po = out.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a:
+                if solid(x + (1 if mirror else -1), y) or solid(x, y - 1):
+                    po[x, y] = line
+                continue
+            if (r, g) == (255, 0):
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if (s > 0.5 and v > 0.4) or v >= shade:
+                continue
+            rr, gg, bb = colorsys.hsv_to_rgb(h, s, max(0.04, v - sink))
+            po[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), a)
+    return out
+
 def even(n):
     return n + (n & 1)
 
@@ -365,12 +393,14 @@ for uid, u in spec['units'].items():
     hues = spec.get('chroma_hues', [])
     rule = {**spec.get('team', {}), **u.get('team', {})} if 'team' in u or 'team' in spec else None
 
-    def prep(path, r):
+    def prep(path, r, mirror=False):
         im = key(Image.open(path), chroma, hues)
         im = grow(im, rule) if rule else im
         im = rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
         lf = {**spec.get('lift', {}), **u.get('lift', {})} if 'lift' in u or 'lift' in spec else None
-        return lift(im, lf) if lf else im
+        im = lift(im, lf) if lf else im
+        dp = {**spec.get('deepen', {}), **u.get('deepen', {})} if 'deepen' in u or 'deepen' in spec else None
+        return deepen(im, dp, mirror) if dp else im
 
     # our facing i is PixelLab's facing i - shift (a look drawn three-quarter turned the whole set one step round)
     src = [DIRS[(i - shift) % 8] for i in range(8)]
@@ -404,7 +434,7 @@ for uid, u in spec['units'].items():
                     dx, dy = offset(Image.open(f'{d}/{partner}/frame_000.png').convert('RGBA'), raws[m])
                     frames = []
                     for k in range(1, 5):
-                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png', r), ims[m], dx, dy)
+                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png', r, True), ims[m], dx, dy)
                         rx = -ims[m].width / 2 - dx
                         frames.append((f.transpose(Image.Transpose.FLIP_LEFT_RIGHT), -rx - f.width, -mb[3] - dy))
             if frames is None and act == 'attack' and u.get('recoil'):

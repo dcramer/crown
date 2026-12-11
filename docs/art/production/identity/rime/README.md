@@ -30,3 +30,12 @@ The Rimeswarm redrawn from its sheet in docs/factions/IDENTITY.md: PixelLab call
     determinism.mjs pass.
   - `fight`, `crowd`, `base-day/night` at scale 3 and 4 against main; `town-s3/s4` (`town-main-s4.png` on main):
     every building beside the seat.
+
+**Approved** by the coordinator, 2026-12-10, as the base to animate. Rulings: the Brineling and Drain pass; the
+building overlaps are accepted, the tiers parting by their tells. Two fixes, both in spec.py, without generations:
+- **The Hivemaw's horn** raised (`raise` {box, by 1.3}, the membranes told apart by the people's `hue`): 96.5 tall,
+  the tallest seat; Hatchmaw and Hivemaw now 87%.
+- **The units washed out on pale rime** (near-white bone on pale grey): the Gnash's `lift` dropped for `deepen`, its
+  reverse: the shading under value 0.6 a step darker, and a one-texel dark line outside the outline on the shadow
+  side (right and below; on the left for frames mirrored after). `deepen.png`: after (left two, on rime and on dirt
+  and grass) against before; `*-s4.png` shot again with it.

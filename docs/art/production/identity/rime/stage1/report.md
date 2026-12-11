@@ -8,18 +8,18 @@ Height is the taller of the south and side-on idle, measured on the body: a held
 
 | Unit | Look | Step | Target H × L | Measured H × L | Mass | Result |
 |---|---|---|---|---|---|---|
-| Brineling | `sapper` | S | 12 × 12 | 14 × 13 | 113 | pass |
-| Defroster | `caster` | S | 18 × 9 | 26 × 8 | 122 | pass |
-| Rimeling | `melee` | S | 12 × 18 | 16 × 22 (reach 18) | 155 | pass |
-| Drain | `worker` | S | 14 × 16 | 14.5 × 15 | 115 | pass |
-| Hydrolisk | `ranged` | S | 20 × 14 | 19 × 13.5 | 138 | pass |
-| Lurcher | `cavalry` | M | 20 × 30 | 21 × 34 (reach 22) | 357 | pass |
-| Mutelisk | `air` | M | 20 × 30 | 27.5 × 21.5 (reach 30) | 175 | pass |
-| Overlorn | `scout` | M | 26 × 28 | 25.5 × 16.5 | 227 | pass |
-| Cold Maw | `siege` | L | 26 × 38 | 25.5 × 37.5 | 443 | pass |
-| Glacialisk | `wearer` | L | 32 × 40 | 26.5 × 34 | 519 | pass |
-| The Overmaw's Hand | `hand` | XL | 60 × 44 | 66.5 × 53 | 1089 | pass |
-| Hild, Queen of Shards | `hild` | H | 26 × 22 | 29 × 16 (reach 30.5) | 242 | pass |
+| Brineling | `sapper` | S | 12 × 12 | 14.5 × 13.5 | 125 | pass |
+| Defroster | `caster` | S | 18 × 9 | 26.5 × 8.5 | 142 | pass |
+| Rimeling | `melee` | S | 12 × 18 | 17.5 × 22 (reach 18.5) | 180 | pass |
+| Drain | `worker` | S | 14 × 16 | 15.5 × 15.5 | 134 | pass |
+| Hydrolisk | `ranged` | S | 20 × 14 | 19.5 × 14 | 160 | pass |
+| Lurcher | `cavalry` | M | 20 × 30 | 22 × 34.5 | 415 | pass |
+| Mutelisk | `air` | M | 20 × 30 | 29 × 22 (reach 30.5) | 206 | pass |
+| Overlorn | `scout` | M | 26 × 28 | 26 × 17 | 265 | pass |
+| Cold Maw | `siege` | L | 26 × 38 | 26.5 × 38 | 490 | pass |
+| Glacialisk | `wearer` | L | 32 × 40 | 27.5 × 34.5 | 573 | pass |
+| The Overmaw's Hand | `hand` | XL | 60 × 44 | 67 × 53.5 | 1184 | pass |
+| Hild, Queen of Shards | `hild` | H | 26 × 22 | 29.5 × 16.5 (reach 31) | 275 | pass |
 
 ## Buildings
 
@@ -29,7 +29,7 @@ Pass: width within 10% (3 px) of the sheet's, height within 12%.
 |---|---|---|---|---|
 | Hatchmaw | Seat | 64 × 76 | 60 × 75.75 | pass |
 | Lairmaw | Seat | 64 × 86 | 62 × 81.75 | pass |
-| Hivemaw | Seat | 64 × 96 | 60 × 85.75 | pass |
+| Hivemaw | Seat | 64 × 96 | 60 × 96.5 | pass |
 | Spawning Floe | Production | 48 × 40 | 48 × 44 | pass |
 | Lurcher Den | Production | 48 × 36 | 48 × 40 | pass |
 | Maw Pit | Production | 48 × 44 | 48 × 44 | pass |
@@ -48,20 +48,20 @@ Idle filled black, aligned at the feet and the figure's middle; intersection ove
 
 | A | B | Overlap | Facing |
 |---|---|---|---|
-| Brineling | Drain | 72% | south |
-| Cold Maw | Glacialisk | 59% | south |
-| Lurcher | Glacialisk | 56% | south |
-| Overlorn | Cold Maw | 55% | south |
-| Rimeling | Lurcher | 54% | south |
+| Brineling | Drain | 78% | south |
+| Overlorn | Cold Maw | 62% | south |
+| Cold Maw | Glacialisk | 61% | south |
+| Defroster | Overlorn | 61% | south |
+| Lurcher | Glacialisk | 58% | south |
 
 **Buildings over 70%:** 10. Closest pairs:
 
 | A | B | Overlap | |
 |---|---|---|---|
-| Hatchmaw | Hivemaw | 89% |  |
+| Hatchmaw | Hivemaw | 87% |  |
 | Spawning Floe | Maw Pit | 85% |  |
-| Lairmaw | Hivemaw | 76% |  |
 | Spawning Floe | Lurcher Den | 76% |  |
+| Lairmaw | Hivemaw | 75% |  |
 | Hatchmaw | Lairmaw | 74% |  |
 | Devolution Chamber | Hydrolisk Den | 73% |  |
 | Maw Pit | Hydrolisk Den | 72% |  |
