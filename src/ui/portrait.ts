@@ -15,7 +15,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { cmdIcon, gradeCanvas } from './icons';
-import { unitLook } from '../render/Looks';
+import { unitLook, unitVariant } from '../render/Looks';
 
 const W = 112,
   H = 104;
@@ -34,14 +34,14 @@ const cuts = new Map<string, Cut | null>();
 const LOOK = [0, 1, 7];
 
 /** Cut a unit's south-ish facings (idle, walk, attack) to one shared box at the portrait's scale. */
-function cutUnit(f: Faction, k: UnitKey, team: number, look = 0): Cut | null {
-  const id = `${f}:${k}:${team}:${look}`;
+function cutUnit(f: Faction, k: UnitKey, team: number, variant: string): Cut | null {
+  const id = `${f}:${k}:${team}:${variant}`;
   if (cuts.has(id)) return cuts.get(id)!;
   let out: Cut | null = null;
   try {
     // a look in generated art shows its own 2× frames, as the field does, not our 1× doll under it
-    const own = genUnit(f, k, look ? String(look) : '');
-    const ours = own ? null : unitFrames(f, k, team, look ? String(look) : '');
+    const own = genUnit(f, k, variant);
+    const ours = own ? null : unitFrames(f, k, team, variant);
     const frames = own ? own.frames : ours!.frames;
     const sets = own ? own.sets : (ours!.spec.frames ?? []);
     let col = 0;
@@ -242,6 +242,9 @@ export class LivePortrait {
   private lookT = 3;
   private drawn = -1;
   private stateKey = 0;
+  /** The Company man's look (a string each time it's worked out), refreshed twice a second, not every frame. */
+  private variant = '';
+  private variantT = 0;
 
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -264,6 +267,7 @@ export class LivePortrait {
     this.flash = 0;
     this.lookRow = 0;
     this.lookT = 2 + Math.random() * 3;
+    this.variantT = 0;
     this.drawn = -1;
   }
 
@@ -281,10 +285,16 @@ export class LivePortrait {
 
   private drawUnit(u: Unit, dt: number, fl: number) {
     const look = unitLook(u);
+    // a Company man is the man the field draws (m0..m4, the gun, the camp's load), standing: not pinned, rising or in cover
+    if ((this.variantT -= dt) <= 0) {
+      this.variantT = 0.5;
+      this.variant = u.faction === 'coin' ? unitVariant(u).replace(/^(m\d+)[pkc]$/, '$1') : look ? String(look) : '';
+    }
+    const variant = this.variant;
     // a look in generated art is itself, as its icon is (IDENTITY.md §6): the doll's bust was a second, coarser design
-    const bust = genUnit(tableOf(u.faction), u.key as UnitKey, look ? String(look) : '') ? null : bustCells(tableOf(u.faction), u.key as UnitKey, u.team, look);
+    const bust = genUnit(tableOf(u.faction), u.key as UnitKey, variant) ? null : bustCells(tableOf(u.faction), u.key as UnitKey, u.team, look);
     if (bust) return this.drawBust(u, bust, fl);
-    const cut = cutUnit(tableOf(u.faction), u.key as UnitKey, u.team, look);
+    const cut = cutUnit(tableOf(u.faction), u.key as UnitKey, u.team, variant);
     if (!cut) return this.drawStatic(u, fl);
     const a = u.anim;
     let row = 0,

@@ -23,8 +23,8 @@ the peoples get all the subscription's generations (the hold for the generated g
 2. **The Council**: stage 1 with its buildings at 4×, review, stage 2.
 3. **The Night Elms**: the same.
 4. **The Rimeswarm**: the same.
-5. **The Company's stage 3** (the list in `coin/README.md`), last: polish on a people already redrawn. Its looks are
-   drawn and turned (140 generations, parked on the branch `claude/coin-stage3`); the clips are left.
+5. **The Company's stage 3** (the list in `coin/README.md`), last: polish on a people already redrawn. Landed
+   2026-12-10: its looks drawn and turned (140 generations), then animated (198); see `coin/README.md`.
 
 Stop when the subscription's generations run out; what is left waits for the 2027-01-08 reset. The $13.42 credit is
 not touched without the coordinator's say.

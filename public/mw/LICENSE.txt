@@ -2,3 +2,6 @@ MiniWorld Sprites by Shade (https://merchant-shade.itch.io/16x16-mini-world-spri
 https://opengameart.org/content/miniworld-sprites), released under
 Creative Commons Zero v1.0 Universal (CC0): public domain dedication.
 Files were renamed; the pixels are unchanged.
+
+public/gen/fx/shots.png redraws five MiniWorld shots at twice the detail: the arrow, the spear, the fireball, the thrown
+axe's four frames and the fire arrow (an arrow with our flame). Its other shots are Crown's own.

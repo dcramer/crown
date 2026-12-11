@@ -182,7 +182,7 @@ export const HI = 4;
  * those clusters; a lump that sits under a higher one is a dark gap; the lower-right rim is the darkest step and the
  * sunward rim catches the light, as at 1×.
  */
-function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
+function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number, snow = false) {
   // (the lumps a little fuller than at 1×: the clusters round their edge off, and a wood showed its floor between them)
   const { at, x0, x1, y0, y1, gx, gy, gr, L } = lobes(
     clumps.map(([x, y, r]) => [x, y, r + 0.6]),
@@ -280,6 +280,16 @@ function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: n
       else if (toSun < -0.15 && seam[Y * W + X] < 1.2) f -= base[k] < 0.15 ? 2 : 1;
       if (!inside(X + dark, Y + dark) || !inside(X + (dark >> 1), Y + (dark >> 1)) || !inside(X, Y + dark)) f = 0;
       else if ((!inside(X - rim, Y - rim) || !inside(X, Y - rim)) && clum[k] > 0.55 && hk < 0.7) f = Math.max(f, N - (toSun > 0 ? 0 : 1));
+      // snow, as `snowOn` lays it at 1×: along the upper rim, and over the lumps' lit tops in drifts a cluster at a
+      // time, each cluster's underside a line of shaded snow (capped one by one, the snow lay in flecks)
+      if (snow) {
+        const onRim = !inside(X, Y - HI) || !inside(X, Y - 2 * HI) || (!inside(X, Y - 3 * HI) && hash2(k, 2, seed) < 0.5);
+        if ((onRim && hash2(k, 0, seed) < 0.85) || (base[k] > 0.5 && hash2(k, 1, seed) < 0.8)) {
+          const under = toSun < -0.15 && seam[Y * W + X] < 1.2;
+          p.set(X, Y, !under && (base[k] > 0.62 || X < W / 2) ? SNOW_LIT : SNOW_SHADE);
+          continue;
+        }
+      }
       p.set(X, Y, ramp[Math.max(0, Math.min(N, f))]);
     }
 }
@@ -565,9 +575,7 @@ function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; 
   crown(c, clumps, ramp, 40 + seed * 7);
   if (opts.snow) snowOn(c, ramp, 50 + seed);
   p.blit(c, 0, 0);
-  // (snow on a crown is still drawn at 1× only)
-  if (opts.snow) return { pix: p, ax: AX, ay: AY };
-  return { pix: p, ax: AX, ay: AY, hi: hiOf(under, (q) => crownHi(q, clumps, ramp, 40 + seed * 7)) };
+  return { pix: p, ax: AX, ay: AY, hi: hiOf(under, (q) => crownHi(q, clumps, ramp, 40 + seed * 7, opts.snow)) };
 }
 
 /** A pine: `top` is the spire's row (0 the tallest), `halfW` its spread, `tiers` its boughs. */

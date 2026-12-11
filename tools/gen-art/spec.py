@@ -24,7 +24,8 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
   part above the rest (a dead fork over a crown) stretched upward; `crown` {seam, scale, blend} everything above the seam
   scaled about its middle, eased back to 1 over `blend` so the trunk doesn't kink; `fringe` {...} moss strands and
   lanterns hung from the crown's lower edge. Leaves are told by `hue` [h0, h1] (the night leaf's blue-grey).
-- Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value.
+- Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value. `sat` (the
+  spec's) the least saturation that counts as magenta: 0.45, or higher where a people's dull maroon outline is caught.
 - `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
   [[h0, h1, k]] another scale for a band of hue (the ochre the night grade's saturation push turns orange).
 - `team` (the spec's, merged with a unit's own): the team paint grown into the cloth round it (`grow`).
@@ -50,9 +51,9 @@ only = [a for a in args if not a.startswith('--')]
 spec = json.load(open(f'{SPEC}/spec.json'))
 
 
-def magenta(r, g, b):
+def magenta(r, g, b, floor=0.45):
     mx, mn = max(r, g, b), min(r, g, b)
-    if mx < 60 or (mx - mn) / mx < 0.45:
+    if mx < 60 or (mx - mn) / mx < floor:
         return False
     if mx == r:
         h = ((g - b) / (mx - mn) * 60 + 360) % 360
@@ -63,7 +64,7 @@ def magenta(r, g, b):
     return 280 < h < 335
 
 
-def key(im, chroma=1.0, hues=()):
+def key(im, chroma=1.0, hues=(), floor=0.45):
     """Opaque or clear (no half alpha), the magenta onto the team placeholder's steps by value, the rest's saturation
     times `chroma` (PixelLab paints a step brighter than ART-DIRECTION's muted palette; the night grade then lifts it)."""
     im = im.convert('RGBA')
@@ -73,7 +74,7 @@ def key(im, chroma=1.0, hues=()):
             r, g, b, a = px[x, y]
             if a < 128:
                 px[x, y] = (0, 0, 0, 0)
-            elif magenta(r, g, b):
+            elif magenta(r, g, b, floor):
                 v = max(r, g, b)
                 px[x, y] = (255, 0, 240 + min(5, max(0, round((v - 70) / 185 * 5))), 255)
             elif chroma != 1.0 or hues:
@@ -407,7 +408,7 @@ for uid, u in spec['units'].items():
     rule = {**spec.get('team', {}), **u.get('team', {})} if 'team' in u or 'team' in spec else None
 
     def prep(path, r, mirror=False):
-        im = key(Image.open(path), chroma, hues)
+        im = key(Image.open(path), chroma, hues, spec.get('sat', 0.45))
         im = grow(im, rule) if rule else im
         im = rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
         lf = {**spec.get('lift', {}), **u.get('lift', {})} if 'lift' in u or 'lift' in spec else None

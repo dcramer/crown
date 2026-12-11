@@ -115,7 +115,7 @@ function kneel(p: Pix, foot: number): Pix {
 
 /**
  * A building's look at 2× (finished, or a world site at another stage), or null (the Empire's wall). The sheet is `<key>-<n>`: the Empire's Age (`links`'
- * high bits); a Gnash Power Drum's rig (`links` mod 4, hero/gnash.ts), mirrored here on every other run of them as
+ * high bits); a wall's joint mask (`links` mod 16); a Gnash Power Drum's rig (`links` mod 4, hero/gnash.ts), mirrored here on every other run of them as
  * ours is; a Council Mass Exactor's Mark II (`links` 1); 0 for the rest.
  */
 export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = 'built'): Pix | null {
@@ -140,8 +140,9 @@ export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = '
   return buildings.get(genId(f, k, links)) ?? null;
 }
 
+// (a wall's sheet is its joint mask, N=1 E=2 S=4 W=8; the Empire's walls are drawn in code)
 const genId = (f: Faction, k: BuildingKey, links: number) =>
-  `${f}${k}-${f === 'crown' ? links >> 4 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0}`;
+  `${f}${k}-${f === 'crown' ? links >> 4 : k === 'wall' ? links & 15 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0}`;
 
 /** A building drawn from its spec: its own anchor row at 2× (its footprint's middle), or undefined where it wears ours. */
 /** Where a building drawn from its spec is framed for its icon (IDENTITY.md §6: on its tell), as shares of its box. */

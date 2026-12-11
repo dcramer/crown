@@ -16,23 +16,24 @@
       "nofx": true
     },
     "worker-m0": {
-      "character": "c7616a0b-7f0d-4629-9779-75e9ddd6d34f",
-      "first": "e21f8612-727a-5d91-a6fc-a4cd5aa5604f",
+      "character": "17eaa932-f1da-47ea-a91c-31d49461382a",
+      "first": "847d19a3-bdf9-5a9b-8867-032992f5bb80",
       "canvas": [
         40,
         40
       ],
       "team": {
-        "steps": 9
+        "steps": 1
       },
       "clips": {
         "walk": "walk",
         "attack": "attack"
-      }
+      },
+      "strays": true
     },
     "ranged-m0": {
-      "character": "06c07e03-4e87-45dd-8a47-d60600df119b",
-      "first": "017dd43c-35d0-597d-9922-54bb31ac8f33",
+      "character": "b41ccbac-959d-4ef0-a675-647e82434158",
+      "first": "cb243411-91e8-5835-81aa-85af031efdbe",
       "canvas": [
         44,
         44
@@ -41,7 +42,8 @@
       "clips": {
         "walk": "walk",
         "attack": "attack"
-      }
+      },
+      "strays": true
     },
     "sapper-m0": {
       "character": "226a1081-2406-445b-961f-2c47ac835e64",
@@ -111,8 +113,8 @@
       }
     },
     "cavalry-m0": {
-      "character": "9871148c-059e-48a7-b82b-837f3cdd1edd",
-      "first": "02221a7b-ba0f-59c5-8456-fe33110a8cbb",
+      "character": "fde4a563-c0d6-41e2-96b8-e3b3e8fa5dc5",
+      "first": "3b373e7f-8df2-5cc9-91fe-1f7dbb81c1c0",
       "canvas": [
         44,
         60
@@ -134,7 +136,8 @@
       "clips": {
         "walk": "walk",
         "attack": "attack"
-      }
+      },
+      "strays": true
     },
     "scout": {
       "character": "85a7a72b-9231-499d-b8d6-3fc737a4fbf1",
@@ -147,26 +150,25 @@
       "bob": true
     },
     "siege-gun0": {
-      "character": "217b67e1-2b8b-43b9-abe7-e3295b6ad640",
-      "first": "4160377c-f221-594f-a72a-dd82b24cb98a",
+      "character": "46c63e62-55fd-4b6e-90ce-cb5afff51f4f",
+      "first": "d2964e71-d6ee-55d6-9731-10f7e2d702b9",
       "canvas": [
         96,
         72
       ],
       "shift": 2,
       "team": {
-        "steps": 10,
+        "steps": 1,
         "lum": [
           0.1,
           0.86
         ]
       },
-      "rerolled": "2026-12-09, the coordinator: bcc21011 (56x56) came out 17 x 26.5; redrawn as a real L bombard (about 22 x 38). Its eight facings sit about 22 degrees off ours; shift 2 keeps east exactly side-on",
+      "wreck": true,
+      "recoil": true,
       "clips": {
         "walk": "walk"
-      },
-      "wreck": true,
-      "recoil": true
+      }
     },
     "air": {
       "character": "abdb7084-bfd8-42da-87cd-d239746f55bb",
@@ -249,27 +251,281 @@
       }
     },
     "captain": {
-      "character": "1f0731df-18d1-48b7-bcff-4a55bcdc5a4d",
-      "first": "86e0d0bc-dba0-5941-b5ee-99428c3a1d1e",
+      "character": "64e7b019-b13c-419c-be7a-0db4f0a6dc79",
+      "first": "18e6292c-8ce8-518a-a28b-57c7aa1bc7f5",
       "canvas": [
         52,
         72
       ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
       "team": {
-        "cloth": [
-          35,
-          60,
+        "band": [
+          0,
           0.3,
-          0.85,
-          0.25,
-          0.62
-        ],
+          0.88,
+          1.0,
+          0.25
+        ]
+      }
+    },
+    "worker-m1": {
+      "character": "05334f6e-b503-4ac1-9824-840b79dcabdd",
+      "first": "03d7a0e0-151e-5502-ada5-231597c3b7b5",
+      "canvas": [
+        40,
+        40
+      ],
+      "team": {
+        "steps": 1
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
+    },
+    "worker-m2": {
+      "character": "de4bbb6a-ba13-4a41-a170-dbeabf5cd824",
+      "first": "5da18f7b-3777-5a30-af35-e59bc7ed13bd",
+      "canvas": [
+        40,
+        40
+      ],
+      "team": {
+        "steps": 1
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true,
+      "nofx": true
+    },
+    "melee-m1": {
+      "character": "b08901e4-6021-400a-a75c-62de55fdb15e",
+      "first": "26bcf0a0-2ecb-527f-8075-d80b5747f37b",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "melee-m3": {
+      "character": "cf4521d0-b13d-4494-b209-09a63213fb07",
+      "first": "0a912e50-2436-5ccc-83a7-34d87a413b9a",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "melee-m4": {
+      "character": "715d23a1-0715-44a4-bb0a-5672c1272c45",
+      "first": "41d63a58-5c7f-54ca-b30e-6c1e02a0ae07",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "ranged-m1": {
+      "character": "668bb71e-27c2-45fa-af15-3c05e31e1a47",
+      "first": "f0d73867-e813-520c-acd2-ebf073b3ffcf",
+      "canvas": [
+        44,
+        44
+      ],
+      "team": {},
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true,
+      "nofx": true
+    },
+    "ranged-m2": {
+      "character": "56e4466e-b899-4961-946b-44ed0ff4c88c",
+      "first": "66b2b8fe-1a61-57c4-ac9f-f077110ce19e",
+      "canvas": [
+        44,
+        44
+      ],
+      "team": {},
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
+    },
+    "sapper-m1": {
+      "character": "13e5573e-f8bf-48b9-9883-b9b1f96d16b4",
+      "first": "40e1af20-2cd3-5844-9276-c6b0a1695dfc",
+      "canvas": [
+        40,
+        40
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "cavalry-m1": {
+      "character": "f7ca4c69-079b-447d-8187-c3cc8079fb86",
+      "first": "085cdc20-d19a-55a3-aa30-d2ac449c4b1e",
+      "canvas": [
+        44,
+        60
+      ],
+      "team": {
         "lum": [
           0.1,
           0.86
         ],
-        "steps": 3
+        "steps": 3,
+        "keep": [
+          [
+            0,
+            45,
+            0.2
+          ]
+        ]
       },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "strays": true
+    },
+    "ribald-m0": {
+      "character": "525382af-b50d-49f0-9bc9-5c1adeca31d8",
+      "first": "e9cb29a3-b09d-5d49-b526-be6bff0a54e2",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "ribald-m1": {
+      "character": "104b451d-6b1a-4e3a-97b4-eae0cd97636b",
+      "first": "0351633e-5a80-5ef2-ab78-9052cb93c053",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "siege-m0": {
+      "character": "9e7515d9-095b-4f90-9282-9846541899f2",
+      "first": "c1d795bc-d599-5d98-a448-8beb1465d69c",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "siege-m1": {
+      "character": "85491106-20ae-481f-946b-f53274aae3e6",
+      "first": "4303efe4-42e1-56b4-abce-48741ba6addb",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "siege-gun1": {
+      "character": "927314e7-991c-4d54-bb1f-5d54178611a1",
+      "first": "079777be-c1ec-535d-ab90-951da218cb5f",
+      "canvas": [
+        96,
+        72
+      ],
+      "shift": 2,
+      "team": {
+        "steps": 1,
+        "lum": [
+          0.1,
+          0.86
+        ]
+      },
+      "wreck": true,
+      "recoil": true
+    },
+    "camp-seat": {
+      "character": "1d57a44b-da6d-4433-9a51-91d1846fec62",
+      "first": "729174c8-607a-583c-9252-7417ef5b099d",
+      "canvas": [
+        68,
+        64
+      ],
+      "shift": 1,
+      "wreck": true,
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "camp-cook": {
+      "character": "445de796-09ac-46dd-bf04-99182cca50a3",
+      "first": "6e9b0e2c-a91c-5454-a62f-e54ea5d8e882",
+      "canvas": [
+        68,
+        64
+      ],
+      "shift": 1,
+      "wreck": true,
+      "team": {
+        "band": [
+          0.3,
+          0.42,
+          0.4,
+          1.0,
+          0.4
+        ],
+        "steps": 1
+      },
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "melee-m2": {
+      "character": "7be2a532-5265-4609-a12b-86dcf39bc282",
+      "first": "ea0d7d08-743f-5a92-a437-b0a42bd73f94",
+      "canvas": [
+        40,
+        40
+      ],
+      "nofx": true,
       "clips": {
         "walk": "walk",
         "attack": "attack"
@@ -522,31 +778,12 @@
       ]
     ]
   },
+  "sat": 0.6,
   "chroma_hues": [
     [
       22,
       52,
       0.6
     ]
-  ],
-  "alias": {
-    "_why": "Interim, ending at the 2027-01-08 generation reset (stage 3): until each is drawn from the spec, a squad's other men wear its first man, the gun's second look its first, the guns' crews a Trifleman, and the camp wagon's loads (pixel/campWagon.ts: what it will set up as) the bare wagon. The coordinator, 2026-12-09: no art from before the spec may show in play.",
-    "worker-m1": "worker-m0",
-    "worker-m2": "worker-m0",
-    "melee-m1": "melee-m0",
-    "melee-m2": "melee-m0",
-    "melee-m3": "melee-m0",
-    "melee-m4": "melee-m0",
-    "ranged-m1": "ranged-m0",
-    "ranged-m2": "ranged-m0",
-    "sapper-m1": "sapper-m0",
-    "cavalry-m1": "cavalry-m0",
-    "siege-gun1": "siege-gun0",
-    "camp-seat": "camp",
-    "camp-cook": "camp",
-    "ribald-m0": "melee-m0",
-    "ribald-m1": "melee-m0",
-    "siege-m0": "melee-m0",
-    "siege-m1": "melee-m0"
-  }
+  ]
 }
