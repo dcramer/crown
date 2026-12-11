@@ -57,4 +57,5 @@ constructor.
   All of the 4× art (52 stamps on a snowy map, about 48 on the others) now builds after the first frame rather than
   in it. At load 60 it took 200–250 ms in Node, down from 340–450 ms before tufts were precomputed, `tierOf`
   stopped allocating and the crown was bounded to its box.
-- **Smoke:** below.
+- **Smoke:** all pass but `startup: game` (5.1 s of CPU at load about 50, against a 4.5 s cap). Main fails it
+  the same way at this load (r23, r24). Determinism is the same, headless against drawn.
