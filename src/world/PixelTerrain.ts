@@ -12,7 +12,7 @@ import { Pix, hash2 } from '../pixel/Pix';
 import { tint } from '../pixel/mw';
 import { bankStamp, craterStamp, boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
-import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
+import { SHADOW, treeStamps, woodStamps, type Stamp } from '../pixel/trees';
 
 /**
  * Where each theme's woods and boulders find their 2× art (public/gen/trees/<folder>/, render/TreeSprites.ts): the
@@ -144,11 +144,6 @@ const DX4 = [1, -1, 0, 0],
 // ---------------------------------------------------------------------------
 // MiniWorld tiles and props
 
-interface Stamp {
-  pix: Pix;
-  ax: number;
-  ay: number;
-}
 const stampOf = (p: Pix): Stamp => ({ pix: p, ax: 8, ay: 15 });
 
 // ---------------------------------------------------------------------------

@@ -119,6 +119,22 @@ export class TreeSprites {
     terrain.spriteKinds.forEach(({ st, raw }, k) => {
       const cell = this.cells[k],
         { w, h } = st.pix;
+      // a stamp drawn at our density goes in texel for texel
+      const hi = st.hi?.();
+      if (hi && hi.w === w * D && hi.h === h * D) {
+        for (let y = 0; y < hi.h; y++)
+          for (let x = 0; x < hi.w; x++) {
+            const c = hi.px[y * hi.w + x] & 0xffffff;
+            if (!hi.px[y * hi.w + x] || c === SHADOW) continue;
+            const v = this.colour(c, raw),
+              o = ((cell.y + y) * ATLAS_W + cell.x + x) * 4;
+            data[o] = v[0];
+            data[o + 1] = v[1];
+            data[o + 2] = v[2];
+            data[o + 3] = texel(v);
+          }
+        return;
+      }
       const at = (x: number, y: number) => {
         const v = x < 0 || y < 0 || x >= w || y >= h ? 0 : st.pix.px[y * w + x];
         return !v || (v & 0xffffff) === SHADOW ? 0 : v & 0xffffff;
@@ -208,7 +224,9 @@ export class TreeSprites {
     } catch {
       return;
     }
-    const jobs = this.terrain.spriteKinds.flatMap(({ id, raw }, k) => {
+    const jobs = this.terrain.spriteKinds.flatMap(({ id, st, raw }, k) => {
+      // (our crowns drawn at this density outdo the 2× generated ones)
+      if (st.hi) return [];
       // a stone lying in grass is its boulder lifted toward the sward, as the painter tints ours (PixelTerrain.ts)
       const stone = id.startsWith('fieldStone-') && !meta.stamps[id];
       const src = stone ? id.replace('fieldStone', 'boulder') : id;

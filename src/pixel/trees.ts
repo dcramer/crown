@@ -18,6 +18,8 @@ export interface Stamp {
   /** The pixel that sits on the centre of the tree's tile (the foot of the trunk). */
   ax: number;
   ay: number;
+  /** The stamp at HI texels an art pixel (HI times its size), where it has one; built when first asked for. */
+  hi?: () => Pix;
 }
 
 type Ramp = number[];
@@ -67,18 +69,8 @@ export function trunk(p: Pix, cx: number, foot: number, h: number, w: number, ba
  * over it; the underside falls into shade and the lower-right edge is the darkest step.
  */
 export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
-  const L = [-0.55, -0.7, 0.45];
-  const n = Math.hypot(...L);
-  const [lx, ly, lz] = L.map((v) => v / n);
-  const x0 = Math.min(...clumps.map((c) => c[0] - c[2])),
-    x1 = Math.max(...clumps.map((c) => c[0] + c[2])),
-    cy0 = Math.min(...clumps.map((c) => c[1] - c[2])),
-    cy1 = Math.max(...clumps.map((c) => c[1] + c[2]));
-  const gx = (x0 + x1) / 2,
-    gy = (cy0 + cy1) / 2,
-    gr = Math.max(x1 - x0, cy1 - cy0) / 2 + 1;
-  // the clumps heaped: the first (the middle mass) stands highest, the small leafy ones of the fringe lowest
-  const lift = clumps.map(([, , r], i) => (i === 0 ? r * 0.5 : r < clumps[0][2] * 0.5 ? -r * 0.3 : 0));
+  const { at, x0, x1, y0: cy0, y1: cy1, gx, gy, gr, L } = lobes(clumps, seed);
+  const [lx, ly, lz] = L;
   // leaf tufts: jittered centres on a 4px lattice
   const tufts: [number, number][] = [];
   for (let y = cy0 - 2; y <= cy1 + 2; y += 3.5)
@@ -88,19 +80,9 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
   const lum = new Float32Array(p.w * p.h);
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
-      for (let k = 0; k < clumps.length; k++) {
-        const [cx, cy, r] = clumps[k];
-        // (a leafy edge: each clump's rim wanders by a couple of pixels)
-        const rr = r + (vnoise(x * 1.1, y * 1.1, seed + k) - 0.5) * 2.2;
-        const dx = x + 0.5 - cx,
-          dy = y + 0.5 - cy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 > rr * rr) continue;
-        const hz = Math.sqrt(rr * rr - d2);
-        if (hz + lift[k] <= top[y * p.w + x]) continue;
-        top[y * p.w + x] = hz + lift[k];
-        lum[y * p.w + x] = Math.max(0, (dx * lx + dy * ly + hz * lz) / rr);
-      }
+      const o = at(x + 0.5, y + 0.5);
+      top[y * p.w + x] = o.h;
+      lum[y * p.w + x] = o.lum;
     }
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < p.w && y < p.h && top[y * p.w + x] > -1e8;
   const lit = new Pix(p.w, p.h);
@@ -108,10 +90,7 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
     for (let x = 0; x < p.w; x++) {
       if (!inside(x, y)) continue;
       // the whole crown as one sphere, gently
-      const ux = (x + 0.5 - gx) / gr,
-        uy = (y + 0.5 - gy) / gr;
-      const uz = Math.sqrt(Math.max(0.05, 1 - ux * ux - uy * uy));
-      const g = Math.max(0, (ux * lx + uy * ly + uz * lz) / Math.hypot(ux, uy, uz));
+      const g = sphere(x + 0.5, y + 0.5, gx, gy, gr, L);
       // the nearest leaf tuft as a small sphere
       let td = 1e9,
         tx = 0,
@@ -147,6 +126,157 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
       lit.set(x, y, ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(f)))]);
     }
   p.blit(lit, 0, 0);
+}
+
+/** The light on a sphere of radius `r` about (cx, cy) at (x, y), the light `L` from the upper left. */
+function sphere(x: number, y: number, cx: number, cy: number, r: number, L: number[]) {
+  const ux = (x - cx) / r,
+    uy = (y - cy) / r;
+  const uz = Math.sqrt(Math.max(0.05, 1 - ux * ux - uy * uy));
+  return Math.max(0, (ux * L[0] + uy * L[1] + uz * L[2]) / Math.hypot(ux, uy, uz));
+}
+
+/**
+ * A crown's lumps: `at(x, y)` (art px, a pixel's middle at x + 0.5) is the clump standing highest there, its height
+ * (`h`, below -1e8 off the crown) and its normal's light (`lum`); the bounds, the whole crown's sphere and the light.
+ */
+function lobes(clumps: [number, number, number][], seed: number) {
+  const n = Math.hypot(-0.55, -0.7, 0.45);
+  const L = [-0.55 / n, -0.7 / n, 0.45 / n];
+  const x0 = Math.min(...clumps.map((c) => c[0] - c[2])),
+    x1 = Math.max(...clumps.map((c) => c[0] + c[2])),
+    y0 = Math.min(...clumps.map((c) => c[1] - c[2])),
+    y1 = Math.max(...clumps.map((c) => c[1] + c[2]));
+  // the clumps heaped: the first (the middle mass) stands highest, the small leafy ones of the fringe lowest
+  const lift = clumps.map(([, , r], i) => (i === 0 ? r * 0.5 : r < clumps[0][2] * 0.5 ? -r * 0.3 : 0));
+  const o = { h: -1e9, lum: 0 };
+  const at = (x: number, y: number) => {
+    o.h = -1e9;
+    o.lum = 0;
+    for (let k = 0; k < clumps.length; k++) {
+      const [cx, cy, r] = clumps[k];
+      const dx = x - cx,
+        dy = y - cy;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > (r + 1.1) * (r + 1.1)) continue;
+      // (a leafy edge: each clump's rim wanders by a couple of pixels)
+      const rr = r + (vnoise((x - 0.5) * 1.1, (y - 0.5) * 1.1, seed + k) - 0.5) * 2.2;
+      if (d2 > rr * rr) continue;
+      const hz = Math.sqrt(rr * rr - d2);
+      if (hz + lift[k] <= o.h) continue;
+      o.h = hz + lift[k];
+      o.lum = Math.max(0, (dx * L[0] + dy * L[1] + hz * L[2]) / rr);
+    }
+    return o;
+  };
+  return { at, x0, x1, y0, y1, gx: (x0 + x1) / 2, gy: (y0 + y1) / 2, gr: Math.max(x1 - x0, y1 - y0) / 2 + 1, L };
+}
+
+/** Atlas texels an art pixel for a crown drawn at the units' density (render/TreeSprites.ts builds its atlas at it). */
+export const HI = 4;
+
+/**
+ * The crown at HI texels an art pixel, on a canvas HI times the stamp's: the same lumps and light as `crown`, its
+ * leaves drawn as clusters a few texels across, each a small lump lit on its sunward side with a dark seam where it
+ * meets the next, so the crown reads as foliage up close rather than as our pixels blown up. The outline is a run of
+ * those clusters; a lump that sits under a higher one is a dark gap; the lower-right rim is the darkest step and the
+ * sunward rim catches the light, as at 1×.
+ */
+function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
+  // (the lumps a little fuller than at 1×: the clusters round their edge off, and a wood showed its floor between them)
+  const { at, y1, gx, gy, gr, L } = lobes(
+    clumps.map(([x, y, r]) => [x, y, r + 0.6]),
+    seed,
+  );
+  const [lx, ly] = L;
+  // a cluster per S×S texels, jittered; R its reach past the lumps' edge
+  const S = 5,
+    R = 3.1;
+  const W = p.w,
+    H = p.h,
+    N = ramp.length - 1;
+  const ci = Math.ceil(W / S) + 2,
+    cj = Math.ceil(H / S) + 2;
+  // per cluster (i + 1, j + 1): its centre (texels), on the crown, its light, its hash
+  const cx = new Float32Array(ci * cj),
+    cy = new Float32Array(ci * cj),
+    on = new Uint8Array(ci * cj),
+    base = new Float32Array(ci * cj),
+    clum = new Float32Array(ci * cj),
+    big = new Float32Array(ci * cj);
+  for (let j = 0; j < cj; j++)
+    for (let i = 0; i < ci; i++) {
+      const k = j * ci + i,
+        x = (i - 1 + 0.5 + (hash2(i, j, seed + 20) - 0.5) * 0.8) * S,
+        y = (j - 1 + 0.5 + (hash2(i, j, seed + 21) - 0.5) * 0.8) * S;
+      cx[k] = x;
+      cy[k] = y;
+      // (clusters of every size, some swallowing their neighbours: all one size, a crown read as scales)
+      big[k] = hash2(i, j, seed + 22) ** 2 * 2.4;
+      const ax = x / HI,
+        ay = y / HI;
+      const o = at(ax, ay);
+      if (o.h < -1e8) continue;
+      on[k] = 1;
+      const h0 = o.h,
+        c = o.lum;
+      clum[k] = c;
+      let v = 0.06 + 0.66 * c + 0.3 * sphere(ax, ay, gx, gy, gr, L);
+      v *= 1 - 0.3 * Math.max(0, (ay - gy) / (y1 - gy));
+      v += (hash2(i, j, seed + 3) - 0.5) * 0.1;
+      // a crease where a lump meets one standing higher just above or to its left: the gap between masses of leaves
+      if (at(ax, ay - 1).h > h0 + 2.2 || at(ax - 1, ay).h > h0 + 2.2) v = Math.min(v, 0.14);
+      base[k] = v;
+    }
+  // each texel's nearest cluster and how near the next one is
+  const near = new Int32Array(W * H).fill(-1),
+    seam = new Float32Array(W * H);
+  for (let Y = 0; Y < H; Y++)
+    for (let X = 0; X < W; X++) {
+      const i0 = Math.floor(X / S) + 1,
+        j0 = Math.floor(Y / S) + 1;
+      let d1 = 1e9,
+        d2 = 1e9,
+        best = -1;
+      for (let j = j0 - 1; j <= j0 + 1; j++)
+        for (let i = i0 - 1; i <= i0 + 1; i++) {
+          if (i < 0 || j < 0 || i >= ci || j >= cj) continue;
+          const k = j * ci + i,
+            ex = X + 0.5 - cx[k],
+            ey = Y + 0.5 - cy[k],
+            d = Math.sqrt(ex * ex + ey * ey) - big[k];
+          if (d < d1) (d2 = d1), (d1 = d), (best = k);
+          else if (d < d2) d2 = d;
+        }
+      // on the crown where its nearest cluster is, rounded off past the lumps' edge
+      if (best < 0 || !on[best] || (d1 > R - 1 && at((X + 0.5) / HI, (Y + 0.5) / HI).h < -1e8)) continue;
+      near[Y * W + X] = best;
+      seam[Y * W + X] = d2 - d1;
+    }
+  const inside = (X: number, Y: number) => X >= 0 && Y >= 0 && X < W && Y < H && near[Y * W + X] >= 0;
+  // the lower-right rim's depth and the sunward rim's, in texels
+  const dark = Math.round(HI * 1.5),
+    rim = HI;
+  for (let Y = 0; Y < H; Y++)
+    for (let X = 0; X < W; X++) {
+      const k = near[Y * W + X];
+      if (k < 0) continue;
+      // the cluster as a small lump in three tones: its body one step of the ramp (the lumps' light where it
+      // stands), a cap a step up where it faces the sun, and a crescent a step or two down on its far side where it
+      // overhangs the next (shading it smoothly, a crown streaked like fur)
+      const r = R + big[k];
+      const nx = (X + 0.5 - cx[k]) / r,
+        ny = (Y + 0.5 - cy[k]) / r;
+      const toSun = nx * lx + ny * ly;
+      const hk = hash2(k, 7, seed);
+      let f = Math.round(Math.max(0, Math.min(1, base[k])) * N + (hk - 0.5) * 0.6);
+      if (toSun > 0.2 && nx * nx + ny * ny < 0.7 && base[k] > 0.3) f++;
+      // (two steps down only in a crease: deeper all through the shade, the shaded half of a crown hatched)
+      else if (toSun < -0.15 && seam[Y * W + X] < 1.2) f -= base[k] < 0.15 ? 2 : 1;
+      if (!inside(X + dark, Y + dark) || !inside(X + (dark >> 1), Y + (dark >> 1)) || !inside(X, Y + dark)) f = 0;
+      else if ((!inside(X - rim, Y - rim) || !inside(X, Y - rim)) && clum[k] > 0.55 && hk < 0.7) f = Math.max(f, N - (toSun > 0 ? 0 : 1));
+      p.set(X, Y, ramp[Math.max(0, Math.min(N, f))]);
+    }
 }
 
 /**
@@ -333,7 +463,7 @@ function clumpsFor(seed: number, r: number, lift = 6): [number, number, number][
  * One broadleaf tree of radius `r`: crown, and for a lone tree its trunk and shadow. `lift` is how much trunk
  * shows under the crown (a sapling's is short); `snow` lays snow on the crown.
  */
-function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; shadow: boolean; snow?: boolean; lift?: number }): Pix {
+function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; shadow: boolean; snow?: boolean; lift?: number }): Stamp {
   const p = new Pix(W, H);
   const lift = opts.lift ?? 6;
   if (opts.shadow) castShadow(p, AX + 4, AY, r * 0.85, r > 6 ? 3 : 2);
@@ -345,11 +475,30 @@ function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; 
       p.line(AX + 1, AY - lift - 2, AX + 3, AY - lift - 6, CANOPY.bark[0]);
     }
   }
+  const under = p.clone();
+  const clumps = clumpsFor(seed, r, lift);
   const c = new Pix(W, H);
-  crown(c, clumpsFor(seed, r, lift), ramp, 40 + seed * 7);
+  crown(c, clumps, ramp, 40 + seed * 7);
   if (opts.snow) snowOn(c, ramp, 50 + seed);
   p.blit(c, 0, 0);
-  return p;
+  // (snow is still drawn at 1× only)
+  if (opts.snow) return { pix: p, ax: AX, ay: AY };
+  let hi: Pix | undefined;
+  return {
+    pix: p,
+    ax: AX,
+    ay: AY,
+    hi: () => {
+      if (hi) return hi;
+      // the trunk under it our pixels blown up; the crown drawn at HI
+      hi = new Pix(W * HI, H * HI);
+      for (let y = 0; y < hi.h; y++) for (let x = 0; x < hi.w; x++) hi.px[y * hi.w + x] = under.px[((y / HI) | 0) * W + ((x / HI) | 0)];
+      const ch = new Pix(W * HI, H * HI);
+      crownHi(ch, clumps, ramp, 40 + seed * 7);
+      hi.blit(ch, 0, 0);
+      return hi;
+    },
+  };
 }
 
 /** A pine: `top` is the spire's row (0 the tallest), `halfW` its spread, `tiers` its boughs. */
@@ -385,21 +534,21 @@ export function treeStamps(snow = false): Stamp[] {
   const had = trees.get(snow);
   if (had) return had;
   const K = canopy(snow);
-  const out: Pix[] = [
+  const st = (pix: Pix): Stamp => ({ pix, ax: AX, ay: AY });
+  const dead = new Pix(W, H);
+  castShadow(dead, AX + 3, AY, 6, 2);
+  deadTree(dead, AX, AY, CANOPY.dead);
+  const out: Stamp[] = [
     broadleaf(1, 10, K.broadleaf, { trunk: true, shadow: true, snow }),
     broadleaf(2, 9, K.broadleaf, { trunk: true, shadow: true, snow }),
     broadleaf(3, 11, K.broadleaf, { trunk: true, shadow: true, snow }),
     broadleaf(4, 10, K.autumn, { trunk: true, shadow: true, snow }),
-    pine(2, 9, K.conifer, 70, true, snow),
-    pine(5, 8, K.conifer, 71, true, snow),
+    st(pine(2, 9, K.conifer, 70, true, snow)),
+    st(pine(5, 8, K.conifer, 71, true, snow)),
+    st(dead),
   ];
-  const dead = new Pix(W, H);
-  castShadow(dead, AX + 3, AY, 6, 2);
-  deadTree(dead, AX, AY, CANOPY.dead);
-  out.push(dead);
-  const st = out.map((pix) => ({ pix, ax: AX, ay: AY }));
-  trees.set(snow, st);
-  return st;
+  trees.set(snow, out);
+  return out;
 }
 
 /** A wood's trees by kind: crowns for its inside (no trunk or shadow, stamped north→south), whole trees for its rim. */
@@ -436,7 +585,7 @@ export function woodStamps(snow = false): Wood {
   const K = canopy(snow);
   const st = (pix: Pix): Stamp => ({ pix, ax: AX, ay: AY });
   const radii = [8, 9, 9, 10, 10, 10, 11, 12];
-  const crownOf = (seed: number, r: number, ramp: Ramp) => st(broadleaf(seed, r, ramp, { trunk: false, shadow: false, snow }));
+  const crownOf = (seed: number, r: number, ramp: Ramp) => broadleaf(seed, r, ramp, { trunk: false, shadow: false, snow });
   // [top, halfW, tiers]
   const pines = (sizes: number[][], seed: number, ramp: Ramp, standing = false) => sizes.map(([t, w, k], i) => st(pine(t, w, ramp, seed + i, standing, snow, k ?? 4)));
   wood = {
@@ -450,14 +599,14 @@ export function woodStamps(snow = false): Wood {
     olive: [9, 11].map((r, i) => crownOf(30 + i, r, K.olive)),
     rust: [crownOf(40, 10, K.autumn)],
     olivePine: pines([[5, 8]], 73, K.olivePine),
-    edge: [6, 7, 8, 8, 9].map((r, i) => st(broadleaf(60 + i, r, i === 3 ? K.olive : K.broadleaf, { trunk: true, shadow: true, snow, lift: r < 8 ? 5 : 6 }))),
+    edge: [6, 7, 8, 8, 9].map((r, i) => broadleaf(60 + i, r, i === 3 ? K.olive : K.broadleaf, { trunk: true, shadow: true, snow, lift: r < 8 ? 5 : 6 })),
     edgePine: pines([[6, 8], [9, 7], [12, 6, 3], [3, 9, 5]], 100, K.conifer, true),
     bare: [24, 21, 18, 15].map((h, i) => st(bare(110 + i, h, CANOPY.dead, snow, true))),
     saplings: [
       st(pine(19, 4, K.conifer, 120, true, snow, 3)),
       st(pine(17, 5, K.conifer, 121, true, snow, 3)),
-      st(broadleaf(122, 4, K.broadleaf, { trunk: true, shadow: true, snow, lift: 3 })),
-      st(broadleaf(123, 5, K.olive, { trunk: true, shadow: true, snow, lift: 3 })),
+      broadleaf(122, 4, K.broadleaf, { trunk: true, shadow: true, snow, lift: 3 }),
+      broadleaf(123, 5, K.olive, { trunk: true, shadow: true, snow, lift: 3 }),
       st(bare(124, 11, CANOPY.dead, snow, true)),
     ],
   };
