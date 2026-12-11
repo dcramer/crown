@@ -123,8 +123,10 @@ export const USE = {
   cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 3, after: 12 }),
   bocage: defineUsage({ id: 'bocage.blows', about: 'ranged blows softened behind a bank or in a crater', people: 'coin', maps: ['tithe'], feature: 'bocage', min: 1, after: 12 }),
   pavise: defineUsage({ id: 'pavises.planted', about: 'Pavises raised', people: 'coin', min: 1, after: 12 }),
-  // (a pin takes nine volleys running, so it comes about once in two games: balance round 2)
-  pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 0.5, after: 20 }),
+  // (a pin takes nine volleys running, so it comes about once in two games: balance round 2. 48 `company` games: 0.96 a
+  // game, none in 28: a window of ten fell under 0.5 one time in five, one of twenty under 0.25 one in 110; src/scenarios.ts
+  // `company` plays twenty)
+  pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 0.25, after: 20 }),
   retreat: defineUsage({ id: 'squads.retreated', about: 'squads sent home on Retreat', people: 'coin', min: 1, after: 12 }),
   signed: defineUsage({ id: 'contract.signed', about: 'Contracts signed', people: 'coin', min: 0.5, after: 20 }),
   called: defineUsage({ id: 'callins.made', about: 'call-ins paid in Renown', people: 'coin', min: 0.5, after: 20 }),

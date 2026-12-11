@@ -70,8 +70,11 @@ export interface Minute {
 /** The ultimates (a champion is any other hero). */
 const ULTIMATES = new Set(['tusker', 'colossus', 'priestess', 'hand']);
 
-/** Units that aren't soldiers for this report: workers, wagons, critters, summons. */
-const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout', 'ancient']);
+/**
+ * Units that aren't soldiers for this report: workers, wagons, critters, summons, and the Gnash's Yak (a Yurt packed
+ * up: the AI keeps a spare one waiting at home against the Yurt's loss, and `long` #1 counted it idle 6% of a game).
+ */
+const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout', 'ancient', 'camp']);
 /** A worker standing idle, not counting a Night Elm Whisp resting in a tree: that is its aether (Elms.ts). */
 /** Does this people have anything to spend aether on: a building, a unit it trains or a research that costs some? */
 /**
@@ -305,7 +308,8 @@ export class IdleSampler {
       heldShare: r2(s.held / Math.max(1, s.soldierN)),
       idleLong: r2(s.idleLong / Math.max(1, s.soldierN)),
       goldLate: Math.round(s.gold / Math.max(1, s.goldN)),
-      aetherLate: spendsAether(this.game.players[team].faction) && s.oilN ? Math.round(s.oil / s.oilN) : null,
+      // (judged on a minute of samples or more: a Hivemaw that stood 20 s before the base fell read 1,663 from two)
+      aetherLate: spendsAether(this.game.players[team].faction) && s.oilN >= 6 ? Math.round(s.oil / s.oilN) : null,
       capped: r2(s.capped / Math.max(1, s.cappedN)),
       firstSoldier: this.first[team] === null ? null : r2(this.first[team]!),
       producers: r2(s.producers / n),

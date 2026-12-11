@@ -62,7 +62,8 @@ function run(hidden: 'corner' | 'beside') {
   const { s, g, army } = play(hidden);
   const out: string[] = [];
   let near = 0;
-  for (let t = 0; t < 360; t++) {
+  // (eight minutes: the push first passes the riders about minute six, sooner or later as its base is laid out)
+  for (let t = 0; t < 480; t++) {
     s.step(1);
     if (seen(g, army)) break;
     if (g.players[1].units.some((u) => !u.dead && !u.isWorker && army.some((x) => x.distTo(u.pos.x, u.pos.z) < 16 * TILE))) near++;

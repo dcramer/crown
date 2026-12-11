@@ -14,6 +14,7 @@ import { dhypot } from '../core/dmath';
 import { free, holdGold, type Core, type Plan } from './People';
 import { gnashBuild } from './GnashAI';
 import { Mining } from './Mining';
+import { townSpot } from './Town';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
 export interface EconomyHost extends Core {
@@ -250,14 +251,30 @@ export class Economy {
         w = u;
       }
     }
-    // no free hands: the miner nearest the site gives up its trip for the job
-    if (!w) w = this.mining?.nearestMiner(cx, cz) ?? null;
-    if (!w) {
+    // no free hands, or only far ones (a Whisp drawing aether in a far wood walked two minutes to a Moonwell a raid had
+    // razed, the side capped the while, with hands at the veins beside it): the miner nearest the site gives up its trip
+    if (!w || wd > 24 * TILE) {
+      const m = this.mining?.nearestMiner(cx, cz);
+      if (m && (!w || dhypot(m.pos.x - cx, m.pos.z - cz) < wd)) w = m;
+    }
+    if (!w || (wd > 24 * TILE && !this.mining)) {
       // or the crew nearest the site gives one up
-      const works = p.buildings.filter((b) => !b.dead && b.def.crew && b.def.crewYield && b.inside > 0).sort((a, b) => a.distTo(cx, cz) - b.distTo(cx, cz))[0];
-      if (works) w = p.units.find((u) => !u.dead && u.inside === works) ?? null;
-      if (!w || !works) return false;
-      w.ejectFrom(works);
+      let works: Building | null = null,
+        bd = w ? wd : Infinity;
+      for (const b of p.buildings) {
+        if (b.dead || !b.def.crew || !b.def.crewYield || b.inside <= 0) continue;
+        const d = b.distTo(cx, cz);
+        if (d < bd) {
+          bd = d;
+          works = b;
+        }
+      }
+      const hand = works && p.units.find((u) => !u.dead && u.inside === works);
+      if (hand) {
+        hand.ejectFrom(works!);
+        w = hand;
+      }
+      if (!w) return false;
     }
     w.command({ type: 'build', key, tx: spot[0], tz: spot[1] });
     // its gold is held from now, not from the next think: in this one the army spent it on a soldier, the builder came
@@ -322,12 +339,19 @@ export class Economy {
     return n;
   }
 
-  /** Production buildings this people trains its soldiers at (not a Chapel kept for two Friars). */
+  /**
+   * Production buildings this people trains its soldiers at now (not a Chapel kept for two Friars, nor a Maw before
+   * the Spawning Floe: nothing hatches there yet, and counted, it let a Maw claim go before the Floe at one Tithefields
+   * seat, the first Rimeling at minute 3.7).
+   */
   producers() {
-    return this.p.buildings.filter((b) => !b.dead && b.built && (!isSeat(b.key) || this.g.swarm.isMaw(b)) && !!b.def.trains?.length && this.ai.plan.mix(b).length > 0);
+    const p = this.p;
+    return p.buildings.filter((b) => !b.dead && b.built && (!isSeat(b.key) || this.g.swarm.isMaw(b)) && !!b.def.trains?.length && this.ai.plan.mix(b).some(([k]) => p.meets(unitDef(p.faction, k).requires)));
   }
 
   /** Gold held back for a tier (once an army stands) and for the plan's champion. */
+  /** The part of the reserve held for the next tier (this think). */
+  private tierHeld = 0;
   private planReserve(hall: Building) {
     this.supplyShort = false;
     this.reserve = { ...ZERO };
@@ -336,6 +360,7 @@ export class Economy {
       const c = this.bdef(tier).cost;
       this.reserve = { gold: holdGold(this.p, c), oil: c.oil };
     }
+    this.tierHeld = this.reserve.gold;
     this.reserve.gold += this.ai.plan.reserve();
     this.reserve.oil += this.ai.plan.reserveAether();
     this.reserve.gold += this.ai.aether.held;
@@ -480,7 +505,9 @@ export class Economy {
       return this.findSpot(k, hall.cx + (dx / d) * r, hall.cz + (dz / d) * r, 0, 8);
     }
     // (a seat wants room: search further out)
-    return isSeat(k) ? this.findSpot(k, hall.cx, hall.cz, 10, 30) : this.findSpot(k, hall.cx, hall.cz, 5, 16);
+    if (isSeat(k)) return this.findSpot(k, hall.cx, hall.cz, 10, 30);
+    this.nearKeep(hall.cx, hall.cz);
+    return townSpot(this.g, this.p, hall, k, this) ?? this.findSpot(k, hall.cx, hall.cz, 5, 16);
   }
 
   /** Lionguard and Tuskborn watchtowers grow into bow or bombard towers once gold allows. */
@@ -568,7 +595,9 @@ export class Economy {
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)
     // (after what's already held back this think: the farm, a builder on its way, a tier, a champion)
-    const free = p.gold - this.reserve.gold;
+    // (with hands standing idle the works comes before the tier: an Empire saving for its Keep stood five Villeins
+    // idle three minutes on the Tithefields once its back vein ran dry)
+    const free = p.gold - this.reserve.gold + (this.spareHands ? this.tierHeld : 0);
     if (vein && free < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
     if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) || this.ai.plan.claimVein(vein) : this.go('mineworks', vein))) {
       if (!home(vein)) {
@@ -628,6 +657,11 @@ export class Economy {
       const s = this.g.map.starts[t];
       if (b.distTo(tc(s.tx + 2), tc(s.tz + 2)) < d) return false;
     }
+    // (nor a living ally's home vein: its own miners fill it)
+    for (const q of this.g.players) {
+      const s = this.g.map.starts[q.team];
+      if (q.team !== this.p.team && !q.defeated && s && this.g.allied(q.team, this.p.team) && b.distTo(tc(s.tx + 2), tc(s.tz + 2)) < d) return false;
+    }
     return true;
   }
 
@@ -679,14 +713,10 @@ export class Economy {
 
   /** Spiral search for a free footprint that keeps veins and halls reachable and leaves a ring clear. */
   findSpot(key: BuildingKey, x: number, z: number, minR: number, maxR: number): [number, number] | null {
-    const g = this.g;
     const size = this.bdef(key).size;
     const cx = Math.floor(x / TILE),
       cz = Math.floor(z / TILE);
-    const near = (b: Building) => dhypot(b.cx - x, b.cz - z) < 50;
-    const mines = this.veins.filter(near).concat(this.p.buildings.filter((b) => !b.dead && b.key === 'mineworks' && near(b)));
-    const halls = this.seats.filter((b) => !b.dead && near(b));
-    const keepOut = mines.concat(halls);
+    this.nearKeep(x, z);
     const cands: [number, number, number][] = [];
     for (let r = minR; r <= maxR; r++)
       for (let dz = -r; dz <= r; dz++)
@@ -695,25 +725,35 @@ export class Economy {
           cands.push([cx + dx - Math.floor(size / 2), cz + dz - Math.floor(size / 2), r + srand() * 1.5]);
         }
     cands.sort((a, b) => a[2] - b[2]);
-    for (const [tx, tz] of cands) {
-      if (key !== 'hall') {
-        let bad = false;
-        for (const k of keepOut) {
-          const gap = k.key === 'goldmine' || k.key === 'mineworks' ? 2 : 1;
-          if (tx < k.tx + k.size + gap && tx + size + gap > k.tx && tz < k.tz + k.size + gap && tz + size + gap > k.tz) bad = true;
-        }
-        // keep a corridor free between halls and mines
-        if (!bad) for (const h of halls) for (const m of mines) if (dhypot(h.cx - m.cx, h.cz - m.cz) < 30 && segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) bad = true;
-        if (bad) continue;
-      }
-      if (!g.canPlace(this.p.team, key, tx, tz)) continue;
-      if (!this.ringClear(tx, tz, size)) continue;
-      return [tx, tz];
-    }
+    for (const [tx, tz] of cands) if (this.fits(key, tx, tz, size) && this.ringClear(tx, tz, size)) return [tx, tz];
     return null;
   }
 
-  private ringClear(tx: number, tz: number, size: number) {
+  private mines: Building[] = [];
+  private halls: Building[] = [];
+  /** The veins, works and seats within reach of a search about (x, z), for `fits` to keep clear. */
+  nearKeep(x: number, z: number) {
+    const near = (b: Building) => dhypot(b.cx - x, b.cz - z) < 50;
+    const mines = this.mines,
+      halls = this.halls;
+    mines.length = halls.length = 0;
+    for (const b of this.veins) if (near(b)) mines.push(b);
+    for (const b of this.p.buildings) if (!b.dead && b.key === 'mineworks' && near(b)) mines.push(b);
+    for (const b of this.seats) if (!b.dead && near(b)) halls.push(b);
+  }
+
+  /** A footprint that may stand: off the veins and seats (`nearKeep` first), off the lanes between them, placeable. */
+  fits(key: BuildingKey, tx: number, tz: number, size: number) {
+    if (key !== 'hall') {
+      for (const k of this.mines) if (overlaps(k, k.key === 'goldmine' || k.key === 'mineworks' ? 2 : 1, tx, tz, size)) return false;
+      for (const k of this.halls) if (overlaps(k, 1, tx, tz, size)) return false;
+      // keep a corridor free between halls and mines
+      for (const h of this.halls) for (const m of this.mines) if (dhypot(h.cx - m.cx, h.cz - m.cz) < 30 && segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) return false;
+    }
+    return this.g.canPlace(this.p.team, key, tx, tz);
+  }
+
+  ringClear(tx: number, tz: number, size: number) {
     const m = this.g.map;
     for (let z = tz - 1; z <= tz + size; z++)
       for (let x = tx - 1; x <= tx + size; x++) {
@@ -722,6 +762,11 @@ export class Economy {
       }
     return true;
   }
+}
+
+/** A footprint within `gap` tiles of a building's. */
+function overlaps(k: Building, gap: number, tx: number, tz: number, size: number) {
+  return tx < k.tx + k.size + gap && tx + size + gap > k.tx && tz < k.tz + k.size + gap && tz + size + gap > k.tz;
 }
 
 function segHitsRect(ax: number, az: number, bx: number, bz: number, tx: number, tz: number, size: number) {

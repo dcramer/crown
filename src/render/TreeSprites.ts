@@ -1,6 +1,6 @@
 /**
  * The woods (`?trees=baked` for the old way): the woods' trees and the boulders drawn as sprites standing in
- * the scene instead of baked into the ground, so they can carry 2× art (public/gen/trees/, PixelLab;
+ * the scene instead of baked into the ground, so they can carry 2× or 4× art (public/gen/trees/, PixelLab;
  * world/PixelTerrain.ts SPRITE_ART, toned by the map's theme as its painter tones ours) and sort
  * with units by their foot. The painter (world/PixelTerrain.ts `spriteAt`) still lays their cast shadows and the
  * wood's floor and records where each stands; this draws them in one instanced batch, two draws a frame.
@@ -17,7 +17,9 @@ import { PPU } from './Renderer';
 import { SHADOW } from '../pixel/trees';
 import type { PixelTerrain } from '../world/PixelTerrain';
 
-const ATLAS_W = 512;
+const ATLAS_W = 1024;
+/** Atlas texels an art pixel: the units' and buildings' density, so 4× trees keep theirs (2× art and ours are doubled). */
+const D = 4;
 /** The frame alpha a unit's pixel takes behind a crown (render/Renderer.ts reads it back: 24/255 its body, ≈35/255 its paint). */
 const XRAY = 24 / 255;
 
@@ -43,7 +45,7 @@ void main() {
   // art px over a foot one row deep, so on screen it covers what the baked one did
   vec3 wp = vec3((aA.x - aC.x + lx) / ${PPU.toFixed(1)}, (aC.y + 1.0 - r) / ${PPU.toFixed(1)}, (aA.y + 1.0) / ${PPU.toFixed(1)});
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vUv = (aB.xy + vec2(aA.z > 0.5 ? aB.z - lx : lx, r) * 2.0) / uAtlas;
+  vUv = (aB.xy + vec2(aA.z > 0.5 ? aB.z - lx : lx, r) * ${D.toFixed(1)}) / uAtlas;
   vShade = aA.w;
   vSides = aC.z;
 }`;
@@ -68,7 +70,7 @@ void main() {
       : `
   // ink between crowns in a wood is a deep-green seam, so a stand reads as one mass outlined only at its rim
   if (vSides > 0.5 && ink(c)) {
-    vec2 t = 2.0 / uAtlas;
+    vec2 t = ${D.toFixed(1)} / uAtlas;
     vec4 l = texture2D(map, vUv - vec2(t.x, 0.0)), rr = texture2D(map, vUv + vec2(t.x, 0.0));
     float n = (leafy(l) > 0.5 || ink(l) ? 1.0 : 0.0) + (leafy(rr) > 0.5 || ink(rr) ? 1.0 : 0.0)
       + leafy(texture2D(map, vUv - vec2(0.0, t.y))) + leafy(texture2D(map, vUv + vec2(0.0, t.y)));
@@ -100,13 +102,13 @@ export class TreeSprites {
     scene: THREE.Scene,
     private terrain: PixelTerrain,
   ) {
-    // a shelf of cells, each the stamp at 2× with a clear texel round it
+    // a shelf of cells, each the stamp at D with a clear texel round it
     let x = 0,
       y = 0,
       row = 0;
     for (const { st } of terrain.spriteKinds) {
-      const w = st.pix.w * 2 + 2,
-        h = st.pix.h * 2 + 2;
+      const w = st.pix.w * D + 2,
+        h = st.pix.h * D + 2;
       if (x + w > ATLAS_W) (x = 0), (y += row), (row = 0);
       this.cells.push({ x: x + 1, y: y + 1, w: st.pix.w, h: st.pix.h, ax: st.ax, ay: st.ay });
       x += w;
@@ -124,22 +126,26 @@ export class TreeSprites {
       for (let py = 0; py < h; py++)
         for (let px = 0; px < w; px++) {
           // doubled by Scale2x (EPX), as the ground's shader doubles the baked woods at density 2 (PixelTerrain.ts): a
-          // stepped edge becomes a 2px diagonal, not a 4px stair
+          // stepped edge becomes a 2px diagonal, not a 4px stair; then each of those texels is D/2 across
           const P = at(px, py),
             A = at(px, py - 1),
             B = at(px + 1, py),
             C = at(px - 1, py),
-            D = at(px, py + 1);
-          const q = [C === A && C !== D && A !== B ? A : P, A === B && A !== C && B !== D ? B : P, D === C && D !== B && C !== A ? C : P, B === D && B !== A && D !== C ? D : P];
+            E = at(px, py + 1);
+          const q = [C === A && C !== E && A !== B ? A : P, A === B && A !== C && B !== E ? B : P, E === C && E !== B && C !== A ? C : P, B === E && B !== A && E !== C ? E : P];
           for (let j = 0; j < 4; j++) {
             if (!q[j]) continue;
             const v = this.colour(q[j], raw),
-              [r, g, b] = v;
-            const o = ((cell.y + py * 2 + (j >> 1)) * ATLAS_W + cell.x + px * 2 + (j & 1)) * 4;
-            data[o] = r;
-            data[o + 1] = g;
-            data[o + 2] = b;
-            data[o + 3] = texel(v);
+              [r, g, b] = v,
+              n = D / 2;
+            for (let dy = 0; dy < n; dy++)
+              for (let dx = 0; dx < n; dx++) {
+                const o = ((cell.y + (py * 2 + (j >> 1)) * n + dy) * ATLAS_W + cell.x + (px * 2 + (j & 1)) * n + dx) * 4;
+                data[o] = r;
+                data[o + 1] = g;
+                data[o + 2] = b;
+                data[o + 3] = texel(v);
+              }
           }
         }
     });
@@ -186,9 +192,47 @@ export class TreeSprites {
     this.mark.renderOrder = 1.31;
     scene.add(this.mark);
     void this.loadGen();
+    void this.loadHi();
   }
 
-  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled). The images decode off the
+  /** Our stamps drawn at this density (pixel/trees.ts `hi`) replace their doubled selves, built and folded in a couple
+   * of milliseconds a frame and uploaded once, off the first frame's path: built in one go they cost the startup a
+   * few hundred milliseconds under load. */
+  private async loadHi() {
+    const data = this.atlas.image.data as Uint8Array;
+    const W = this.atlas.image.width;
+    let slice = performance.now(),
+      any = false;
+    for (const [k, { st, raw }] of this.terrain.spriteKinds.entries()) {
+      if (!st.hi) continue;
+      if (performance.now() - slice > 2) {
+        await new Promise((r) => setTimeout(r));
+        if (this.stopped) return;
+        slice = performance.now();
+      }
+      const hi = st.hi(),
+        cell = this.cells[k];
+      if (hi.w !== cell.w * D || hi.h !== cell.h * D) continue;
+      for (let y = 0; y < hi.h; y++)
+        for (let x = 0; x < hi.w; x++) {
+          const c = hi.px[y * hi.w + x] & 0xffffff,
+            o = ((cell.y + y) * W + cell.x + x) * 4;
+          if (!hi.px[y * hi.w + x] || c === SHADOW) {
+            data[o + 3] = 0;
+            continue;
+          }
+          const v = this.colour(c, raw);
+          data[o] = v[0];
+          data[o + 1] = v[1];
+          data[o + 2] = v[2];
+          data[o + 3] = texel(v);
+        }
+      any = true;
+    }
+    if (any) this.atlas.needsUpdate = true;
+  }
+
+  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled, or drawn at this density). The images decode off the
    * main thread, and are folded in a couple of milliseconds a frame and uploaded once: done in one go, the first second
    * of a battle (and the title behind it) dropped a frame. */
   private async loadGen() {
@@ -202,25 +246,29 @@ export class TreeSprites {
     } catch {
       return;
     }
-    const jobs = this.terrain.spriteKinds.flatMap(({ id, raw }, k) => {
+    const jobs = this.terrain.spriteKinds.flatMap(({ id, st, raw }, k) => {
+      // (our crowns drawn at this density outdo the 2× generated ones)
+      if (st.hi) return [];
       // a stone lying in grass is its boulder lifted toward the sward, as the painter tints ours (PixelTerrain.ts)
       const stone = id.startsWith('fieldStone-') && !meta.stamps[id];
       const src = stone ? id.replace('fieldStone', 'boulder') : id;
       const m = meta.stamps[src],
         cell = this.cells[k];
-      if (!m || m.w !== cell.w * 2 || m.h !== cell.h * 2) return [];
+      // (4× art fills its cell texel for texel; 2× art is doubled)
+      const s = m ? (cell.w * D) / m.w : 0;
+      if (!m || (s !== 1 && s !== 2) || m.h * s !== cell.h * D) return [];
       const bitmap = fetch(`${base}${src}.png`)
         .then((r) => r.blob())
         .then((b) => createImageBitmap(b))
         .catch(() => null);
-      return [{ raw, stone, m, cell, bitmap }];
+      return [{ raw, stone, m, s, cell, bitmap }];
     });
     const cv = document.createElement('canvas');
     const ctx = cv.getContext('2d', { willReadFrequently: true })!;
     const data = this.atlas.image.data as Uint8Array;
     const W = this.atlas.image.width;
     let slice = performance.now();
-    for (const { raw, stone, m, cell, bitmap } of jobs) {
+    for (const { raw, stone, m, s, cell, bitmap } of jobs) {
       const im = await bitmap;
       if (this.stopped) return;
       if (!im) continue;
@@ -235,9 +283,9 @@ export class TreeSprites {
       im.close();
       const d = ctx.getImageData(0, 0, m.w, m.h).data;
       const lift = (v: number) => (stone ? Math.min(255, Math.floor(v * 0.8 + 40)) : v);
-      for (let y = 0; y < m.h; y++)
-        for (let x = 0; x < m.w; x++) {
-          const i = (y * m.w + x) * 4,
+      for (let y = 0; y < m.h * s; y++)
+        for (let x = 0; x < m.w * s; x++) {
+          const i = (((y / s) | 0) * m.w + ((x / s) | 0)) * 4,
             o = ((cell.y + y) * W + cell.x + x) * 4;
           const on = d[i + 3] > 127;
           const v = this.colour((lift(d[i]) << 16) | (lift(d[i + 1]) << 8) | lift(d[i + 2]), raw);

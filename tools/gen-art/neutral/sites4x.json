@@ -1,0 +1,573 @@
+{
+ "about": "The world's sites at 4x (sites4x.py): each its 2x sheet's drawing (public/gen/neutral at 2x before this) cropped, enlarged (nearest) and redrawn by one edit_image_pro_flash call, or a state inpainted (inpaint_image_pro_flash) over its plain look where our own state differs. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+ "sites": {
+  "goldmine-0": {
+   "canvas": [
+    192,
+    264
+   ],
+   "at": [
+    -4,
+    26
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "48f90c9b-cfce-4530-852c-ec9f478245e6",
+   "what": "a gold mine"
+  },
+  "goldmine-0-thin": {
+   "canvas": [
+    192,
+    264
+   ],
+   "at": [
+    -4,
+    26
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "c7b1feb4-322e-4abb-99df-2f7f4b6e8a74",
+   "what": "a gold mine running thin"
+  },
+  "goldmine-0-spent": {
+   "canvas": [
+    192,
+    264
+   ],
+   "at": [
+    -4,
+    28
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "0797e3e0-37c6-457f-8e2b-4225fe9c6d5f",
+   "what": "a worked-out, abandoned gold mine"
+  },
+  "village-0": {
+   "canvas": [
+    192,
+    288
+   ],
+   "at": [
+    -4,
+    42
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "c52cf231-7951-4d98-91ab-915e4a82ad92",
+   "what": "a small village"
+  },
+  "lair-0": {
+   "canvas": [
+    192,
+    240
+   ],
+   "at": [
+    -2,
+    -2
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "536cb27e-4b9a-4c4d-9bda-bf97c9846555",
+   "what": "a monster lair"
+  },
+  "rocks-0": {
+   "canvas": [
+    256,
+    296
+   ],
+   "at": [
+    2,
+    24
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "9f528fde-c03a-4a3e-90f4-91e305ecebb0",
+   "what": "a rockfall"
+  },
+  "leystone-0": {
+   "canvas": [
+    128,
+    184
+   ],
+   "at": [
+    -2,
+    30
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "b7753306-2150-4ec6-b79e-5b3007a65a21",
+   "what": "a ley stone circle"
+  },
+  "watchstone-0": {
+   "canvas": [
+    64,
+    152
+   ],
+   "at": [
+    0,
+    2
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "50712226-4699-42c7-a014-0a74ee243c21",
+   "what": "a standing stone"
+  },
+  "relic-0": {
+   "canvas": [
+    64,
+    184
+   ],
+   "at": [
+    0,
+    18
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "1a6fe23f-72a8-484d-8568-45dd7ae22a07",
+   "what": "a relic on a plinth"
+  },
+  "crate-0": {
+   "canvas": [
+    64,
+    80
+   ],
+   "at": [
+    4,
+    8
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "3cff930d-305d-4dda-a07d-492d8e37e421",
+   "what": "a strongbox"
+  },
+  "bridge-0": {
+   "canvas": [
+    64,
+    120
+   ],
+   "at": [
+    8,
+    4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "f4a9d5f5-e860-46e0-8d33-0a3369c387e4",
+   "what": "a bridge post"
+  },
+  "watchfire-0": {
+   "canvas": [
+    128,
+    240
+   ],
+   "at": [
+    -2,
+    0
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "20337149-4cc5-4689-87d9-24d08b484d4a",
+   "what": "a ruined watch tower"
+  },
+  "pumphouse-0": {
+   "canvas": [
+    128,
+    192
+   ],
+   "at": [
+    -2,
+    6
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "e1da159c-fce7-41bb-bdf4-62752ba0f074",
+   "what": "a ruined pump house"
+  },
+  "mendinghouse-0": {
+   "canvas": [
+    128,
+    168
+   ],
+   "at": [
+    -2,
+    0
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "6c87fbae-9013-49f3-88f3-332bc54aa9b4",
+   "what": "a small mending house"
+  },
+  "goldmine-1": {
+   "base": "goldmine-0",
+   "window": [
+    0,
+    28,
+    192,
+    264
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "f515e456-64c0-4a93-8f0d-edf98cd164ec",
+   "what": "A gold mine struck rich: bright glowing seams of gold through the stone, the ore heap spilling bright nuggets",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "goldmine-1-thin": {
+   "base": "goldmine-0-thin",
+   "window": [
+    20,
+    28,
+    172,
+    136
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "ccbcef8e-0b11-4dcb-abf3-c0b462c2240e",
+   "what": "A thinning mine struck rich: bright glowing seams of gold through the stone",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "rocks-1": {
+   "base": "rocks-0",
+   "window": [
+    0,
+    84,
+    256,
+    244
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "c4563530-c6d2-4069-b373-246bd00bfbcd",
+   "what": "Deep dark cracks split the boulders",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "rocks-2": {
+   "base": "rocks-1",
+   "window": [
+    0,
+    44,
+    256,
+    244
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "aad312c5-f700-40e3-8a61-71d17094b9f1",
+   "what": "More cracks, on rocks-1s",
+   "mask": "where our rocks-2 differs from our rocks-1, grown a pixel, at 4x"
+  },
+  "watchstone-1": {
+   "base": "watchstone-0",
+   "window": [
+    0,
+    4,
+    64,
+    152
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "365f48cb-9acd-46c2-a880-08dda2789040",
+   "what": "A claimed stone: a team pennant at its tip and a team band round it",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "village-1": {
+   "base": "village-0",
+   "window": [
+    0,
+    148,
+    192,
+    288
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 11,
+   "job": "4438e1de-9ee4-433d-af21-22502e679a27",
+   "what": "A market village: stalls with team awnings before the cottages",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x",
+   "rerolled": "seed 7 put team cloth on a thatched roof"
+  },
+  "lair-1": {
+   "base": "lair-0",
+   "window": [
+    0,
+    112,
+    192,
+    236
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "6551b38b-120d-48d3-99bd-5096628fd349",
+   "what": "A Restless Den: more skulls on poles, bones and a broken fence at its threshold",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "lair-2": {
+   "base": "lair-0",
+   "window": [
+    0,
+    40,
+    192,
+    240
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "186a21b3-949c-4582-aaa5-a7182d045754",
+   "what": "A Hungry Den: black banners on poles and a heap of skulls at its threshold",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "derrick-0": {
+   "canvas": [
+    128,
+    232
+   ],
+   "at": [
+    0,
+    -4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "294b3473-31d3-4bfe-a4fd-81366ec8db61",
+   "what": "an oil derrick",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "infirmary-0": {
+   "canvas": [
+    128,
+    192
+   ],
+   "at": [
+    -4,
+    -4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "e4d016c9-2d0b-4e4c-911d-cbc65270b301",
+   "what": "a field infirmary",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "spring-0": {
+   "canvas": [
+    128,
+    160
+   ],
+   "at": [
+    0,
+    16
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "a47ad896-96f4-48fe-8d76-19490560d1fd",
+   "what": "a healing spring",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "pool-0": {
+   "canvas": [
+    128,
+    160
+   ],
+   "at": [
+    0,
+    16
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "71406163-3f52-4b68-8256-ebb872fc3ab6",
+   "what": "a mana pool",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "wallow-0": {
+   "canvas": [
+    128,
+    136
+   ],
+   "at": [
+    0,
+    28
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "3034e5fb-3e15-45a7-8df5-fda4811050fd",
+   "what": "a boar wallow",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "door-0": {
+   "canvas": [
+    128,
+    208
+   ],
+   "at": [
+    0,
+    0
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "2acdad70-51df-4c3c-bf1e-8af05fd9911d",
+   "what": "a fold door",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "post-0": {
+   "canvas": [
+    128,
+    144
+   ],
+   "at": [
+    4,
+    4
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "cb1cfc7e-d4a2-423e-9f5b-16b61845cb02",
+   "what": "a hireling post",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "muster-0": {
+   "canvas": [
+    128,
+    216
+   ],
+   "at": [
+    0,
+    48
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "34d259da-8bec-4ff2-98e4-e5c249b8c5a4",
+   "what": "muster stones",
+   "from": "our 1x sprite (ours/), enlarged 4x",
+   "fixed": "the edit cleared the pennant inside its outline as background: each row filled between its drawn edges in team paint, darker downward"
+  },
+  "altar-0": {
+   "canvas": [
+    128,
+    160
+   ],
+   "at": [
+    4,
+    36
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "39b9e019-e25e-4c57-a118-b367ab9282f5",
+   "what": "a stone altar",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "shrine-0": {
+   "canvas": [
+    128,
+    216
+   ],
+   "at": [
+    0,
+    92
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "eec65dcc-29ec-4183-92ac-abf4a538958b",
+   "what": "an empty relic shrine",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "wreck-0": {
+   "canvas": [
+    128,
+    168
+   ],
+   "at": [
+    4,
+    8
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "2ceb2975-23f0-434c-9d5d-effd34ff76d3",
+   "what": "a wrecked trebuchet",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "wreck-1": {
+   "canvas": [
+    128,
+    168
+   ],
+   "at": [
+    -4,
+    40
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "0fdcca54-1030-425e-899c-28593a3ae8e8",
+   "what": "a wrecked golem",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "leystone-1": {
+   "canvas": [
+    128,
+    136
+   ],
+   "at": [
+    4,
+    32
+   ],
+   "tool": "edit_image_pro_flash",
+   "seed": 7,
+   "job": "c4a6c907-7010-450e-a17d-0be30c366089",
+   "what": "a black seep",
+   "from": "our 1x sprite (ours/), enlarged 4x"
+  },
+  "shrine-16": {
+   "base": "shrine-0",
+   "window": [
+    0,
+    4,
+    128,
+    208
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "582361b1-b423-4082-8d64-9827296c7aaa",
+   "what": "A Relic Shrine holding its relic: a violet reliquary lantern and its shaft of light",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "shrine-1": {
+   "base": "shrine-0",
+   "window": [
+    0,
+    48,
+    128,
+    208
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "30dbdf2e-5b95-451e-9941-b9678268da1a",
+   "what": "A held Relic Shrine: its holder's pennant",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "wreck-2": {
+   "base": "wreck-0",
+   "window": [
+    0,
+    0,
+    128,
+    148
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "8968512e-a5f6-4be7-a865-699c25759673",
+   "what": "A trebuchet wreck picked over",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "wreck-3": {
+   "base": "wreck-1",
+   "window": [
+    0,
+    32,
+    128,
+    140
+   ],
+   "tool": "inpaint_image_pro_flash",
+   "seed": 7,
+   "job": "0ef890d1-4c5d-46d6-b51f-8ed7fed96d1d",
+   "what": "A golem wreck picked over",
+   "mask": "where our own state differs from our base, grown a pixel, at 4x"
+  },
+  "shrine-17": {
+   "base": "shrine-16",
+   "from": "shrine-1",
+   "over": "shrine-0",
+   "what": "A held Relic Shrine holding its relic: shrine-1s pennant on shrine-16, no call"
+  }
+ },
+ "prompt": "This is a pixel-art sprite of {what} enlarged to twice its size, so every pixel is a 2x2 block. Redraw it as finely detailed crisp pixel art at this full resolution, single-pixel outlines and fine texture, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size, colours and place of every part. Then the look's own description (prompts.json), light from the upper left, grim muted colours, dark outline."
+}

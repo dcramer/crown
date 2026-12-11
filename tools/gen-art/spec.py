@@ -13,17 +13,26 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
   `--still` lays the idle into every action's columns (a look not yet animated, for the lineups and a still crowd).
   `clips` {walk, attack}: the PixelLab animations (raw/<id>/<state>/animations/<name>/<dir>/frame_NNN.png, frame 0 the
   rotation it was drawn from, which places the clip); a facing with none takes its mirror's, flipped (W, SW, NW from
-  E, SE, NE). `strays` (the spec's or a unit's): loose bits clear of the figure dropped from clip frames. `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's). `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
+  E, SE, NE). `strays` (the spec's or a unit's): loose bits clear of the figure dropped from clip frames. `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's); a number also takes out colours the idle doesn't wear. `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
   and scorches, for machines). `recoil`: a gun's attack drawn as its kick from the idle, not a clip.
 - Buildings: the look cropped to its pixels, standing on its own bottom row; `ay` is that row less the footprint's
   depth, as sprites.ts anchors ours; `d` its texels per 1× pixel (2, or 4 to match the units at density 4); `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
 - `rear` (a unit's): its back facings (NE, N, NW) with the cream cloth darkened and, with `cross`, the team's cross on
   the back (`rear()`), since cream from behind reads as bare skin at game size.
 - `alias` {look: look}: a squad's other men, a gun's second look and the camp's loads wear the first look's sheet.
+- A seat's tiers parted without a call (the Night Elms' three trees, which PixelLab drew as one): `raise` {box, by} a
+  part above the rest (a dead fork over a crown) stretched upward; `crown` {seam, scale, blend} everything above the seam
+  scaled about its middle, eased back to 1 over `blend` so the trunk doesn't kink; `fringe` {...} moss strands and
+  lanterns hung from the crown's lower edge. Leaves are told by `hue` [h0, h1] (the night leaf's blue-grey).
 - Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value.
 - `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
   [[h0, h1, k]] another scale for a band of hue (the ochre the night grade's saturation push turns orange).
 - `team` (the spec's, merged with a unit's own): the team paint grown into the cloth round it (`grow`).
+- `lift` (the spec's, merged with a unit's own): a dark people's darkest ramp raised a step and a cool rim inside its
+  outline on the sun's side (`lift()`), so soot and black hide stay apart from forest floor and night.
+- `slump` (the spec's or a unit's): the fall for low beasts, a sag flat instead of the knees-and-lie.
+- `deepen` (the spec's, merged with a unit's own): `lift` the other way, for pale looks on snow and rime: the shading
+  under `shade` sunk `sink` in value, and a one-texel `line` laid outside the outline on the shadow side (down and right).
 """
 import colorsys, json, os, shutil, sys
 from PIL import Image
@@ -181,6 +190,59 @@ def rear(im, rule):
     return im
 
 
+def lift(im, rule):
+    """Soot-black figures off a dark ground: the darkest ramp (value under `dark`, the outline kept) raised `step`, and
+    a one-texel `rim` colour laid inside the outline on the sun's side (up and left) at `k`. Team paint and glow kept."""
+    px = im.load()
+    W, H = im.size
+    dark, step = rule.get('dark', 0.24), rule.get('step', 0.07)
+    rim, k = rule.get('rim', [176, 196, 214]), rule.get('k', 0.45)
+    clear = lambda x, y: not (0 <= x < W and 0 <= y < H) or not px[x, y][3]
+    edge = {(x, y) for y in range(H) for x in range(W) if px[x, y][3] and any(clear(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    out = im.copy()
+    po = out.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a or (x, y) in edge or (r, g) == (255, 0):
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s > 0.5 and v > 0.4:
+                continue
+            if ((x - 1, y) in edge and clear(x - 2, y)) or ((x, y - 1) in edge and clear(x, y - 2)):
+                po[x, y] = tuple(round(c + (t - c) * k) for c, t in zip((r, g, b), rim)) + (255,)
+            elif v < dark:
+                rr, gg, bb = colorsys.hsv_to_rgb(h, s, v + step)
+                po[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), 255)
+    return out
+
+
+def deepen(im, rule, mirror=False):
+    """Pale figures off pale ground: the shading (value under `shade`) a step darker by `sink`, and a one-texel `line`
+    outside the outline on the shadow side (right and below), so bone and ice keep an edge on rime and snow. Team
+    paint and glow kept. `mirror`: a frame to be flipped after, so its line goes on the left."""
+    px = im.load()
+    W, H = im.size
+    shade, sink, line = rule.get('shade', 0.6), rule.get('sink', 0.1), tuple(rule.get('line', [24, 22, 30])) + (255,)
+    solid = lambda x, y: 0 <= x < W and 0 <= y < H and px[x, y][3] > 127
+    out = im.copy()
+    po = out.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a:
+                if solid(x + (1 if mirror else -1), y) or solid(x, y - 1):
+                    po[x, y] = line
+                continue
+            if (r, g) == (255, 0):
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if (s > 0.5 and v > 0.4) or v >= shade:
+                continue
+            rr, gg, bb = colorsys.hsv_to_rgb(h, s, max(0.04, v - sink))
+            po[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), a)
+    return out
+
 def even(n):
     return n + (n & 1)
 
@@ -237,19 +299,25 @@ def strays(f, near=3, small=24):
     return out
 
 
-def nofx(f, idle, dx, dy):
+def nofx(f, idle, dx, dy, far=None):
     """A clip frame without the flash and smoke PixelLab drew into it (the game draws its own: fx/gunsmoke.ts): a fire-hot
-    texel takes the idle's texel under it, or none, and only the figure's largest piece is kept (a puff that broke off)."""
+    texel takes the idle's texel under it, or none, and only the figure's largest piece is kept (a puff that broke off).
+    `far` (a number): so does any texel further than that (summed RGB) from every colour the idle wears, which takes
+    out swooshes, starbursts and props drawn in colours the figure doesn't have (the Gnash)."""
     f = f.copy()
     px, ip = f.load(), idle.load()
     W, H = f.size
+    wears = {ip[x, y][:3] for y in range(idle.height) for x in range(idle.width) if ip[x, y][3]} if far else ()
+    gap = {}
     for y in range(H):
         for x in range(W):
             c = px[x, y]
             if not c[3] or (c[0] == 255 and c[1] == 0 and c[2] >= 240):
                 continue
+            if far and c[:3] not in gap:
+                gap[c[:3]] = min(sum(abs(a - b) for a, b in zip(c, w)) for w in wears)
             h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
-            if (0.01 <= h <= 0.18 and s > 0.3 and v > 0.7) or (v > 0.93 and s < 0.25):
+            if (0.01 <= h <= 0.18 and s > 0.3 and v > 0.7) or (v > 0.93 and s < 0.25) or (far and gap[c[:3]] > far):
                 ix, iy = x - dx, y - dy
                 i = ip[ix, iy] if 0 <= ix < idle.width and 0 <= iy < idle.height else (0, 0, 0, 0)
                 if not i[3] or sum(abs(i[k] - c[k]) for k in range(3)) > 60:
@@ -278,13 +346,25 @@ def nofx(f, idle, dx, dy):
     return f
 
 
-def collapse(fig, wreck):
+def collapse(fig, wreck, slump=False):
     """A short shared fall from the idle (the coordinator: falls may share one): a living thing drops to its knees,
-    leans and lies; a machine or a balloon only sinks and scorches. Team paint keeps its placeholder."""
+    leans and lies; a machine or a balloon only sinks and scorches; a `slump`ing beast (low, long: lying it down would
+    stand it on end) sags flat, spreading and darkening. Team paint keeps its placeholder."""
     W, H = fig.size
     out = []
     for n in range(3):
-        if wreck:
+        if slump:
+            w, h = round(W * (1.04, 1.1, 1.16)[n]), max(1, round(H * (0.72, 0.48, 0.28)[n]))
+            f = fig.resize((w, h), Image.NEAREST)
+            px = f.load()
+            k = 0.86 - 0.12 * n
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = px[x, y]
+                    if a and not (r == 255 and g == 0 and b >= 240):
+                        px[x, y] = (round(r * k), round(g * k), round(b * k), a)
+            out.append((f, (W - w) // 2, 0))
+        elif wreck:
             f = fig.copy()
             px = f.load()
             k = 0.82 - 0.14 * n
@@ -326,10 +406,14 @@ for uid, u in spec['units'].items():
     hues = spec.get('chroma_hues', [])
     rule = {**spec.get('team', {}), **u.get('team', {})} if 'team' in u or 'team' in spec else None
 
-    def prep(path, r):
+    def prep(path, r, mirror=False):
         im = key(Image.open(path), chroma, hues)
         im = grow(im, rule) if rule else im
-        return rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
+        im = rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
+        lf = {**spec.get('lift', {}), **u.get('lift', {})} if 'lift' in u or 'lift' in spec else None
+        im = lift(im, lf) if lf else im
+        dp = {**spec.get('deepen', {}), **u.get('deepen', {})} if 'deepen' in u or 'deepen' in spec else None
+        return deepen(im, dp, mirror) if dp else im
 
     # our facing i is PixelLab's facing i - shift (a look drawn three-quarter turned the whole set one step round)
     src = [DIRS[(i - shift) % 8] for i in range(8)]
@@ -346,7 +430,8 @@ for uid, u in spec['units'].items():
         row = {'idle': [(im, *base)]}
         for act in ('walk', 'attack'):
             name = clips.get(act)
-            fx = (lambda f, i, dx, dy: nofx(f, i, dx, dy)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
+            far = u.get('nofx') if type(u.get('nofx')) in (int, float) else None
+            fx = (lambda f, i, dx, dy: nofx(f, i, dx, dy, far)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
             clean = (lambda f, i, dx, dy: strays(fx(f, i, dx, dy))) if u.get('strays', spec.get('strays')) else fx
             frames = None
             if name:
@@ -362,7 +447,7 @@ for uid, u in spec['units'].items():
                     dx, dy = offset(Image.open(f'{d}/{partner}/frame_000.png').convert('RGBA'), raws[m])
                     frames = []
                     for k in range(1, 5):
-                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png', r), ims[m], dx, dy)
+                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png', r, True), ims[m], dx, dy)
                         rx = -ims[m].width / 2 - dx
                         frames.append((f.transpose(Image.Transpose.FLIP_LEFT_RIGHT), -rx - f.width, -mb[3] - dy))
             if frames is None and act == 'attack' and u.get('recoil'):
@@ -373,7 +458,7 @@ for uid, u in spec['units'].items():
                 frames = [(im, base[0], base[1] - (k % 2)) for k in range(4)]
             row[act] = frames or [(im, *base)] * 4
         fig = im.crop(b)
-        row['die'] = [(f, -cx + b[0] + ox, -f.height + oy) for f, ox, oy in collapse(fig, u.get('wreck', False))]
+        row['die'] = [(f, -cx + b[0] + ox, -f.height + oy) for f, ox, oy in collapse(fig, u.get('wreck', False), u.get('slump', spec.get('slump', False)))]
         cells.append(row)
     sets = [{'action': a, 'n': len(cells[0][a])} for a in ('idle', 'walk', 'attack', 'die')] if animated or still else [{'action': 'idle', 'n': 1}]
     order = [a['action'] for a in sets]
@@ -397,10 +482,147 @@ for uid, u in spec['units'].items():
     meta['units'][uid] = {'key': k, 'variant': v, 'fw': fw, 'fh': fh, 'cols': cols, 'rows': 8, 'sets': sets, 'ax': ax, 'ay': ay}
     print(f'{uid}: cell {fw}x{fh}, anchor {ax},{ay}; at 1x {top / 2:g} tall; ' + ', '.join(f"{a['action']} {a['n']}" for a in sets) + (' (animated)' if animated else ''))
 
+def leafy(c, hue):
+    r, g, b, a = c
+    h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    # (a leaf's dark outline is barely saturated, but still blue)
+    return a > 127 and hue[0] - 0.05 < h < hue[1] + 0.05 and (s_ > 0.12 or v < 0.35)
+
+
+def raise_part(im, rule, hue):
+    """`raise`: the largest piece in `box` (shares of the look) that isn't leaf, stretched upward `by` about the
+    box's foot, drawn behind the rest so the leaves still cover its roots."""
+    w, h = im.size
+    x0, y0, x1, y1 = (round(v * (w if i % 2 == 0 else h)) for i, v in enumerate(rule['box']))
+    by = rule['by']
+    src = im.load()
+    bare = {(x, y) for y in range(y0, y1) for x in range(x0, x1) if src[x, y][3] > 127 and not leafy(src[x, y], hue)}
+    # its largest connected piece (8-way): stray texels round the leaves stay put
+    best, seen = set(), set()
+    for p0 in bare:
+        if p0 in seen:
+            continue
+        piece, todo = set(), [p0]
+        while todo:
+            q = todo.pop()
+            if q in seen or q not in bare:
+                continue
+            seen.add(q)
+            piece.add(q)
+            todo += [(q[0] + dx, q[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        best = max(best, piece, key=len)
+    # and its dark outline, which reads as leaf by hue
+    dim = lambda c: c[3] > 127 and max(c[:3]) < 90
+    for _ in range(2):
+        best |= {(x + dx, y + dy) for x, y in best for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                 if x0 <= x + dx < x1 and y0 <= y + dy < y1 and dim(src[x + dx, y + dy])}
+    pad = round((y1 - y0) * (by - 1))
+    out = Image.new('RGBA', (w, h + pad))
+    part = out.load()
+    for y in range(y0 - pad, y1):
+        sy = int(y1 - (y1 - y) / by)
+        for x in range(x0, x1):
+            if (x, sy) in best:
+                part[x, y + pad] = src[x, sy]
+    rest = im.copy()
+    rp = rest.load()
+    for q in best:
+        rp[q] = (0, 0, 0, 0)
+    out.alpha_composite(rest, (0, pad))
+    return out
+
+
+def crown(im, rule):
+    """`crown`: above `seam` (a share of the height) the look scaled by `scale` about its middle column, easing from
+    the full scale to 1 over the `blend` share above the seam."""
+    w, h = im.size
+    ys, yb, k = rule['seam'] * h, (rule['seam'] - rule['blend']) * h, rule['scale']
+    sc = lambda y: k if y <= yb else (1 + (k - 1) * (ys - y) / (ys - yb) if y < ys else 1)
+    # each source row's height out, summed upward from the seam
+    pos, at = {}, ys
+    for y in range(int(ys), -1, -1):
+        pos[y] = at
+        at -= sc(y)
+    top = min(0, at)
+    W = max(w, int(w * max(k, 1)) + 2)
+    out = Image.new('RGBA', (W, round(h - top)))
+    src, dst = im.load(), out.load()
+    cx, ox, oy = w / 2, (W - w) // 2, -top
+    ys_i = int(ys)
+    for y in range(ys_i + 1, h):
+        for x in range(w):
+            dst[x + ox, y + oy] = src[x, y]
+    rows = sorted(pos)
+    j = 0
+    for yo in range(int(at + 1), ys_i + 1):
+        while j + 1 < len(rows) and pos[rows[j + 1]] <= yo:
+            j += 1
+        y = rows[j]
+        s_ = sc(y)
+        for xo in range(W):
+            x = cx + (xo - ox - cx) / s_
+            if 0 <= x < w:
+                dst[xo, round(yo + oy)] = src[int(x), y]
+    return out
+
+
+def fringe(im, rule, hue):
+    """`fringe`: moss strands hung every `every` texels from the crown's lower edge (above `seam`), `len` [a, b] long,
+    swaying and thinning to a point; `lanterns` of the longest end in a moonlit lantern with a glow."""
+    import math
+    w, h = im.size
+    px = im.load()
+    ys, (a, b), ev = int(rule['seam'] * h), rule['len'], rule['every']
+    light, mid, dark, line = [tuple(c) + (255,) for c in rule['moss']]
+    edge = []
+    for x in range(4, w - 8, ev):
+        x += (x * 7919) % 3
+        for y in range(ys, 0, -1):
+            if leafy(px[x, y], hue) and leafy(px[x, y - 2], hue):
+                edge.append((x, y))
+                break
+    hang = []
+    for x, y in edge:
+        n = a + (x * 2654435761) % (b - a + 1)
+        ph = (x * 37 % 11) / 2
+        for i in range(n):
+            wd = max(1, round(5 * (1 - i / n) + 0.5))
+            sx = x + round(1.6 * math.sin(i / 7 + ph) * i / n)
+            for dx in range(wd):
+                px[sx + dx, y + i] = (light, mid, mid, dark, dark)[min(4, dx * 5 // wd)]
+            for ex in (sx - 1, sx + wd):
+                if px[ex, y + i][3] < 128:
+                    px[ex, y + i] = line
+        hang.append((n, sx, y + n))
+    lit, core, frame = [tuple(c) + (255,) for c in rule['lantern']]
+    glow = lit[:3] + (90,)
+    picks = sorted(sorted(hang, reverse=True)[: rule['lanterns'] * 3], key=lambda t: t[1])[1::3][: rule['lanterns']]
+    for _, x, y in picks:
+        for dy in range(-4, 24):
+            for dx in range(-8, 12):
+                if (dx - 2) ** 2 / 100 + (dy - 10) ** 2 / 196 <= 1 and px[x + dx, y + dy][3] < 200:
+                    px[x + dx, y + dy] = glow
+        for dy in range(2, 20):
+            for dx in range(-3, 8):
+                edge_ = dy in (2, 19) or dx in (-3, 7)
+                px[x + dx, y + dy] = frame if edge_ else (core if 1 <= dx <= 3 and 6 <= dy <= 15 else lit)
+        for dx in range(-1, 6):
+            px[x + dx, y + 1] = frame
+    return im
+
+
 for bid, b in spec['buildings'].items():
     if only and bid not in only:
         continue
     im = key(Image.open(f'{SPEC}/raw/{bid}.png'))
+    im = im.crop(im.getbbox())
+    hue = spec.get('hue', (0.5, 0.7))
+    if 'raise' in b:
+        im = raise_part(im, b['raise'], hue)
+    if 'fringe' in b:
+        im = fringe(im, b['fringe'], hue)
+    if 'crown' in b:
+        im = crown(im, b['crown'])
     im = im.crop(im.getbbox())
     d = b.get('d', 2)
     w, h = -(-im.width // d) * d, -(-im.height // d) * d

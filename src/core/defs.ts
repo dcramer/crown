@@ -708,6 +708,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     castle: { trains: ['worker', 'warden', 'priestess'] },
     // the Ancient of Wynd raises the Night Owl from the Tree of Aches (there is no workshop), the Hippogriff later
     aviary: { trains: ['scout', 'air'], requires: ['keep'] },
+    // the Entangled Vein: the Whisps draw from inside it, so it yields more on its own (balance round 8: nobody walks a load)
+    mineworks: { yields: { gold: 9 } },
     // the Moonwell: more supply than a farm, and a store that mends their own nearby (Elms.ts)
     farm: { food: 6 },
     // the Briar Ward: a living defence that strikes with roots and holds what it hits

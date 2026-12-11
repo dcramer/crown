@@ -115,14 +115,16 @@ function kneel(p: Pix, foot: number): Pix {
 
 /**
  * A building's look at 2× (finished, or a world site at another stage), or null (the Empire's wall). The sheet is `<key>-<n>`: the Empire's Age (`links`'
- * high bits); a Gnash Power Drum's rig (`links` mod 4, hero/gnash.ts), mirrored here on every other run of them as
+ * high bits); a wall's joint mask (`links` mod 16); a Gnash Power Drum's rig (`links` mod 4, hero/gnash.ts), mirrored here on every other run of them as
  * ours is; a Council Mass Exactor's Mark II (`links` 1); 0 for the rest.
  */
 export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = 'built'): Pix | null {
-  // (a ley site in the shallows is a Black Seep, a drawing of its own: hero/neutral.ts)
-  if (k === 'leystone' && links) return null;
-  // a site of the world's: one look per stage (a vein running thin, worked out), its states laid over it (sprites.ts)
-  if (genSite(k)) return buildings.get(`neutral${k}-0${stage === 'built' ? '' : '-' + stage}`) ?? null;
+  // a site of the world's: one look per stage (a vein running thin, worked out) and per state where one is drawn, else
+  // the plain look with our state laid over it (sprites.ts)
+  if (genSite(k)) {
+    const st = stage === 'built' ? '' : '-' + stage;
+    return buildings.get(`neutral${k}-${siteState(k, links)}${st}`) ?? buildings.get(`neutral${k}-0${st}`) ?? null;
+  }
   if (stage !== 'built') return null;
   if (f === 'horn' && k === 'farm' && links % 8 >= 4) {
     const id = `hornfarm-${links % 8}`;
@@ -138,8 +140,9 @@ export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = '
   return buildings.get(genId(f, k, links)) ?? null;
 }
 
+// (a wall's sheet is its joint mask, N=1 E=2 S=4 W=8; the Empire's walls are drawn in code)
 const genId = (f: Faction, k: BuildingKey, links: number) =>
-  `${f}${k}-${f === 'crown' ? links >> 4 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0}`;
+  `${f}${k}-${f === 'crown' ? links >> 4 : k === 'wall' ? links & 15 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0}`;
 
 /** A building drawn from its spec: its own anchor row at 2× (its footprint's middle), or undefined where it wears ours. */
 /** Where a building drawn from its spec is framed for its icon (IDENTITY.md §6: on its tell), as shares of its box. */
@@ -148,10 +151,22 @@ export const genTell = (f: Faction, k: BuildingKey) => tells.get(genId(f, k, 0))
 export const genAnchor = (f: Faction, k: BuildingKey, links: number) => (genSite(k) ? undefined : anchors.get(genId(f, k, links)));
 
 /** A generated building's texels per 1× pixel: 2, or 4 for one drawn to match the units' texels at density 4. */
-export const genDensity = (f: Faction, k: BuildingKey, links: number) => (genSite(k) ? 2 : (densities.get(genId(f, k, links)) ?? 2));
+export const genDensity = (f: Faction, k: BuildingKey, links: number) =>
+  densities.get(genSite(k) ? `neutral${k}-0` : genId(f, k, links)) ?? 2;
 
-/** Whether a building is a site of the world's drawn in generated art (its states are laid over it: sprites.ts). */
+/** Whether a building is a site of the world's drawn in generated art. */
 export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);
+
+/**
+ * A site's state as its sheet's number: a held stone 1 whoever holds it, a shrine's holder likewise beside its relic (16);
+ * a heap's cracks, a Bright Seam, a market, a den's grade, a wreck, a Black Seep as they are.
+ */
+const siteState = (k: BuildingKey, links: number) =>
+  k === 'watchstone' ? +(links > 0) : k === 'shrine' ? (links & 16) | +((links & 15) > 0) : links;
+
+/** Whether a site's state at this stage is drawn as a look of its own, not ours laid over its plain look. */
+export const genSiteDrawn = (k: BuildingKey, links: number, stage = 'built') =>
+  buildings.has(`neutral${k}-${siteState(k, links)}${stage === 'built' ? '' : '-' + stage}`);
 
 /**
  * A working building's work frame at 2×: the gen look with what our own work frame changes from our built frame
@@ -162,11 +177,13 @@ export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);
 export function genWork(g: Pix, built: Pix, work: Pix, carve = false): Pix {
   const q = new Pix(g.w, g.h);
   q.px.set(g.px);
-  if (built.w * 2 !== g.w || built.h * 2 !== g.h || work.w !== built.w || work.h !== built.h) return q;
+  // (at the gen look's own density: 2, or 4)
+  const s = g.w / built.w;
+  if ((s !== 2 && s !== 4) || built.h * s !== g.h || work.w !== built.w || work.h !== built.h) return q;
   const cut = carve ? new Uint8Array(g.px.length) : null;
   for (let y = 0; y < g.h; y++)
     for (let x = 0; x < g.w; x++) {
-      const j = (y >> 1) * built.w + (x >> 1),
+      const j = ((y / s) | 0) * built.w + ((x / s) | 0),
         k = y * g.w + x;
       if (work.px[j] === built.px[j]) continue;
       const r = cut && g.px[k] && work.px[j] && built.px[j] ? luma(work.px[j]) / luma(built.px[j]) : 1;
