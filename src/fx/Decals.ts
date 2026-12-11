@@ -11,9 +11,9 @@ import { patchFog } from '../render/FogView';
 
 const SLOTS = 200;
 /** The atlas: rubble cells along the top, the recurring stamps packed in shelves below (a blast's char at DEN, 4×, is 256 texels). */
-const AW = 1024,
+const AW = 2048,
   AH = 1024,
-  CELL = 80,
+  CELL = 160,
   CELLS = Math.floor(AW / CELL) * 2;
 
 const VERT = /* glsl */ `

@@ -545,11 +545,12 @@ export class Effects {
     this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z + rand(-0.2, 0.2), size, life, 0.85);
   }
   rubble(pos: XYZ, size: number, make?: Make) {
-    // a heap of the fallen building's own stuff (pixel/rubble.ts); the swarm leaves a husk
-    const px = Math.round(size * 8);
+    // a heap of the fallen building's own stuff (pixel/rubble.ts); the swarm leaves a husk. Drawn at two texels an art
+    // pixel: at one, its chunks were 6 screen px at the opening zoom beside 4× buildings
+    const px = Math.round(size * 16);
     const seed = (Math.floor(pos.x * 13 + pos.z * 7) >>> 0) || 1;
     const p = make === 'rime' ? rimeRemains(px, seed % 997) : rubbleHeap(px, seed, make && make !== 'neutral' ? make : 'crown');
-    this.decals.show(this.decals.take(), p.toCanvas(), true, pos.x, 0.02, pos.z, px / 8, 0, 120, 1);
+    this.decals.show(this.decals.take(), p.toCanvas(), true, pos.x, 0.02, pos.z, px / 16, 0, 120, 1);
   }
 
   ping(pos: XYZ, color: THREE.ColorRepresentation) {
