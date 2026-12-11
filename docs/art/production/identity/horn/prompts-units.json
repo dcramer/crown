@@ -1,0 +1,86 @@
+{
+ "worker": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, facing the viewer, transparent background, the figure filling the canvas. A short squat hornless horde labourer bent double under a big lumpy hide sack slung behind one shoulder, the sack's hump rising above and behind his bare shaven head, off to one side; a wooden mallet hangs down in front of him from one hand. Soot-black hide wrap, grey-brown skin, a solid pure magenta (#ff00ff) cloth tied round the sack's neck and a magenta loincloth flap. No weapon, no shield, no horns. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 40,
+  "height": 40,
+  "seed": 7
+ },
+ "ranged": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A squat broad horde warrior standing with his legs wide, a fat bronze rocket tube longer than he is tall resting level on his shoulder, jutting far out in front of and behind him, a sickly yellow-green glow at its rear breech. Soot-black hide, a bronze bowl helm without horns, a solid pure magenta (#ff00ff) band painted round the middle of the tube and a magenta hide kilt strip. The whole shape is much wider than tall. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 52,
+  "height": 40,
+  "seed": 7
+ },
+ "sapper": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A wiry horde runner leaning 45 degrees forward in full stride, hugging a round iron-hooped powder keg to his chest in front of him with both arms, a lit fuse trailing back over his shoulder with a bright spark at its end. Soot-black hide, a bare head with a topknot, a solid pure magenta (#ff00ff) band round the keg. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 40,
+  "height": 40,
+  "seed": 7
+ },
+ "borrowed": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, facing the viewer, transparent background, the figure filling the canvas. A stooped skeleton warrior in rotten rags, skull jutting forward, long bony arms hanging down, dragging a broken rusty blade; daylight shows between its ribs, arms and legs; a faint sickly green glow inside the rib cage. A tattered solid pure magenta (#ff00ff) rag tied at its waist. Dirty grey-brown bone, not white. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 40,
+  "height": 40,
+  "seed": 7
+ },
+ "caster": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, facing the viewer, transparent background, the figure filling the canvas. A tall thin hooded horde shaman, a narrow column robe of soot-black hide flaring to the ground with no legs showing, one black-burned hand raised high above his hood; in the other a tall staff topped with an open bronze hand gripping a glowing sickly yellow-green crystal shard. A solid pure magenta (#ff00ff) trim strip down the front of the robe. Narrower than a warrior. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 36,
+  "height": 48,
+  "seed": 7
+ },
+ "oldtusk": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, facing the viewer, transparent background, the figure filling the canvas. An old hunched horde prophetess, broad and heavy, in a wide bell-shaped mantle of soot-black hide and fur reaching the ground, long grey braids, a big hide war drum slung at her hip sticking out to one side, a heavy staff crowned with a cluster of glowing sickly yellow-green crystals rising above her head; solid pure magenta (#ff00ff) trim on the mantle hem and the drum strap. Wider at the base than at the shoulders. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 48,
+  "height": 56,
+  "seed": 7
+ },
+ "cavalry": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A long low war-boar in three-quarter side profile walking toward the lower right, its body much longer than tall, a bristle ridge along its spine, curved tusks up and forward, shaggy soot-brown hide. A squat horned horde rider sits upright on its back leaning forward, holding a long glaive level past the boar's snout like a lance. A solid pure magenta (#ff00ff) hide saddle drape hangs down the boar's flank. The whole shape is longer than tall. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 64,
+  "height": 56,
+  "seed": 7
+ },
+ "air": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A fat flying war-sow in a bronze harness in three-quarter side profile heading toward the lower right, a round bronze ducted propeller fan on an outrigger held out to each side of her body like a dumbbell, a small horned rider on her back, a rack of rockets slung under her belly; she is airborne: no ground, no shadow. A solid pure magenta (#ff00ff) hide drape over her back under the rider. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 68,
+  "height": 56,
+  "seed": 7
+ },
+ "scout": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A stitched pale hog's bladder blown up long like a sausage, floating sideways, its neck tied off with a hide fin at one end, ropes down to a small wicker basket hung under its middle holding a little horde lookout with a spyglass; airborne: no ground, no shadow. A solid pure magenta (#ff00ff) hide pennant streaming from the basket and a magenta stitched band round the bladder. Much longer than tall, never round. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 60,
+  "height": 52,
+  "seed": 7
+ },
+ "hogvester": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A big shaggy boar in three-quarter side profile walking toward the lower right, head low, dragging behind it on chains a long flat iron sledge heaped with jagged glowing sickly yellow-green crystal shards, the heap no higher than the boar's back; the sledge has no wheels. A solid pure magenta (#ff00ff) hide drape on the boar's back. Much longer than tall. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 84,
+  "height": 60,
+  "seed": 7
+ },
+ "tankard": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. Seen three-quarter toward the lower right: a squat round riveted bronze tank shaped like a giant beer tankard mounted between two big spoked wooden wheels, its spout pointing forward with a sickly yellow-green flame at the lip; behind it two squat horned horde warriors in soot-black hide shove its wooden shafts. No animal pulls it. Solid pure magenta (#ff00ff) hide strips hang from the tank's rim. Longer than tall. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 80,
+  "height": 60,
+  "seed": 7
+ },
+ "siege": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. In three-quarter side profile heading toward the lower right: a big heavy shaggy boar towing a two-wheeled wooden gun carriage, from which a long bronze cannon barrel rises at 35 degrees, pointing forward up over the boar's back, a long diagonal spike across the whole shape. A solid pure magenta (#ff00ff) hide drape over the boar's back and a magenta pennant on the carriage. Longer than tall. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 92,
+  "height": 68,
+  "seed": 7
+ },
+ "camp": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A huge shaggy yak in three-quarter side profile walking toward the lower right, long dark wool to its hooves, carrying on its back a tall folded round felt yurt dome lashed with bronze bands, a wooden crane boom folded along the top of the dome and poking forward past the yak's horns. Solid pure magenta (#ff00ff) hide drapes hang from the dome's sides. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 92,
+  "height": 72,
+  "seed": 7
+ },
+ "tusker": {
+  "description": "A single small pixel-art unit sprite for a gritty dark-fantasy real-time strategy game, three-quarter top-down view, seen from the front-right, transparent background, filling the canvas. A huge war mammoth in three-quarter side profile walking toward the lower right, its back sloping down from a high hump, long dark wool to its feet, four long bronze-banded tusks curving forward; on its back a narrow low soot-black timber howdah, much smaller than the beast, carrying two long bronze tubes glowing yellow-green at the muzzle; solid pure magenta (#ff00ff) hide drapes hang down its flanks, painted with a bone-white fist. No towers, no battlements. The beast is most of the shape; longer than tall. Grim, muted colours, dark outlines, light from the upper left.",
+  "width": 136,
+  "height": 120,
+  "seed": 7
+ }
+}

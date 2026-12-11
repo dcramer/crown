@@ -1,0 +1,517 @@
+{
+  "about": "The Brotherhood of the Gnash drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Conscript first, in the Empire's Militia's line and shading, then every unit anchored on the Conscript), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn from the front-right (1) or side-on (2). Every building drawn at 4x (d: 4) by create_image_pro: the Construction Yurt with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Yurt as its style image, the Raven Tower and the Temple with the Yurt as their reference too. Unanimated: stage 2 draws the clips.",
+  "chroma": 1.0,
+  "team": {
+    "share": 0.12,
+    "steps": 4
+  },
+  "strays": true,
+  "units": {
+    "melee": {
+      "character": "195b585d-9ecc-46a1-b371-c833f1e5fec3",
+      "first": "81f2ce7a-80af-53dd-8b6b-98d7a2125008",
+      "canvas": [
+        40,
+        40
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "east": "attack-t"
+        }
+      }
+    },
+    "worker": {
+      "character": "7bcde50d-306e-4e27-818f-43562e6e7be3",
+      "first": "7ae453aa-f56a-5e55-b1d0-7749d2300803",
+      "canvas": [
+        40,
+        40
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "ranged": {
+      "character": "bab08a28-eaf2-43cd-9a67-1a35fa5ab0d2",
+      "first": "16572d4b-bcb3-504a-bb05-9dff8724dc38",
+      "canvas": [
+        52,
+        40
+      ],
+      "shift": 2,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "west": "attack-t",
+          "south-west": "attack-t",
+          "south": "attack-t",
+          "south-east": "attack-u",
+          "east": "attack-u"
+        }
+      }
+    },
+    "sapper": {
+      "character": "53497ceb-8cac-4901-aa17-a042b548977b",
+      "first": "019e066b-d05f-5990-b0dc-69cb35316893",
+      "canvas": [
+        40,
+        40
+      ],
+      "shift": 2,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "borrowed": {
+      "character": "c23ec9cd-81a9-4b2d-9d2f-04885a4d2785",
+      "first": "d1b725a0-c5ef-5d96-8dc2-4c601a0bb2b2",
+      "canvas": [
+        40,
+        40
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t"
+        }
+      }
+    },
+    "caster": {
+      "character": "0c6833d4-30cc-4035-81ff-40236e53bc4f",
+      "first": "152f3873-c9b5-560b-8e55-1e3c3c0714e9",
+      "canvas": [
+        40,
+        48
+      ],
+      "lift": {
+        "dark": 0.36,
+        "step": 0.12
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-t",
+          "east": "attack-t",
+          "north-east": "attack-t",
+          "north": "attack-t"
+        }
+      }
+    },
+    "oldtusk": {
+      "character": "cc1875d1-edf0-42d3-9c32-8d8d9276f5ba",
+      "first": "130dafcd-d14c-5cb4-ba4e-07b77d42f57f",
+      "canvas": [
+        48,
+        56
+      ],
+      "rerolled": "a2056b8f (b1949837): a black bell with no face; edited to push the hood back and lighten the mantle (the coordinator, 2026-12-10)",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-t",
+          "east": "attack-t"
+        }
+      }
+    },
+    "air": {
+      "character": "a0aee7db-7d28-4797-b9c9-90b6b2304184",
+      "first": "5d92286c-e31f-57d1-a180-824ee8a3e275",
+      "canvas": [
+        68,
+        56
+      ],
+      "shift": 1,
+      "rerolled": "c90caddc (seed 7): its turns came apart (the fans and snout swapped sides between facings); turned again at seed 8",
+      "clips": {
+        "walk": "walk"
+      },
+      "recoil": true
+    },
+    "scout": {
+      "character": "a784bd6a-c779-4a24-b0f6-8af42a2586d5",
+      "first": "d480b20a-d2c7-5f33-96b1-060677485213",
+      "canvas": [
+        60,
+        52
+      ],
+      "shift": 1,
+      "wreck": true,
+      "bob": true
+    },
+    "tankard": {
+      "character": "554b6dbd-ab4e-4842-9da6-f98a45169a6d",
+      "first": "b506ebe3-48b4-507a-8149-505eddb5953c",
+      "canvas": [
+        80,
+        60
+      ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true
+    },
+    "siege": {
+      "character": "0617b7c9-ce8d-437e-982c-47f69c289d4c",
+      "first": "f937ba5d-4e2b-5a31-8de6-541ffe86f891",
+      "canvas": [
+        92,
+        68
+      ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true,
+      "recoil": true
+    },
+    "camp": {
+      "character": "f724a331-d29a-44e5-bb0f-d6e69e452033",
+      "first": "dac5f734-9265-5a21-904c-90af39595037",
+      "canvas": [
+        92,
+        72
+      ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true
+    },
+    "tusker": {
+      "character": "8d0cfce2-b100-4f39-a846-da24a97a0964",
+      "first": "78efc840-4126-5876-a898-6293a06bbd25",
+      "canvas": [
+        136,
+        120
+      ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "hogvester": {
+      "character": "dfe2f55f-e38c-4492-bcf6-56faf8c655b0",
+      "first": "f32514fe-0896-525f-93bf-c88c616a6a9b",
+      "canvas": [
+        96,
+        76
+      ],
+      "shift": 1,
+      "rerolled": "40c8540e (84x60) 18 tall, too light for L; 747cf445 (96x76) drew an ox; seed 8 the boar",
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "cavalry": {
+      "character": "a00d4076-736a-4b94-b41d-f6887569ed94",
+      "first": "7996e861-de22-5b2f-8b9d-b212fe6d39d8",
+      "canvas": [
+        64,
+        56
+      ],
+      "shift": 1,
+      "rerolled": "f3c56e9c (drawn at 72x64): 31 tall, over M and outweighing the Flame Tankard; the 64x56 first drawing turned instead",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t"
+        }
+      }
+    }
+  },
+  "buildings": {
+    "hall-0": {
+      "size": 4,
+      "tell": [
+        0.1,
+        0,
+        1,
+        0.75
+      ],
+      "job": "1ba7e1d1-2d89-466a-9da7-7b6db0257c81",
+      "d": 4
+    },
+    "keep-0": {
+      "size": 4,
+      "tell": [
+        0.1,
+        0,
+        0.75,
+        0.55
+      ],
+      "job": "eb4e9a88-5320-4735-9061-6b612868ecd7",
+      "d": 4
+    },
+    "castle-0": {
+      "size": 4,
+      "tell": [
+        0.2,
+        0,
+        0.85,
+        0.5
+      ],
+      "job": "06bf1003-df21-4ed3-9fc5-83092428c2b3",
+      "rerolled": "06a5bb2d (seed 7) 78 tall, no taller than the Raven Tower; seed 8 at 256x380",
+      "d": 4
+    },
+    "farm-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "3e256f68-c620-475b-8cb4-6a6307f6de08",
+      "index": 1,
+      "rerolled": "41106729 (seed 7) 23 wide; seed 8, wider",
+      "d": 4
+    },
+    "farm-1": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "3e256f68-c620-475b-8cb4-6a6307f6de08",
+      "index": 2,
+      "rerolled": "41106729 (seed 7) 23 wide; seed 8, wider",
+      "d": 4
+    },
+    "farm-2": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "3e256f68-c620-475b-8cb4-6a6307f6de08",
+      "index": 3,
+      "rerolled": "41106729 (seed 7) 23 wide; seed 8, wider",
+      "d": 4
+    },
+    "farm-3": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "3e256f68-c620-475b-8cb4-6a6307f6de08",
+      "index": 0,
+      "rerolled": "41106729 (seed 7) 23 wide; seed 8, wider",
+      "d": 4
+    },
+    "mineworks-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.9
+      ],
+      "job": "2fd28a53-08e0-4a4b-838f-d55b59ad5b76",
+      "d": 4
+    },
+    "refinery-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.8
+      ],
+      "job": "f2f5a36c-6555-4f9a-a0bb-fbb27e192a6e",
+      "d": 4
+    },
+    "leywell-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "job": "bccfadc5-268e-440a-824f-5ce0c0665a22",
+      "index": 1,
+      "d": 4
+    },
+    "barracks-0": {
+      "size": 3,
+      "tell": [
+        0.25,
+        0,
+        0.75,
+        0.6
+      ],
+      "job": "8dc1c76a-db44-4508-afc1-90d6a1924ace",
+      "d": 4
+    },
+    "stables-0": {
+      "size": 3,
+      "tell": [
+        0.15,
+        0,
+        0.85,
+        0.7
+      ],
+      "job": "50b112a2-551a-4f79-8f01-b18ff7665058",
+      "d": 4
+    },
+    "aviary-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.7
+      ],
+      "job": "7c6ce80c-33a8-4aec-8d0a-f6acaeef364b",
+      "d": 4
+    },
+    "workshop-0": {
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        0.9,
+        0.7
+      ],
+      "job": "85d1cd78-be5a-4c7f-82fc-062356ead05e",
+      "d": 4
+    },
+    "mill-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.8
+      ],
+      "job": "31bb4e40-8916-4b2d-ae00-5f0885754649",
+      "d": 4
+    },
+    "smith-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.8
+      ],
+      "job": "469fd434-fa00-4f12-bd2b-a33c81564b67",
+      "d": 4
+    },
+    "arcane-0": {
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        0.85,
+        0.75
+      ],
+      "job": "a6d3194e-11ac-4306-b13f-7cbf19631ff5",
+      "d": 4
+    },
+    "chapel-0": {
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.8
+      ],
+      "job": "94033f75-008e-4383-be2b-bbc6102c48f4",
+      "d": 4
+    },
+    "tower-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.45
+      ],
+      "job": "47993263-a7ae-459a-a940-6cb7aa4b11e5",
+      "d": 4
+    },
+    "cannontower-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.45
+      ],
+      "job": "385517e8-6df7-4886-b24f-f6e0ff04aaa5",
+      "rerolled": "fa34aabc (seed 7) 59 tall, as low as the Lookout; seed 8",
+      "d": 4
+    },
+    "guardtower-0": {
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.4
+      ],
+      "job": "8cfb3581-aae7-4ee5-a60a-d2e28578a8f1",
+      "d": 4
+    }
+  },
+  "alias": {
+    "ranged-spotter": "ranged",
+    "hogvester-sledge0": "hogvester",
+    "hogvester-sledge1": "hogvester"
+  },
+  "lift": {
+    "dark": 0.3,
+    "step": 0.09,
+    "rim": [
+      176,
+      196,
+      214
+    ],
+    "k": 0.55
+  },
+  "lift_why": "2026-12-10, the coordinator's review: soot-black units sank into forest floor and night, so the darkest ramp rises a value step and a cool rim sits inside the outline on the sun's side; Ruk's bell mantle rises further so her face and relic show."
+}

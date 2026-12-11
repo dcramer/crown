@@ -332,14 +332,16 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
       return w && plain ? genWork(w, plain[i], frames[i], k === 'rocks') : w;
     };
     const own = g ? genAnchor(f, k, links) : undefined;
+    // (a mine works on a thinning or worked-out vein keeps its drawing rather than turn back into ours)
+    const kept = (st: string) => k === 'mineworks' && (st === 'thin' || st === 'spent');
     // (one drawn at 4× wears our site and frame at 4× too: a sheet keeps one density)
     const d = g ? genDensity(f, k, links) : 2,
       fine = (p: Pix) => (d > 2 ? double(double(p)) : double(p));
     s = !g
       ? sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined)
       : own === undefined
-        ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
-        : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') ? { p: g, ax: g.w / 2, ay: own } : { p: fine(frames[i]), ax: (frames[i].w * d) / 2, ay: ay * d })), team, d);
+        ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : kept(st) ? g : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
+        : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') || kept(st) ? { p: g, ax: g.w / 2, ay: own } : { p: fine(frames[i]), ax: (frames[i].w * d) / 2, ay: ay * d })), team, d);
     bSheets.set(key, s);
   }
   return s;
