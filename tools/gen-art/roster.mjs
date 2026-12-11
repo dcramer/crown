@@ -106,9 +106,9 @@ const coin = {
   buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'farm', 'mineworks'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
 };
 
-// the world's creatures and sites (no people's: `neutral` in defs.ts, drawn from the Empire's table). A site's state
-// (a held Watching Stone, a Rockfall's cracks, a Bright Seam) is our change laid over the generated look (genArt.ts),
-// so only the look each state starts from is generated; `v` is links, `stage` a vein running thin or worked out
+// the world's creatures and sites (no people's: `neutral` in defs.ts, drawn from the Empire's table). At 4× a site's
+// state (a held Watching Stone, a Rockfall's cracks, a Bright Seam, a market, a den's grade) is drawn as its own look,
+// inpainted where ours changes (genArt.ts `genSiteDrawn`); `v` is links, `stage` a vein running thin or worked out
 const neutral = {
   units: ['critter', 'troll', 'warg', 'pedlar'].map((key) => ({ id: key, key, variant: '' })),
   buildings: [
@@ -119,6 +119,15 @@ const neutral = {
     { id: 'watchstone-1', key: 'watchstone', age: 0, v: 1 },
     { id: 'rocks-1', key: 'rocks', age: 0, v: 1 },
     { id: 'rocks-2', key: 'rocks', age: 0, v: 2 },
+    { id: 'goldmine-1-thin', key: 'goldmine', age: 0, v: 1, stage: 'thin' },
+    { id: 'village-1', key: 'village', age: 0, v: 1 },
+    ...[1, 2].map((v) => ({ id: `lair-${v}`, key: 'lair', age: 0, v })),
+    // the map features drawn by hand (hero/neutral.ts), each state its own look: a shrine's relic on it (16) and held (1);
+    // a wreck a golem (1) or a trebuchet, picked over (2); a ley site in the shallows a Black Seep
+    ...['derrick', 'infirmary', 'spring', 'pool', 'wallow', 'door', 'post', 'muster', 'altar'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+    ...[0, 1, 16, 17].map((v) => ({ id: `shrine-${v}`, key: 'shrine', age: 0, v })),
+    ...[0, 1, 2, 3].map((v) => ({ id: `wreck-${v}`, key: 'wreck', age: 0, v })),
+    { id: 'leystone-1', key: 'leystone', age: 0, v: 1 },
   ],
 };
 

@@ -32,7 +32,7 @@ import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
 import { HAUL, haulFrames, haulFrames2x } from './haul';
-import { double, down, genAnchor, genBuilding, genDensity, genPaint, genSite, genUnit, genWork, halve } from './genArt';
+import { double, down, genAnchor, genBuilding, genDensity, genPaint, genSite, genSiteDrawn, genUnit, genWork, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -325,11 +325,12 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
     const stages = BUILDING_STAGES(k, f),
       built = stages.indexOf('built');
     const work = (i: number) => (f === 'crown' ? g! : genWork(g!, frames[built], frames[i]));
-    // (a world site's state, a held stone, a heap's cracks, a Bright Seam, is ours laid over its stage's look)
+    // (a world site's state, a held stone, a heap's cracks, a Bright Seam, is its own look where one is drawn, else
+    // ours laid over its stage's look)
     const plain = g && links && genSite(k) ? buildingFrames(f, k, team, 0) : null;
     const at = (st: string, i: number) => {
       const w = genBuilding(f, k, links, st);
-      return w && plain ? genWork(w, plain[i], frames[i], k === 'rocks') : w;
+      return w && plain && !genSiteDrawn(k, links, st) ? genWork(w, plain[i], frames[i], k === 'rocks') : w;
     };
     const own = g ? genAnchor(f, k, links) : undefined;
     // (a mine works on a thinning or worked-out vein keeps its drawing rather than turn back into ours)
@@ -340,7 +341,7 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
     s = !g
       ? sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined)
       : own === undefined
-        ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : kept(st) ? g : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
+        ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : kept(st) ? g : (at(st, i) ?? fine(frames[i]))))], team, ax, ay, d)
         : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') || kept(st) ? { p: g, ax: g.w / 2, ay: own } : { p: fine(frames[i]), ax: (frames[i].w * d) / 2, ay: ay * d })), team, d);
     bSheets.set(key, s);
   }
