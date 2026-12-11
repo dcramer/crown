@@ -37,3 +37,34 @@ The Supreme Council redrawn from its sheet in docs/factions/IDENTITY.md: PixelLa
   - `units.png`, `buildings.png`, `icons.png`: the lineups; `fight-s3/s4`, `crowd-s3/s4`, `base-day/night-s3/s4`: the
     plates against main on the same seed; `town-s3/s4`: all 16 buildings beside the seat (`town-s4-main.png` on main).
   - The building cloths take the team colour's light steps: a paler blue than main's plates.
+
+**Approved** by the coordinator, 2026-12-10, as the base to animate: the limestone and verdigris-dome town reads as a
+civic power, apart from the Empire and the Gnash, and the team band was the right fix. Rulings: the Parishield
+(26.5) passes and the ladder's stale row now reads the sheet's 27 × 14; the Colossus is graded by height, like a man
+on foot (identity.mjs `ON_FOOT`); the Cloister passes at 50 tall; the paler cloth steps are fine. The Wellhouse Marks
+I and II were near twins, and a player must see the tier change at a glance: Mark I redrawn squat and plain.
+
+- **Stage 2** (`stage2/`), 2026-12-10, landed: every look walks and most attack (PixelLab pixminimax clips, 4 frames,
+  the five drawn facings, the west ones mirrored; about 110 generations from the subscription).
+  - Walk and attack: the Ingeneer, Mech Mason, Fire Beadle, Parishield, Mangoose, Fat Golem, Ashlar and the Galvanic
+    Colossus. Walk only, recoiling when they fire (the game draws the shot): the Lobber, Torcher and Parcival. The
+    Humming Kite bobs. Every machine sinks when it falls (`wreck`); the Ingeneer falls.
+  - Takes (spec.json `takes`): the Mason's east, north-east and north attacks are a low shove; two swings drew a white
+    arc, a flame pillar and starbursts. The Mangoose's attack drawn from the front and the north-east lost its bolt
+    streak. Parcival's and the Golem's walk away: the turret swung sideways and a plank swung under the hull. A look
+    drawn from the front-right (`shift` 1) takes each facing from the drawn one a step round, so its takes name
+    PixelLab's facing, not ours.
+  - **The Wellhouse Mark I** redrawn from text as a squat single-storey hall, the dome on a low drum (one call):
+    39 tall against the Mark II's 70 and the Mark III's 90. The sheet carries the drawn sizes.
+  - **A mine works on a thinning or worked-out vein** drew our hand art again (the generated look has no 'thin' or
+    'spent' stage), for any people's drawn mine works on a vein. It now keeps its drawing (pixel/sprites.ts). The town plates
+    raise one Exactor to Mark II on a live vein and leave one on a worked-out vein; both wear the drawing.
+  - The checks (`report.md`): units 12 of 12 on the ladder, buildings 15 of 15; silhouette pairs over 70%: units 0,
+    buildings 15 (the 3×3 sheds, parted by their tells). Rules tests 344/344, the stature table measured again, the
+    determinism ban and determinism.mjs pass.
+  - `clips-1.png`, `clips-2.png`: every sheet as the game loads it (rows S to N, columns idle, walk, attack, die).
+    `fight`, `crowd`, `base-day/night` at scale 3 and 4 against main; `town-s3/s4` (`town-s4-main.png` on main).
+  - Perf (perf-scene, 600 on screen, uncapped, alternated against main's production build; load 24 to 42, the box busy
+    for over an hour, so only A/B pairs compare): by day 121 fps against main's 117; at night, over the two pairs
+    nothing else of ours overlapped, 69.3 against 68.4 (a first pair that overlapped an identity run was dropped).
+    GPU 1.70 ms on both; draws 63 at most (main 65).
