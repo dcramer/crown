@@ -30,7 +30,7 @@ The spec asks for two outer corners each way. This pass drew one.
 - **The prompt:**
   - Stone: big stacked grey slabs, dark cracks and a thin grassy lip, lit from the south-west, with rock turned west lit.
   - Winter: the same, darker, with snow on the lip only. Snow on every ledge read speckled and too light in the pilot.
-- **Cost:** 132 generations: the pilot 18, the run 102, the two stone outer corners redrawn 12.
+- **Cost:** 126 generations: the pilot 18, the run 96, the two stone outer corners redrawn 12.
 
 ## How they read (mocked, not placed)
 

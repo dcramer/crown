@@ -57,5 +57,5 @@
    "job": "3f5461a8-5d89-4982-9029-a10c65cd7f37"
   }
  },
- "cost": "114 generations: 19 calls of 6 (the pilot 18 more, not installed)"
+ "cost": "126 generations: 18 calls of 6 installed (16, then the two stone outer corners redrawn), the pilot's 18 not installed"
 }
