@@ -1,0 +1,61 @@
+{
+ "note": "Every Pro Flash call behind public/gen/cliffs/{stone,winter} (edit_image_pro_flash, seed 7, no palette correction; 6 generations each). in/<call>.png is the input pieces.py cut and packed from src/ (our painted cliffs at 1x, docs/art/production/ground-4x/), enlarged 4x; raw4/<call>.png is the output. cliffs4x.py installs them.",
+ "prompts": {
+  "stone": "These are separate pieces of a rocky cliff, enlarged to four times their size, so every pixel is a 4x4 block. Redraw each as finely detailed crisp pixel art at this full resolution, fine stone texture, cracks and chips: keep the exact same silhouette, size, colours and place of every stone, each piece apart, nothing added and nothing shrunk, the empty background left empty. A cliff for a 1990s real-time strategy game seen from the south at three-quarters: big stacked grey stone slabs split by dark cracks, a thin grassy lip along the top, each slab lit on its upper face and in shade below; rock turned west is lit, rock turned east is in shade. Light from the south-west, muted greys.",
+  "winter": "(as stone) big stacked dark grey stone slabs split by dark cracks, a smooth solid band of snow along the top lip only, the rock below bare of snow ... grim muted colours.",
+  "rims": "(the rims call of each set) a cliff's top edge seen from above: a broken line of (dark) grey rock along the rim, its upper edge catching the light, grass (smooth clean snow) below it, a few loose stones."
+ },
+ "calls": {
+  "stone-faces-a": {
+   "job": "6dbc80f9-0165-431c-8cd0-aec7e3453c58"
+  },
+  "stone-faces-b": {
+   "job": "7018afe1-cdbb-4426-9345-1db3ad7049a7"
+  },
+  "stone-flanks": {
+   "job": "b0a1385d-ddf9-4ac9-85bb-137753593bd7"
+  },
+  "stone-inner-e": {
+   "job": "d177e686-7258-4884-b992-f7d42a315314"
+  },
+  "stone-inner-w": {
+   "job": "2fc75a60-93c5-4022-816f-fb7ce646831a"
+  },
+  "stone-outer-e": {
+   "job": "0601ecba-408d-49db-9de2-b836ef3785cc",
+   "rerolled": "recomposed from a face and a flank (pieces.py); the first cut (8bf0932d) was mostly grass"
+  },
+  "stone-outer-w": {
+   "job": "92eb3198-4c5c-4e4a-94a5-be45b89b8e1b",
+   "rerolled": "as stone-outer-e (first 59dd314c)"
+  },
+  "stone-rims": {
+   "job": "cb2bdaf0-2bec-4175-b60f-4ea9aa4ad1ab"
+  },
+  "winter-faces-a": {
+   "job": "0b707aab-b55f-4379-8ae2-3b03b6e6cb65"
+  },
+  "winter-faces-b": {
+   "job": "8bb55376-8cd2-4195-83b9-3d681faafedd"
+  },
+  "winter-flanks": {
+   "job": "971292ee-864e-48ea-a762-d052e90db351"
+  },
+  "winter-inner-e": {
+   "job": "2f498955-eff9-4bed-b611-e3bc5a289a37"
+  },
+  "winter-inner-w": {
+   "job": "77688a75-e823-440c-bc96-fca21151d737"
+  },
+  "winter-outer-e": {
+   "job": "b9d98174-3f52-41da-b9e0-641a281b811e"
+  },
+  "winter-outer-w": {
+   "job": "234f6173-944f-47cb-98e7-db8210b26aa3"
+  },
+  "winter-rims": {
+   "job": "3f5461a8-5d89-4982-9029-a10c65cd7f37"
+  }
+ },
+ "cost": "114 generations: 19 calls of 6 (the pilot 18 more, not installed)"
+}
