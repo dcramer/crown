@@ -60,6 +60,8 @@ const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
 /** The lit tip of a tuft of sward hanging over earth. */
 const SW_TIP = 0x8aac5c;
 const SIZE = N * TPX;
+/** Set on a colour cliffPx returns: a palette colour written as is (putRaw), not graded. */
+const RAW = 1 << 24;
 /** The colour halfway between two. */
 const half = (a: number, b: number) => ((a & 0xfefefe) + (b & 0xfefefe)) >>> 1;
 /** A colour's value scaled by k, its hue kept. */
@@ -95,7 +97,7 @@ const CS = SIZE / 2;
 /** The noise tables' period in pixels. */
 const NL = (NG - 2) * 4;
 
-type Rect = { x0: number; y0: number; x1: number; y1: number };
+export type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 /** The painter's two value-noise fields: the same for every map, so made once a page and shared (read only). */
 let fields: [Float32Array, Float32Array] | null = null;
@@ -758,7 +760,17 @@ export class PixelTerrain {
     this.put(px, py, c, water, false, true);
   }
   private put(px: number, py: number, c: number, water = false, foam = false, raw = false) {
-    const o = (py * SIZE + px) * 4;
+    const o = (py * SIZE + px) * 4,
+      v = this.colourOf(px, py, c, water, foam, raw);
+    this.data[o] = v >> 16;
+    this.data[o + 1] = (v >> 8) & 255;
+    this.data[o + 2] = v & 255;
+    // (melt is not water to the shader: no surf, sway or glints over the crust)
+    this.data[o + 3] = water && this.lava ? 255 : foam ? 244 : water ? 250 : 255;
+  }
+
+  /** A colour as `put` writes it at a pixel: graded (unless raw), shadowed, lifted and toned. */
+  private colourOf(px: number, py: number, c: number, water: boolean, foam: boolean, raw: boolean) {
     let r: number, g: number, b: number;
     if (raw) [r, g, b] = rgb(c);
     else {
@@ -804,11 +816,7 @@ export class PixelTerrain {
       g = (t >> 8) & 255;
       b = t & 255;
     }
-    this.data[o] = r;
-    this.data[o + 1] = g;
-    this.data[o + 2] = b;
-    // (melt is not water to the shader: no surf, sway or glints over the crust)
-    this.data[o + 3] = water && this.lava ? 255 : foam ? 244 : water ? 250 : 255;
+    return ((r & 255) << 16) | ((g & 255) << 8) | (b & 255);
   }
 
   // ---- painting -------------------------------------------------------------
@@ -950,141 +958,10 @@ export class PixelTerrain {
         // cliffs: where high ground drops away, a rock face (south-facing) or a rocky rim
         // cliffs, from a smoothed "plateau interior" field H so edges follow curves, not the grid:
         // under a south edge the band of cliff tiles is a rock face; elsewhere it is a scree slope
-        const nearCliff = nf & F.cliff;
-        if (nearCliff) {
-          // the plateau's outline, blurred over ~10px so a diagonal edge is one slanting line instead of
-          // a staircase of tiles (whose rounded steps read as tombstones)
-          // the edge read through a warp down the column (rimO), so the rim wanders and breaks (a smooth contour alone
-          // read as ruled)
-          const o = this.rimO[x],
-            run = this.rimRun[x];
-          const H = (px: number, py: number) => this.sf(this.soft.plateau, px, py + o) + jit * 0.2;
-          const h0 = H(x, y);
-          const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
-          // (a little wider and brighter: since high ground hides from below, this lip is the line
-          // players read as 'that's up there')
-          // (not across a ramp, which has no edge: worn ground there is the way up)
-          if (h0 >= 0.5 && h0 < 0.6 + hash2(run >> 2, 1, 73) * 0.07 && this.wear[tz * N + tx] < 0.5) {
-            // the lit rim along the top of every edge, with grass hanging over it in clumps
-            // (a continuous pale line read as an outline drawn round the plateau: grass from the top
-            // hangs over it in 2px clumps)
-            if (hash2(x >> 1, y >> 1, 66) < 0.3) {
-              this.lift = 1;
-              this.put(x, y, GRASS[0][h0 < 0.535 ? 2 : 1]);
-              continue;
-            }
-            this.lift = 0;
-            this.putRaw(x, y, HIGH.cliffLip[h0 < 0.535 ? 1 : 0]);
-            continue;
-          }
-          // a face is wherever high ground stands just above: from the smooth contour alone, so a
-          // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones. Its
-          // height wanders along the cliff (18-25px), and a talus of fallen stone lies at its foot.
-          // the face fills the cliff band below the edge (one or two tiles deep), at least 16-21px
-          const inBand = cf > 0.4;
-          // (the foot ragged by a pixel or two, column by column pair)
-          // (its height wandering by half again along the cliff: of one height, it ran as a band of courses, a wall)
-          const faceH = (inBand ? 36 : 13 + Math.floor(this.noise(this.noiseB, x * 0.35 + 600, 40) * 14)) + Math.floor(hash2(x >> 1, 3, 74) * 3) - 1;
-          let d = 0;
-          if (h0 < 0.5)
-            for (let k = 2; k <= 48; k += 2)
-              if (H(x, y - k) >= 0.5) {
-                d = k - 1 + (H(x, y - k + 1) >= 0.5 ? 0 : 1);
-                break;
-              }
-          // the foot ends on the slabs' own edges, some reaching further down than others (cut on a line, the face's slabs
-          // stood in a row like dressed stone)
-          let face = d > 0 && d <= faceH + 3;
-          if (face && d > faceH - 3) {
-            this.crag(x * 0.7, y * 0.7);
-            face = hash2(this.cragId, 3, 53) >= (d - faceH + 3) / 6;
-          }
-          if (face) {
-            // grass from the lip droops a pixel or two down the face (lit like the plateau it grows on)
-            if (d <= 2 && hash2(x >> 1, 9, 61) < 0.4 + (d === 1 ? 0.3 : 0)) {
-              this.lift = 1;
-              this.put(x, y, GRASS[0][d === 1 ? 2 : 1]);
-            } else {
-              this.lift = 0;
-              // where the rim juts out over the face, the pixel under it lies in its shadow
-              this.putRaw(x, y, d === 2 && o < -1 ? HIGH.face[1] : this.rockFacet(x, y, d, inBand ? 30 : faceH, 0));
-            }
-            continue;
-          }
-          if (d && cf > 0.02) {
-            // talus: 2-3px stones fallen from the face, thinning out away from it, each with a dark underside,
-            // over the low ground's shadow band
-            // (how far below the band: the cliff field fades to nothing over ~8px)
-            const t = 1 - Math.max(0, Math.min(1, (cf - 0.02) / 0.38));
-            const sx = x >> 1,
-              sy = (y + (sx & 1)) >> 1;
-            const hs = hash2(sx, sy, 62);
-            if (hs < 0.55 * (1 - t)) {
-              const under = hash2(sx, ((y + 1 + (sx & 1)) >> 1), 62) >= 0.55 * (1 - t) && ((y + (sx & 1)) & 1) === 1;
-              this.lift = 0;
-              this.putRaw(x, y, under ? HIGH.cliffCrack : HIGH.face[2 + Math.floor(hash2(sx, sy, 63) * 3)]);
-              continue;
-            }
-            // the drop's shadow on the low ground: three solid tones fading out from the foot
-            this.shadowNext = Math.max(this.shadowNext, t < 0.4 ? 0.85 : t < 0.75 ? 0.5 : 0.22);
-          }
-          // a north-facing edge: the face is hidden from this camera, but the sun stands south, so the
-          // cliff throws its shadow north across the low ground (only the rim showed: a thin ribbon)
-          let north = 0;
-          if (h0 < 0.5 && !d)
-            for (let k = 1; k <= 13; k += k < 3 ? 1 : 2)
-              if (H(x, y + k) >= 0.5) {
-                north = k;
-                break;
-              }
-          // ...and the cliff band itself, which lies on the low side of such an edge, is rock in shade
-          // (it was grass in shadow: from the low ground the edge read as a thin green ribbon)
-          // (its far edge broken on the slabs and wandering in and out along the cliff: cut on the band's smooth edge, the
-          // shaded rock ran as a wall of even height)
-          const slabs = north > 1 && cf > 0.15;
-          if (slabs) this.crag(x * 0.7, y * 0.7);
-          const shaded = north === 1 || north === 2 || (slabs && cf > 0.33 + (hash2(this.cragId, 3, 53) - 0.5) * 0.3 + (this.noise(this.noiseB, x * 0.35 + 600, 40) - 0.5) * 0.3);
-          if (shaded) {
-            this.lift = 0;
-            // outcrops, not a solid band: ground (or snow) lies between some slabs and on their tops, in the drop's shade
-            if (slabs && (hash2(this.cragId, 4, 53) < 0.3 || this.cragTop(x * 0.7, y * 0.7))) {
-              this.shadowNext = 0.5;
-              this.put(x, y, GRASS[0][1]);
-              continue;
-            }
-            this.putRaw(x, y, north <= 2 ? HIGH.face[north === 1 ? 1 : 2] : this.rockFacet(x, y, north, 26, -0.6));
-            continue;
-          }
-          // a flank's outer edge breaks on the slabs the same way
-          const flankEdge = h0 < 0.5 && !d && !north && cf > 0.3 ? (this.crag(x * 0.7, y * 0.7), 0.45 + (hash2(this.cragId, 3, 53) - 0.5) * 0.3) : 1;
-          if (north) {
-            this.shadowNext = north <= 5 ? 0.85 : north <= 9 ? 0.5 : 0.22;
-          } else if (cf > flankEdge) {
-            // an east or west edge: the side of the plateau as a narrow rock face, lit when it faces
-            // the sun (west), in shade when it faces away
-            let side = 0,
-              k = 0;
-            for (k = 2; k <= 10; k += 2) {
-              if (H(x - k, y) >= 0.5) {
-                side = -1;
-                break;
-              }
-              if (H(x + k, y) >= 0.5) {
-                side = 1;
-                break;
-              }
-            }
-            this.lift = 0;
-            // (a slope seen from above: it shades like the brow of a face, not its dark foot)
-            if (side && (hash2(this.cragId, 4, 53) < 0.3 || this.cragTop(x * 0.7, y * 0.7))) this.put(x, y, GRASS[0][side < 0 ? 1 : 2]);
-            else if (side) this.putRaw(x, y, this.rockFacet(x, y, 2 + (k >> 1), 14, side));
-            else {
-              // where no face stands at all (the cliff's ends): rough scree and grass
-              const st = hash2(x >> 1, y >> 1, 67);
-              if (st < 0.16) this.putRaw(x, y, HIGH.face[2 + Math.floor(hash2(x, y, 68) * 3)]);
-              else if (hash2(x >> 1, (y - 2) >> 1, 67) < 0.16 && (y & 1) === 0) this.putRaw(x, y, HIGH.cliffCrack);
-              else this.put(x, y, GRASS[0][hash2(x >> 1, y >> 1, 69) < 0.3 ? 1 : 2]);
-            }
+        if (nf & F.cliff) {
+          const c = this.cliffPx(x, y, tx, tz, jit);
+          if (c >= 0) {
+            this.put(x, y, c & 0xffffff, false, false, c >= RAW);
             continue;
           }
         }
@@ -3645,11 +3522,28 @@ export class PixelTerrain {
    * foot) carry its height. (Blocks in tiers, however uneven, read as a built wall, most of all in snow.) `side` -1/1
    * tilts the whole face away from or toward the sun.
    */
-  private rockFacet(x: number, y: number, d: number, faceH: number, side: number) {
+  private rockFacet(x: number, y: number, d: number, faceH: number, side: number, D = 1) {
     const t = Math.min(1, d / faceH);
     const sx = x * 0.7,
       sy = y * 0.7;
     let lv = 4.4 + this.crag(sx, sy) - (t < 0.3 ? 0 : t < 0.65 ? 1 : 2) + side * 0.9;
+    if (D > 1) {
+      // on the fine grid (cliffTile): a crack two texels wide, each slab bevelled, lit along its top and sunward
+      // edge and shaded along the others, with grain in short strata
+      const id = this.cragId,
+        e = 1.4 / D;
+      if (this.cragGap < 0.06) return t > 0.45 || this.cragGap < 0.03 ? HIGH.cliffCrack : HIGH.face[1];
+      // (the top ledge an art pixel deep, as the painter's, the sunward edge two texels)
+      if (this.cragCell(sx, sy - 2 * e) !== id || this.cragCell(sx - e, sy) !== id) lv += 1.2;
+      else if (this.cragCell(sx, sy + e) !== id || this.cragCell(sx + e, sy) !== id) lv -= 1.1;
+      else {
+        const g = this.noise(this.noiseB, x * 1.4 + (id % 61), y * 8 + 31);
+        if (g > 0.66) lv -= 1;
+        else if (g < 0.24) lv += 0.8;
+      }
+      if (d <= 3) lv = Math.max(lv + 1, 4.5);
+      return HIGH.face[Math.max(0, Math.min(HIGH.face.length - 1, Math.floor(lv)))];
+    }
     if (this.cragGap < 0.07) return t > 0.45 ? HIGH.cliffCrack : HIGH.face[1];
     if (this.cragTop(sx, sy)) lv += 1.1;
     // the brow just under the lip catches the light: the line players read as 'that's up there'
@@ -3736,10 +3630,8 @@ export class PixelTerrain {
 
   /** A raw palette colour as `putRaw` writes it on open ground: the map's theme laid over it. */
   private rawTone(c: number) {
-    if (!this.tone || this.untoned) return c;
-    const [r, g, b] = rgb(c);
-    const [tr, tg, tb] = this.tone(r, g, b, 0);
-    return (tr << 16) | (tg << 8) | tb;
+    this.lift = this.shadowNext = 0;
+    return this.colourOf(0, 0, c, false, false, true);
   }
 
   private bridgeAt(px: number, py: number, water: boolean, only = -1, D = 1): number {
@@ -3840,6 +3732,286 @@ export class PixelTerrain {
       const mid = hw * TPX - lp;
       if (Math.abs(mid) < 5 && hash2(plank, Math.floor(mid / 2), 64) < 0.5 && ip !== 3) c = Math.abs(mid) < 2 ? P[3] : 0x6a5e4e;
       return c;
+    }
+    return -1;
+  }
+
+  /**
+   * The cliff at a pixel near one (`nf` has F.cliff): its colour (with RAW for a palette colour as is), or -1 where no
+   * cliff stands and the ground beneath is painted (a cast shadow may be left in shadowNext). Sets `lift` as the
+   * pixel needs, and `ck` with what it is for the fine pass (cliffTile).
+   */
+  /** Tiles a cliff may show in (near one), for the fine pass. */
+  cliffTiles() {
+    const out: number[] = [];
+    for (let i = 0; i < N * N; i++) if (this.near[i] & F.cliff) out.push(i);
+    return out;
+  }
+
+  /**
+   * One tile's cliff at `D` texels an art pixel, for the frame's 4× texels (render/GroundSprites.ts), or null where
+   * none shows. The painter's own cliff, read pixel by pixel (cliffPx) for what stands where, so its outline and its
+   * slabs are the painting's: the outline's steps cut to diagonals on the fine grid, and the rock faces drawn on it
+   * (rockFacet) with bevelled slabs, two-texel cracks and grain. The lip, turf, talus and scree are the painting's own
+   * pixels. Clear where no cliff stands. Reads the painting, so it is drawn once the painter has painted the tile.
+   */
+  cliffTile(tx: number, tz: number, D: number): Uint8Array | null {
+    const B = TPX + 2,
+      X0 = tx * TPX - 1,
+      Y0 = tz * TPX - 1;
+    const kind = new Int8Array(B * B),
+      dd = new Float32Array(B * B),
+      hh = new Float32Array(B * B),
+      ss = new Float32Array(B * B),
+      col = new Uint32Array(B * B),
+      h0 = new Float32Array(B * B).fill(-1);
+    let any = false;
+    const lift = this.lift;
+    for (let by = 0; by < B; by++)
+      for (let bx = 0; bx < B; bx++) {
+        const x = X0 + bx,
+          y = Y0 + by,
+          i = by * B + bx;
+        if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
+        const o = (y * SIZE + x) * 4;
+        col[i] = (this.data[o] << 16) | (this.data[o + 1] << 8) | this.data[o + 2];
+        if (!(this.near[(y >> 4) * N + (x >> 4)] & F.cliff)) continue;
+        const jit = (this.noise(this.noiseB, x * 0.7, y * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, x * 0.35, y * 0.35) - 0.5) * 0.12;
+        if (this.cliffPx(x, y, x >> 4, y >> 4, jit) < 0) continue;
+        const k = this.ck;
+        h0[i] = k.h0;
+        kind[i] = k.kind;
+        dd[i] = k.d;
+        hh[i] = k.h;
+        ss[i] = k.side;
+        // (a tile of only turf, talus or scree is the painting's own pixels: nothing to draw finer)
+        if (k.kind >= 2 && bx > 0 && by > 0 && bx < B - 1 && by < B - 1) any = true;
+      }
+    this.lift = lift;
+    this.shadowNext = 0;
+    if (!any) return null;
+    const W = TPX * D,
+      rgba = new Uint8Array(W * W * 4);
+    for (let Y = 0; Y < W; Y++)
+      for (let X = 0; X < W; X++) {
+        const ax = (X / D) | 0,
+          ay = (Y / D) | 0,
+          u = (X % D) / D + 0.5 / D,
+          v = (Y % D) / D + 0.5 / D,
+          c = (ay + 1) * B + ax + 1;
+        let src = c,
+          draw = kind[c] > 0;
+        // a corner of the art pixel past the line between its two neighbours on that side: the outline's steps cut
+        // to diagonals
+        if (Math.abs(u - 0.5) + Math.abs(v - 0.5) > 0.5) {
+          const nx = c + (u < 0.5 ? -1 : 1),
+            ny = c + (v < 0.5 ? -B : B);
+          if (draw && !kind[nx] && !kind[ny]) {
+            draw = false;
+            src = nx;
+          } else if (!draw && kind[nx] && kind[ny] && kind[nx] === kind[ny]) {
+            draw = true;
+            src = nx;
+          }
+        }
+        // the rim on the fine grid: the plateau's lip, lit stone with turf hanging over it in two-texel clumps, its line
+        // the plateau's own contour (its art-pixel steps read as the coarsest thing on the cliff)
+        const xf = tx * TPX + X / D,
+          yf = tz * TPX + Y / D;
+        if (h0[c] > 0.3 && h0[c] < 0.75) {
+          const xi = xf | 0,
+            jf = (this.noise(this.noiseB, xf * 0.7, yf * 0.7) - 0.5) * 0.55 + (this.noise(this.noiseA, xf * 0.35, yf * 0.35) - 0.5) * 0.12,
+            h = this.sf(this.soft.plateau, xf, yf + this.rimO[xi]) + jf * 0.2,
+            top = 0.6 + hash2(this.rimRun[xi] >> 2, 1, 73) * 0.07;
+          let lip = -1;
+          if (h >= 0.5 && h < top && this.wear[((yf / TPX) | 0) * N + ((xf / TPX) | 0)] < 0.5) {
+            // (turf in soft clumps a few texels across: hashed two-texel clumps read as a pale speckle, frost)
+            if (this.noise(this.noiseA, xf * 1.3 + 501, yf * 1.3 + 77) > 0.56) {
+              this.lift = 1;
+              this.shadowNext = 0;
+              lip = this.colourOf(0, 0, GRASS[0][h < 0.535 ? 2 : 1], false, false, false);
+            } else lip = this.rawTone(HIGH.cliffLip[h < 0.535 ? 1 : 0]);
+          } else if (h >= top && kind[c] === 1 && h0[c - B] >= top) lip = col[c - B];
+          else if (h < 0.5 && kind[c] === 1 && kind[c + B] >= 2) {
+            // under the lip: turf hanging a little way down the face in clumps, the face's brow below it
+            if (h > 0.44 && hash2(Math.floor(xf * 2), 9, 61) < 0.45) {
+              this.lift = 1;
+              this.shadowNext = 0;
+              lip = this.colourOf(0, 0, GRASS[0][h > 0.47 ? 2 : 1], false, false, false);
+            } else {
+              src = c + B;
+              draw = true;
+            }
+          }
+          if (lip >= 0) {
+            const o = (Y * W + X) * 4;
+            rgba[o] = lip >> 16;
+            rgba[o + 1] = (lip >> 8) & 255;
+            rgba[o + 2] = lip & 255;
+            rgba[o + 3] = 255;
+            continue;
+          }
+        }
+        if (!draw && src === c) continue;
+        let rgb = col[src];
+        const k = kind[src];
+        if (draw && k >= 2) {
+          // (depth measured from the source pixel, which a cut corner takes from its neighbour)
+          const dy = yf - (Y0 + ((src / B) | 0));
+          const d = k === 2 ? dd[src] + dy : k === 3 ? dd[src] - dy : dd[src];
+          rgb = this.rawTone(this.rockFacet(xf, yf, d, hh[src], ss[src], D));
+        }
+        const o = (Y * W + X) * 4;
+        rgba[o] = rgb >> 16;
+        rgba[o + 1] = (rgb >> 8) & 255;
+        rgba[o + 2] = rgb & 255;
+        rgba[o + 3] = 255;
+      }
+    return rgba;
+  }
+
+  /** What cliffPx last drew: 0 nothing, 1 lip, talus, scree or turf, 2 a south face, 3 a shaded north band, 4 a
+   * flank; for a rock face, its depth below the edge, its height and its tilt to the sun (rockFacet's d, faceH, side). */
+  private ck = { kind: 0, d: 0, h: 0, side: 0, h0: 0 };
+  private kindOut(kind: number, c: number, d = 0, h = 0, side = 0) {
+    const k = this.ck;
+    k.kind = kind;
+    k.d = d;
+    k.h = h;
+    k.side = side;
+    return c;
+  }
+
+  private cliffPx(x: number, y: number, tx: number, tz: number, jit: number): number {
+    this.ck.kind = 0;
+    this.ck.h0 = -1;
+    // the plateau's outline, blurred over ~10px so a diagonal edge is one slanting line instead of
+    // a staircase of tiles (whose rounded steps read as tombstones)
+    // the edge read through a warp down the column (rimO), so the rim wanders and breaks (a smooth contour alone
+    // read as ruled)
+    const o = this.rimO[x],
+      run = this.rimRun[x];
+    const H = (px: number, py: number) => this.sf(this.soft.plateau, px, py + o) + jit * 0.2;
+    const h0 = H(x, y);
+    this.ck.h0 = h0;
+    const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
+    // (a little wider and brighter: since high ground hides from below, this lip is the line
+    // players read as 'that's up there')
+    // (not across a ramp, which has no edge: worn ground there is the way up)
+    if (h0 >= 0.5 && h0 < 0.6 + hash2(run >> 2, 1, 73) * 0.07 && this.wear[tz * N + tx] < 0.5) {
+      // the lit rim along the top of every edge, with grass hanging over it in clumps
+      // (a continuous pale line read as an outline drawn round the plateau: grass from the top
+      // hangs over it in 2px clumps)
+      if (hash2(x >> 1, y >> 1, 66) < 0.3) {
+        this.lift = 1;
+        return this.kindOut(1, GRASS[0][h0 < 0.535 ? 2 : 1]);
+      }
+      this.lift = 0;
+      return this.kindOut(1, HIGH.cliffLip[h0 < 0.535 ? 1 : 0] | RAW);
+    }
+    // a face is wherever high ground stands just above: from the smooth contour alone, so a
+    // diagonal edge reads as one slanting wall rather than a row of tile-shaped stones. Its
+    // height wanders along the cliff (18-25px), and a talus of fallen stone lies at its foot.
+    // the face fills the cliff band below the edge (one or two tiles deep), at least 16-21px
+    const inBand = cf > 0.4;
+    // (the foot ragged by a pixel or two, column by column pair)
+    // (its height wandering by half again along the cliff: of one height, it ran as a band of courses, a wall)
+    const faceH = (inBand ? 36 : 13 + Math.floor(this.noise(this.noiseB, x * 0.35 + 600, 40) * 14)) + Math.floor(hash2(x >> 1, 3, 74) * 3) - 1;
+    let d = 0;
+    if (h0 < 0.5)
+      for (let k = 2; k <= 48; k += 2)
+        if (H(x, y - k) >= 0.5) {
+          d = k - 1 + (H(x, y - k + 1) >= 0.5 ? 0 : 1);
+          break;
+        }
+    // the foot ends on the slabs' own edges, some reaching further down than others (cut on a line, the face's slabs
+    // stood in a row like dressed stone)
+    let face = d > 0 && d <= faceH + 3;
+    if (face && d > faceH - 3) {
+      this.crag(x * 0.7, y * 0.7);
+      face = hash2(this.cragId, 3, 53) >= (d - faceH + 3) / 6;
+    }
+    if (face) {
+      // grass from the lip droops a pixel or two down the face (lit like the plateau it grows on)
+      if (d <= 2 && hash2(x >> 1, 9, 61) < 0.4 + (d === 1 ? 0.3 : 0)) {
+        this.lift = 1;
+        return this.kindOut(1, GRASS[0][d === 1 ? 2 : 1]);
+      }
+      this.lift = 0;
+      // where the rim juts out over the face, the pixel under it lies in its shadow
+      if (d === 2 && o < -1) return this.kindOut(1, HIGH.face[1] | RAW);
+      return this.kindOut(2, this.rockFacet(x, y, d, inBand ? 30 : faceH, 0) | RAW, d, inBand ? 30 : faceH, 0);
+    }
+    if (d && cf > 0.02) {
+      // talus: 2-3px stones fallen from the face, thinning out away from it, each with a dark underside,
+      // over the low ground's shadow band
+      // (how far below the band: the cliff field fades to nothing over ~8px)
+      const t = 1 - Math.max(0, Math.min(1, (cf - 0.02) / 0.38));
+      const sx = x >> 1,
+        sy = (y + (sx & 1)) >> 1;
+      const hs = hash2(sx, sy, 62);
+      if (hs < 0.55 * (1 - t)) {
+        const under = hash2(sx, ((y + 1 + (sx & 1)) >> 1), 62) >= 0.55 * (1 - t) && ((y + (sx & 1)) & 1) === 1;
+        this.lift = 0;
+        return this.kindOut(1, (under ? HIGH.cliffCrack : HIGH.face[2 + Math.floor(hash2(sx, sy, 63) * 3)]) | RAW);
+      }
+      // the drop's shadow on the low ground: three solid tones fading out from the foot
+      this.shadowNext = Math.max(this.shadowNext, t < 0.4 ? 0.85 : t < 0.75 ? 0.5 : 0.22);
+    }
+    // a north-facing edge: the face is hidden from this camera, but the sun stands south, so the
+    // cliff throws its shadow north across the low ground (only the rim showed: a thin ribbon)
+    let north = 0;
+    if (h0 < 0.5 && !d)
+      for (let k = 1; k <= 13; k += k < 3 ? 1 : 2)
+        if (H(x, y + k) >= 0.5) {
+          north = k;
+          break;
+        }
+    // ...and the cliff band itself, which lies on the low side of such an edge, is rock in shade
+    // (it was grass in shadow: from the low ground the edge read as a thin green ribbon)
+    // (its far edge broken on the slabs and wandering in and out along the cliff: cut on the band's smooth edge, the
+    // shaded rock ran as a wall of even height)
+    const slabs = north > 1 && cf > 0.15;
+    if (slabs) this.crag(x * 0.7, y * 0.7);
+    const shaded = north === 1 || north === 2 || (slabs && cf > 0.33 + (hash2(this.cragId, 3, 53) - 0.5) * 0.3 + (this.noise(this.noiseB, x * 0.35 + 600, 40) - 0.5) * 0.3);
+    if (shaded) {
+      this.lift = 0;
+      // outcrops, not a solid band: ground (or snow) lies between some slabs and on their tops, in the drop's shade
+      if (slabs && (hash2(this.cragId, 4, 53) < 0.3 || this.cragTop(x * 0.7, y * 0.7))) {
+        this.shadowNext = 0.5;
+        return this.kindOut(1, GRASS[0][1]);
+      }
+      if (north <= 2) return this.kindOut(1, HIGH.face[north === 1 ? 1 : 2] | RAW);
+      return this.kindOut(3, this.rockFacet(x, y, north, 26, -0.6) | RAW, north, 26, -0.6);
+    }
+    // a flank's outer edge breaks on the slabs the same way
+    const flankEdge = h0 < 0.5 && !d && !north && cf > 0.3 ? (this.crag(x * 0.7, y * 0.7), 0.45 + (hash2(this.cragId, 3, 53) - 0.5) * 0.3) : 1;
+    if (north) {
+      this.shadowNext = north <= 5 ? 0.85 : north <= 9 ? 0.5 : 0.22;
+    } else if (cf > flankEdge) {
+      // an east or west edge: the side of the plateau as a narrow rock face, lit when it faces
+      // the sun (west), in shade when it faces away
+      let side = 0,
+        k = 0;
+      for (k = 2; k <= 10; k += 2) {
+        if (H(x - k, y) >= 0.5) {
+          side = -1;
+          break;
+        }
+        if (H(x + k, y) >= 0.5) {
+          side = 1;
+          break;
+        }
+      }
+      this.lift = 0;
+      // (a slope seen from above: it shades like the brow of a face, not its dark foot)
+      if (side && (hash2(this.cragId, 4, 53) < 0.3 || this.cragTop(x * 0.7, y * 0.7))) return this.kindOut(1, GRASS[0][side < 0 ? 1 : 2]);
+      if (side) return this.kindOut(4, this.rockFacet(x, y, 2 + (k >> 1), 14, side) | RAW, 2 + (k >> 1), 14, side);
+      // where no face stands at all (the cliff's ends): rough scree and grass
+      const st = hash2(x >> 1, y >> 1, 67);
+      if (st < 0.16) return this.kindOut(1, HIGH.face[2 + Math.floor(hash2(x, y, 68) * 3)] | RAW);
+      if (hash2(x >> 1, (y - 2) >> 1, 67) < 0.16 && (y & 1) === 0) return this.kindOut(1, HIGH.cliffCrack | RAW);
+      return this.kindOut(1, GRASS[0][hash2(x >> 1, y >> 1, 69) < 0.3 ? 1 : 2]);
     }
     return -1;
   }
@@ -4275,7 +4447,10 @@ export class PixelTerrain {
   paintAll() {
     while (this.paintSome(1000));
     this.paintEdits(Infinity);
+    this.onPaintAll?.();
   }
+  /** Run after `paintAll`: whatever else draws from the painting finishes too (render/GroundSprites.ts). */
+  onPaintAll: (() => void) | null = null;
 
   /** Frames drawn: the first paints its whole view (under the loader); later ones a share, so a jump doesn't stall. */
   private frames = 0;
@@ -4337,17 +4512,21 @@ export class PixelTerrain {
       }
   }
 
+  /** Told of every rect repainted and uploaded (render/GroundSprites.ts redraws its cliff tiles there). */
+  onRepaint: ((R: Rect) => void) | null = null;
+
   private upload(R: Rect) {
+    this.onRepaint?.(R);
     this.uploadTo(this.tex, this.data, SIZE, 4, R);
     this.uploadTo(this.canopyTex, this.canopy, CS, 1, { x0: R.x0 >> 1, y0: R.y0 >> 1, x1: R.x1 >> 1, y1: R.y1 >> 1 });
   }
 
   /** Upload a rect of a texture's data (`n` bytes a texel, `side` texels a row), or flag it all. */
-  private uploadTo(tex: THREE.DataTexture, data: Uint8Array, side: number, n: number, R: Rect) {
+  uploadTo(tex: THREE.DataTexture, data: Uint8Array, side: number, n: number, R: Rect) {
     const r = this.renderer;
     const w = R.x1 - R.x0,
       h = R.y1 - R.y0;
-    if (!r || w * h > side * side * 0.25) {
+    if (!r || w * h > side * (data.length / n / side) * 0.25) {
       tex.needsUpdate = true;
       return;
     }

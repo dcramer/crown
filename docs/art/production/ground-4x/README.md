@@ -21,7 +21,7 @@ pixels, so the same ground at 16 means redrawing all of it. **Not taken.**
 
 **(a) Sprites over the ground.** Fine pieces laid flat over the painted ground (`render/GroundSprites.ts`), shown where
 the frame has 4 texels an art pixel (the opening zoom and closer). At the wider zooms the painter's own drawing shows.
-It costs one draw and no painting. The atlas is about 10 MB on a map with bridges, nothing on a map without. **Taken.**
+It costs a few draws and no painting. **Taken.**
 
 ## Bridges: done in code
 
@@ -53,46 +53,51 @@ Plates (main on the left, this build on the right):
 - **Tests and bans:** typecheck, `npm test` 344/344, determinism:ban, sim:boundary. The smoke run passes everything
   but `startup: game`, for the load as above.
 
-## Cliffs: a spec for generation
+## Cliffs: done in code
 
-A cliff is a run of south-facing rock with flanks and corners, following a curved contour. That is a set of pieces placed
-along the cliff tiles, the way AoE2 draws its cliffs. The painter keeps drawing its cliff underneath, for the wider
-zooms and as the ground round the pieces.
+A generated set was specced first (21 pieces placed along the cliff tiles). PixelLab's pilot pieces seamed against the
+painted cliff round them: another grain and line weight where a piece met the painter's stone. So the cliffs went the
+bridges' way. The painter's own cliff (`PixelTerrain.cliffPx`, pulled out of the repaint loop unchanged) is drawn again a
+tile at a time on the fine grid (`PixelTerrain.cliffTile`), the same design:
 
-**Density:** 4× (32 texels a world unit, 64 a tile), like the redrawn towns.
+- the same slabs (the jittered cells the painter cracks the rock into), split by a dark crack two texels wide;
+- each slab bevelled: lit along its top ledge and its sunward edge, shaded along the others, short strata of grain inside;
+- the plateau's lip on the rim only, its line the plateau's own contour per texel, turf (or snow) in soft clumps over
+  lit stone, a little turf hanging down the face's brow;
+- the talus, the scree and the cast shadow at the foot are the painter's, copied, so the ground round a face doesn't
+  change.
 
-**Light:** as the painter's. The sun stands south and a little west: south faces are seen and lit, west-facing flanks
-are lit, east-facing ones are in shade, and north edges show only a lit rim (the drop faces away from the camera).
+A tile is drawn once the painter has painted under it (nearest the view first), 3 ms a frame, the painter's own showing
+till then; a tile the painter repaints (a burnt town's scorch, a ley storm's scar) is drawn again. The tiles go into
+atlas pages of 256 (1024², one draw each, only the tiles where a face shows). The painter's 1× output is byte-identical
+(its hash on the Vale, the Winterfold and the Cinderwaste), and the wider zooms are unchanged.
 
-**Every piece:**
+Plates (main on the left, this build on the right), at the opening zoom:
 
-- A transparent background.
-- The plateau's lip on top: grass on the green maps, snow on the Winterfold.
-- The ground below left clear, so the painter's lowland and the cliff's cast shadow show.
-- Ragged left and right ends, so neighbours overlap by a third of their width without a seam.
+- `cliff-vale-6x-day.png`, `cliff-vale-6x-night.png`, and `cliff-vale-6x-day-detail.png` (this build, ×3);
+- `cliff-winter-6x-day.png`, `cliff-winter-6x-night.png`;
+- `cliff-waste-6x-day.png`, `cliff-waste-6x-night.png`.
 
-**Sources:** our own cliffs at 1× in this folder.
+### Checks
 
-- `cliff-src-vale-1x.png`: 24 by 12 tiles round the Vale's longest south face, with a flank and an inner corner.
-- `cliff-src-winter-1x.png`: the same on the Winterfold.
-- `cliff-src-waste-1x.png`: the same on the Cinderwaste.
-- `cliff-vale-6x-day-now.png`: how the Vale's looks at the opening zoom now.
+| | main | this build |
+|---|---|---|
+| Perf, `perf-scene --scale 6 --uncapped`, two runs alternated, production builds, load 36 to 38 | 66.9 fps, 13.4 ms main-thread work, GPU 1.35 ms, up to 44 draws | 64.2 fps, 14.0 ms, GPU 1.37 ms, up to 51 draws |
+| Game page CPU to the first frame (the smoke's measure), four runs alternated, load 41 to 56 | median 4.89 s (2.54 to 4.92) | median 4.97 s (3.14 to 5.29) |
+| The painter's whole map (64 chunks timed, ×1024), three runs alternated, load 83 to 98 | 11.4 to 12.8 s | 10.4 to 12.7 s |
 
-| Piece | Size (texels) | Variants | What |
+Both perf and startup are within the run-to-run noise at those loads. The cliff tiles themselves (in the production
+build, load 60 to 180, a tile 0.61 to 0.67 ms):
+
+| Map | Cliff tiles drawn | Drawing them | Pages (CPU, and the same on the GPU) |
 |---|---|---|---|
-| South face | 96 × 128 | 4 | The face seen square on: the lip's top edge at y 16, a face of slabs 64 to 96 tall, a talus of fallen stone fading out at the foot |
-| South face, outer corner, west and east | 128 × 128 | 2 each | The face turning back north into a flank |
-| South face, inner corner, west and east | 128 × 128 | 1 each | The face turning into a concave corner |
-| Flank, west-facing (lit) and east-facing (shade) | 64 × 128 | 2 each | A side face seen nearly edge on: 16 to 24 texels of rock under the lip |
-| North rim | 96 × 48 | 3 | The lip seen from above, a broken line of rock with stones, the drop hidden |
-| North rim corner, west and east | 96 × 64 | 1 each | Where a north rim turns into a flank |
-| End, west and east | 64 × 128 | 1 each | A face dying out into a ramp or the plain |
+| The Vale | 1239 | 1.5 s | 5 (19.4 MB) |
+| The Winterfold | 766 | 1.1 s | 3 (12.0 MB) |
+| The Cinderwaste | 915 | 1.2 s | 4 (14.3 MB) |
+| The Hollowcrown | 1070 | 1.5 s | 5 (16.7 MB) |
+| The Moot | 948 | 1.3 s | 4 (14.8 MB) |
 
-That is 21 pieces in a set. Two sets:
-
-- **Stone**, toned per theme as the 2× trees are, for the Vale, the Cinderwaste, the Hollowcrown and the Moot.
-- **Winter**, with snow on the lips and the ledges.
-
-The maps session places them (`render/GroundSprites.ts`). Each cliff tile is classed by where its high ground lies:
-a south face, a flank, a corner, a north rim or an end. A piece is anchored on the painted lip, its variant picked by a
-hash of the tile.
+That is a second or so of work at 3 ms a frame, beside the painter's 5, done within the first minute.
+`terrain.paintAll()` (captures, perf-scene) finishes it too. Tests and bans: typecheck, `npm test` 344/344,
+determinism:ban, sim:boundary. The smoke run passes everything but `startup: game` (4.7 s against the 4.5 s cap at
+load 45, which main's 4.89 s median above fails too).
