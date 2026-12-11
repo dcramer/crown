@@ -3,210 +3,366 @@
   "worker": {
    "key": "worker",
    "variant": "",
-   "fw": 36,
-   "fh": 36,
-   "cols": 1,
+   "fw": 40,
+   "fh": 40,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 18,
+   "ax": 20,
    "ay": 33
   },
   "worker-haul": {
    "key": "worker",
    "variant": "haul",
-   "fw": 36,
-   "fh": 36,
-   "cols": 1,
+   "fw": 40,
+   "fh": 40,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 18,
+   "ax": 20,
    "ay": 33
   },
   "melee": {
    "key": "melee",
    "variant": "",
-   "fw": 46,
-   "fh": 42,
-   "cols": 1,
+   "fw": 58,
+   "fh": 44,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 23,
+   "ax": 29,
    "ay": 39
   },
   "ranged": {
    "key": "ranged",
    "variant": "",
-   "fw": 36,
-   "fh": 44,
-   "cols": 1,
+   "fw": 48,
+   "fh": 50,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 18,
-   "ay": 42
+   "ax": 24,
+   "ay": 44
   },
   "cavalry": {
    "key": "cavalry",
    "variant": "",
-   "fw": 74,
-   "fh": 50,
-   "cols": 1,
+   "fw": 88,
+   "fh": 54,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 37,
-   "ay": 48
+   "ax": 44,
+   "ay": 49
   },
   "siege": {
    "key": "siege",
    "variant": "",
-   "fw": 84,
-   "fh": 70,
-   "cols": 1,
+   "fw": 94,
+   "fh": 74,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 42,
+   "ax": 47,
    "ay": 68
   },
   "caster": {
    "key": "caster",
    "variant": "",
-   "fw": 36,
+   "fw": 48,
    "fh": 58,
-   "cols": 1,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 18,
+   "ax": 24,
    "ay": 55
   },
   "air": {
    "key": "air",
    "variant": "",
-   "fw": 64,
-   "fh": 68,
-   "cols": 1,
+   "fw": 74,
+   "fh": 72,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 32,
-   "ay": 65
+   "ax": 37,
+   "ay": 66
   },
   "scout": {
    "key": "scout",
    "variant": "",
-   "fw": 40,
-   "fh": 58,
-   "cols": 1,
+   "fw": 44,
+   "fh": 60,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 20,
-   "ay": 55
+   "ax": 22,
+   "ay": 57
   },
   "sapper": {
    "key": "sapper",
    "variant": "",
-   "fw": 30,
+   "fw": 34,
    "fh": 34,
-   "cols": 1,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 15,
+   "ax": 17,
    "ay": 32
   },
   "wearer": {
    "key": "wearer",
    "variant": "",
-   "fw": 82,
-   "fh": 60,
-   "cols": 1,
+   "fw": 94,
+   "fh": 62,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 41,
-   "ay": 57
+   "ax": 47,
+   "ay": 58
   },
   "hild": {
    "key": "hild",
    "variant": "",
-   "fw": 60,
-   "fh": 66,
-   "cols": 1,
+   "fw": 76,
+   "fh": 68,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 30,
+   "ax": 38,
    "ay": 64
   },
   "hand": {
    "key": "hand",
    "variant": "",
-   "fw": 122,
-   "fh": 140,
-   "cols": 1,
+   "fw": 150,
+   "fh": 184,
+   "cols": 12,
    "rows": 8,
    "sets": [
     {
      "action": "idle",
      "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
     }
    ],
-   "ax": 61,
-   "ay": 137
+   "ax": 75,
+   "ay": 146
   }
  },
  "buildings": {

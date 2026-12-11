@@ -1,11 +1,189 @@
 {
-  "about": "The Rimeswarm drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Rimeling first, in the Empire's Militia's line and shading, then every unit anchored on the Rimeling), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn side-on from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Hatchmaw with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with that first Hatchmaw as its style image, the Lairmaw and the Hivemaw from the seat's Hatchmaw (reference). The Frost Pit is retired (no art). Unanimated: stage 2 draws the clips.",
+  "about": "The Rimeswarm drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Rimeling first, in the Empire's Militia's line and shading, then every unit anchored on the Rimeling), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn side-on from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Hatchmaw with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with that first Hatchmaw as its style image, the Lairmaw and the Hivemaw from the seat's Hatchmaw (reference). The Frost Pit is retired (no art). Stage 2 (the same day): every look walks in PixelLab pixminimax clips (4 frames, five facings, the rest mirrored), and all but the Brineling (its burst is the game's) and the Overlorn (a scout) attack.",
   "chroma": 1.0,
   "team": {
     "share": 0.12,
     "steps": 4
   },
   "strays": true,
+  "units": {
+    "melee": {
+      "character": "baf728b8-1f50-4af8-a0dc-b70138583703",
+      "first": "0d3e4173-ddf8-5ae7-bd3c-e5799de2138e",
+      "canvas": [
+        44,
+        36
+      ],
+      "shift": 1,
+      "rerolled": "seeds 7 and 8 on 56x40 against the Empire's Militia (40x40): seed 8 the cleaner, but 27 long at 1x, past S; seed 8 again on 44x36 with the Militia cropped to its figure (23x34), 16 x 21.5, the sheet's 16 x 22",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "worker": {
+      "character": "c7c0eea4-54e8-4b31-9024-062b2584edfc",
+      "first": "8e7f943a-d756-5da9-839c-4c097a922864",
+      "canvas": [
+        36,
+        32
+      ],
+      "shift": 1,
+      "rerolled": "44x40 (worker-a) came out 18.5 tall, over the Rimeling it should sit under; drawn again on 36x32 with a 28x24 patch of the Rimeling as its style image (the whole Rimeling doesn't fit), 14.5 x 14.5",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "sapper": {
+      "character": "3eb5db81-2543-4ccc-93eb-162aed016de4",
+      "first": "c0440d04-0504-5d6d-88eb-e14b2d1c3235",
+      "canvas": [
+        28,
+        28
+      ],
+      "rerolled": "44x36 (sapper-a) came out 17.5 x 21 against the sheet's 12 x 12; drawn again on 28x28 with the Rimeling's patch, 13.5 x 12",
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "ranged": {
+      "character": "1c7340e3-2b09-4d23-8866-b7dfdfbba7d4",
+      "first": "35eb0e8a-9292-5cca-9d39-314f4cfd4b91",
+      "canvas": [
+        36,
+        44
+      ],
+      "rerolled": "44x52 (ranged-a) came out 25 x 20 and outweighed the Mutelisk and Overlorn above it; drawn again on 36x44 with the Rimeling's patch, the hood spread wider than the body, 19.5 x 12.5 (the sheet's 20 x 14)",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south-east": "attack-t",
+          "east": "attack-t"
+        }
+      }
+    },
+    "caster": {
+      "character": "8a2c8fce-7914-4cee-b255-e9f90c565deb",
+      "first": "9bc9fd14-e227-5b5b-896a-bdca92966324",
+      "canvas": [
+        44,
+        56
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "cavalry": {
+      "character": "06a59099-f065-419c-a02d-bc584b22fd64",
+      "first": "9f3e419c-58c2-5a74-901f-b44606c3616a",
+      "canvas": [
+        76,
+        52
+      ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "air": {
+      "character": "0cc6a3df-b7a7-4a8a-b709-7ef1463dc6c9",
+      "first": "e1f1a1f8-73a5-52a1-9734-d212de3ad2b6",
+      "canvas": [
+        76,
+        56
+      ],
+      "shift": 1,
+      "clips": {
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-t"
+        }
+      },
+      "bob": true,
+      "walk_why": "pixminimax banked and curled it in three facings, twice (walk, walk-t): it hovers on `bob` instead"
+    },
+    "scout": {
+      "character": "c4f2570d-f240-48bf-b5d5-cf728d7b0320",
+      "first": "08f96db0-3c02-50f4-abd3-8d4aa6044122",
+      "canvas": [
+        64,
+        64
+      ],
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "siege": {
+      "character": "0882ed8d-0b14-48ee-bd40-c7d85d9e76be",
+      "first": "87752dda-761b-5e48-8f07-1996dd662b6e",
+      "canvas": [
+        88,
+        60
+      ],
+      "shift": 1,
+      "rerolled": "92x64 (siege-a) came out 21.5 x 30, short of L and under the Lurcher; the jaw-first prompt on 116x80 came out 33.5 x 50, past the Glacialisk; the same on 88x60, 25.5 x 38.5 (the sheet's 26 x 38)",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "wearer": {
+      "character": "2f5ca146-d5df-4129-9310-2a8e2c5b5a71",
+      "first": "31b29a71-74f3-50df-bbf9-b47a8f6fa52b",
+      "canvas": [
+        100,
+        80
+      ],
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "hild": {
+      "character": "fe1d12b3-624d-4f7c-ae73-54f7a4a414fd",
+      "first": "ba656d3b-f63b-5af3-8441-58499b7ce3d2",
+      "canvas": [
+        60,
+        64
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    },
+    "hand": {
+      "character": "1f833a76-5acf-4b35-9262-4de50ba81493",
+      "first": "2e375f45-8853-5202-907a-8b27ff2d6235",
+      "canvas": [
+        112,
+        144
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
+    }
+  },
   "buildings": {
     "hall-0": {
       "size": 4,
@@ -156,115 +334,6 @@
     "_why": "Until the Drain's laden look is drawn (its ore lump doubled), a hauling Drain wears its own sheet: the ore hump is already its tell. No art from before the spec shows in play.",
     "worker-haul": "worker"
   },
-  "units": {
-    "melee": {
-      "character": "baf728b8-1f50-4af8-a0dc-b70138583703",
-      "first": "0d3e4173-ddf8-5ae7-bd3c-e5799de2138e",
-      "canvas": [
-        44,
-        36
-      ],
-      "shift": 1,
-      "rerolled": "seeds 7 and 8 on 56x40 against the Empire's Militia (40x40): seed 8 the cleaner, but 27 long at 1x, past S; seed 8 again on 44x36 with the Militia cropped to its figure (23x34), 16 x 21.5, the sheet's 16 x 22"
-    },
-    "worker": {
-      "character": "c7c0eea4-54e8-4b31-9024-062b2584edfc",
-      "first": "8e7f943a-d756-5da9-839c-4c097a922864",
-      "canvas": [
-        36,
-        32
-      ],
-      "shift": 1,
-      "rerolled": "44x40 (worker-a) came out 18.5 tall, over the Rimeling it should sit under; drawn again on 36x32 with a 28x24 patch of the Rimeling as its style image (the whole Rimeling doesn't fit), 14.5 x 14.5"
-    },
-    "sapper": {
-      "character": "3eb5db81-2543-4ccc-93eb-162aed016de4",
-      "first": "c0440d04-0504-5d6d-88eb-e14b2d1c3235",
-      "canvas": [
-        28,
-        28
-      ],
-      "rerolled": "44x36 (sapper-a) came out 17.5 x 21 against the sheet's 12 x 12; drawn again on 28x28 with the Rimeling's patch, 13.5 x 12"
-    },
-    "ranged": {
-      "character": "1c7340e3-2b09-4d23-8866-b7dfdfbba7d4",
-      "first": "35eb0e8a-9292-5cca-9d39-314f4cfd4b91",
-      "canvas": [
-        36,
-        44
-      ],
-      "rerolled": "44x52 (ranged-a) came out 25 x 20 and outweighed the Mutelisk and Overlorn above it; drawn again on 36x44 with the Rimeling's patch, the hood spread wider than the body, 19.5 x 12.5 (the sheet's 20 x 14)"
-    },
-    "caster": {
-      "character": "8a2c8fce-7914-4cee-b255-e9f90c565deb",
-      "first": "9bc9fd14-e227-5b5b-896a-bdca92966324",
-      "canvas": [
-        44,
-        56
-      ]
-    },
-    "cavalry": {
-      "character": "06a59099-f065-419c-a02d-bc584b22fd64",
-      "first": "9f3e419c-58c2-5a74-901f-b44606c3616a",
-      "canvas": [
-        76,
-        52
-      ],
-      "shift": 1
-    },
-    "air": {
-      "character": "0cc6a3df-b7a7-4a8a-b709-7ef1463dc6c9",
-      "first": "e1f1a1f8-73a5-52a1-9734-d212de3ad2b6",
-      "canvas": [
-        76,
-        56
-      ],
-      "shift": 1
-    },
-    "scout": {
-      "character": "c4f2570d-f240-48bf-b5d5-cf728d7b0320",
-      "first": "08f96db0-3c02-50f4-abd3-8d4aa6044122",
-      "canvas": [
-        64,
-        64
-      ]
-    },
-    "siege": {
-      "character": "0882ed8d-0b14-48ee-bd40-c7d85d9e76be",
-      "first": "87752dda-761b-5e48-8f07-1996dd662b6e",
-      "canvas": [
-        88,
-        60
-      ],
-      "shift": 1,
-      "rerolled": "92x64 (siege-a) came out 21.5 x 30, short of L and under the Lurcher; the jaw-first prompt on 116x80 came out 33.5 x 50, past the Glacialisk; the same on 88x60, 25.5 x 38.5 (the sheet's 26 x 38)"
-    },
-    "wearer": {
-      "character": "2f5ca146-d5df-4129-9310-2a8e2c5b5a71",
-      "first": "31b29a71-74f3-50df-bbf9-b47a8f6fa52b",
-      "canvas": [
-        100,
-        80
-      ],
-      "shift": 1
-    },
-    "hild": {
-      "character": "fe1d12b3-624d-4f7c-ae73-54f7a4a414fd",
-      "first": "ba656d3b-f63b-5af3-8441-58499b7ce3d2",
-      "canvas": [
-        60,
-        64
-      ]
-    },
-    "hand": {
-      "character": "1f833a76-5acf-4b35-9262-4de50ba81493",
-      "first": "2e375f45-8853-5202-907a-8b27ff2d6235",
-      "canvas": [
-        112,
-        144
-      ]
-    }
-  },
   "hue": [
     0.8,
     0.9
@@ -277,5 +346,6 @@
       22,
       30
     ]
-  }
+  },
+  "slump": true
 }

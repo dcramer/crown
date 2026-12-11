@@ -30,6 +30,7 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
 - `team` (the spec's, merged with a unit's own): the team paint grown into the cloth round it (`grow`).
 - `lift` (the spec's, merged with a unit's own): a dark people's darkest ramp raised a step and a cool rim inside its
   outline on the sun's side (`lift()`), so soot and black hide stay apart from forest floor and night.
+- `slump` (the spec's or a unit's): the fall for low beasts, a sag flat instead of the knees-and-lie.
 - `deepen` (the spec's, merged with a unit's own): `lift` the other way, for pale looks on snow and rime: the shading
   under `shade` sunk `sink` in value, and a one-texel `line` laid outside the outline on the shadow side (down and right).
 """
@@ -345,13 +346,25 @@ def nofx(f, idle, dx, dy, far=None):
     return f
 
 
-def collapse(fig, wreck):
+def collapse(fig, wreck, slump=False):
     """A short shared fall from the idle (the coordinator: falls may share one): a living thing drops to its knees,
-    leans and lies; a machine or a balloon only sinks and scorches. Team paint keeps its placeholder."""
+    leans and lies; a machine or a balloon only sinks and scorches; a `slump`ing beast (low, long: lying it down would
+    stand it on end) sags flat, spreading and darkening. Team paint keeps its placeholder."""
     W, H = fig.size
     out = []
     for n in range(3):
-        if wreck:
+        if slump:
+            w, h = round(W * (1.04, 1.1, 1.16)[n]), max(1, round(H * (0.72, 0.48, 0.28)[n]))
+            f = fig.resize((w, h), Image.NEAREST)
+            px = f.load()
+            k = 0.86 - 0.12 * n
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = px[x, y]
+                    if a and not (r == 255 and g == 0 and b >= 240):
+                        px[x, y] = (round(r * k), round(g * k), round(b * k), a)
+            out.append((f, (W - w) // 2, 0))
+        elif wreck:
             f = fig.copy()
             px = f.load()
             k = 0.82 - 0.14 * n
@@ -445,7 +458,7 @@ for uid, u in spec['units'].items():
                 frames = [(im, base[0], base[1] - (k % 2)) for k in range(4)]
             row[act] = frames or [(im, *base)] * 4
         fig = im.crop(b)
-        row['die'] = [(f, -cx + b[0] + ox, -f.height + oy) for f, ox, oy in collapse(fig, u.get('wreck', False))]
+        row['die'] = [(f, -cx + b[0] + ox, -f.height + oy) for f, ox, oy in collapse(fig, u.get('wreck', False), u.get('slump', spec.get('slump', False)))]
         cells.append(row)
     sets = [{'action': a, 'n': len(cells[0][a])} for a in ('idle', 'walk', 'attack', 'die')] if animated or still else [{'action': 'idle', 'n': 1}]
     order = [a['action'] for a in sets]
