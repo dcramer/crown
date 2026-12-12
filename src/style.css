@@ -5780,3 +5780,14 @@ canvas.cur-no {
 .fe > .build-tag {
   font-size: 13px;
 }
+
+/* ==== readable tooltips ===================================================== */
+/* the tooltips' words sit on the people's material under a heavy wash: the bark's vines and moss flecks
+   (and the planks' grain) ran through the text at full strength */
+.hud > .status,
+.hud > .hud-tip {
+  background:
+    linear-gradient(rgba(12, 9, 6, 0.8), rgba(12, 9, 6, 0.8)),
+    var(--panel-tex, none) var(--board);
+  background-size: auto, 128px 128px;
+}

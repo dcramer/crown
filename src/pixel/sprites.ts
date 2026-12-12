@@ -909,6 +909,9 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
   const shadow = castShadow(sheet.canvas, stages.indexOf('built'), sheet.fw, sheet.fh, body);
   if (shadow) root.add(shadow);
+  // the built art's own box in world units (render/Looks.ts fits the selection mark and the bar to it, not the cell)
+  const span = artSpan(sheet, stages.indexOf('built'));
+  root.userData.span = { x: (span.mid - sheet.fw / 2) / PPU, w: span.w / PPU, top: span.top / PPU };
   const glow = own ? null : buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
   // a standing fire lights the night round it: where it burns as the screen sees it (the ground behind a beacon's

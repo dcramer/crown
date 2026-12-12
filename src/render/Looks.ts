@@ -311,8 +311,13 @@ export class Looks {
     }
     const b = e as Building;
     const S = b.size * TILE;
-    // its far arc behind the walls, its near arc just under the sprite's foot, its sides past the eaves
-    this.marks.put(b.cx, 0, b.cz + S / 2, S * 0.62, S * 0.28, kind, w);
+    // round the drawn art, not the footprint (generated buildings stand narrower than it): its sides just past
+    // the eaves, its near arc just under the foot, its far arc behind the walls. Centred on the foot, the mark
+    // hung its whole front half out on the ground before the building.
+    const span = l.model.root.userData.span as { x: number; w: number } | undefined;
+    const rx = span ? Math.min(S * 0.62, span.w / 2 + 0.35) : S * 0.62,
+      ry = rx * 0.42;
+    this.marks.put(b.cx + (span?.x ?? 0), 0, b.cz + S / 2 - ry * 0.55, rx, ry, kind, w);
   }
 
   private heroRing(l: Look) {
@@ -453,7 +458,9 @@ export class Looks {
     if (l.soot < 1) m.setTint(l.soot);
     // the whole drawn building's box, for the bar over it: upright on the south edge, as tall as the sprite quad
     // (which stands on that edge and already spans footprint + roof)
-    const spriteH = Math.abs(m.body.scale.y);
+    // (less the cell's empty headroom: a generated building's cell runs well over its art, and the bar floated)
+    const span = m.root.userData.span as { top: number } | undefined;
+    const spriteH = Math.abs(m.body.scale.y) - (span?.top ?? 0);
     l.ring.scale.set(b.size * TILE, spriteH + 0.2, 1);
     l.ring.position.set(b.cx, 0, b.cz + (b.size * TILE) / 2);
     // fire points on the drawn sprite: on the south face (z only shifts screen height in this projection, so
