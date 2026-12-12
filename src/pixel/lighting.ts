@@ -328,13 +328,40 @@ export function buildingGlow(f: Faction, k: BuildingKey, links: number, body: TH
   return { mesh: m, lights: lit.lights };
 }
 
+const shadowMaps = new WeakMap<HTMLCanvasElement, Map<number, { tex: THREE.Texture; W: number; H: number; ox: number; L: number; B: number }>>();
+
 /**
- * A soft cast shadow cut from the built frame's silhouette (sheared down-sun, squashed onto the
- * ground, densest at the foot and paler toward its tip) and a contact shadow along the base.
+ * A building's soft cast shadow, cut from the built frame's silhouette (sheared down-sun, squashed onto
+ * the ground, densest at the foot and paler toward its tip), and a contact shadow along the base. Worked
+ * out on `canvas`, the art at `d` texels to a world pixel: a generated building's full-detail art, so the
+ * shadow's edge is drawn at the art's own pixel, not four times coarser. Found once a sheet and stage and
+ * shared by every building drawn from it.
  */
-export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, fh: number, body: THREE.Mesh) {
-  const d = canvas.getContext('2d')!.getImageData(col * fw, 0, fw, fh).data;
-  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && d[(y * fw + x) * 4 + 3] > 0;
+export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, fh: number, body: THREE.Mesh, d = 1) {
+  let byCol = shadowMaps.get(canvas);
+  if (!byCol) shadowMaps.set(canvas, (byCol = new Map()));
+  let sm = byCol.get(col);
+  if (!sm) byCol.set(col, (sm = shadowMap(canvas, col, fw, fh, d)));
+  const { tex, W, H, ox, L, B } = sm;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex }, uShade: SHADE },
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uShade; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a <= 0.0) discard; gl_FragColor = vec4(c.rgb, c.a * uShade); }`,
+  });
+  const m = new THREE.Mesh(quad, mat);
+  m.scale.set(W / d / PPU, H / d / PPU, 1);
+  m.position.set(body.position.x + (ox - L) / 2 / d / PPU, body.position.y - B / 2 / d / PPU, body.position.z - 0.02);
+  m.renderOrder = -3;
+  return m;
+}
+
+function shadowMap(canvas: HTMLCanvasElement, col: number, fw: number, fh: number, d: number) {
+  const id0 = canvas.getContext('2d')!.getImageData(col * fw, 0, fw, fh).data;
+  const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && id0[(y * fw + x) * 4 + 3] > 0;
   let base = 0;
   for (let y = fh - 1; y >= 0 && !base; y--)
     for (let x = 0; x < fw; x++)
@@ -343,9 +370,9 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
         break;
       }
   const K = 0.55,
-    L = 3,
-    B = 4;
-  const ox = Math.ceil(base * K) + 1;
+    L = 3 * d,
+    B = 4 * d;
+  const ox = Math.ceil(base * K) + d;
   const W = fw + ox + L,
     H = fh + B;
   // height above the foot of the tallest pixel casting onto each shadow pixel (-1: none)
@@ -357,43 +384,67 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
         const hh = base - y;
         const sx = L + x + Math.round(hh * K),
           sy = base - Math.round(hh * 0.3);
-        // fill down to the row below so the squash leaves no gaps between rows
+        // fill down to the row below so the squash leaves no gaps between rows, and (at full detail) across
+        // to the next column, or a thin part cast a dotted line: a row of shadow shifts 1.8 pixels sideways
         for (const yy of [sy, sy + 1]) {
           if (yy > base) continue;
-          const i = yy * W + sx;
-          if (hh > ht[i]) ht[i] = hh;
+          for (let xx = sx; xx <= sx + (d > 1 ? 1 : 0); xx++) {
+            const i = yy * W + xx;
+            if (hh > ht[i]) ht[i] = hh;
+          }
         }
         top = Math.max(top, hh);
       }
+  // each shadow pixel's distance (Chebyshev, in pixels) to the nearest unshadowed one or the edge: two passes
+  // in place of a 7×7 search per pixel, which at a generated building's full detail cost seconds
+  const R = 3 * d,
+    dist = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (ht[i] < 0) continue;
+      let v = R + 1;
+      if (x > 0) v = Math.min(v, dist[i - 1] + 1);
+      else v = 1;
+      if (y > 0) {
+        v = Math.min(v, dist[i - W] + 1);
+        v = Math.min(v, x > 0 ? dist[i - W - 1] + 1 : 1, x < W - 1 ? dist[i - W + 1] + 1 : 1);
+      } else v = 1;
+      dist[i] = v;
+    }
+  for (let y = H - 1; y >= 0; y--)
+    for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x;
+      if (ht[i] < 0) continue;
+      let v = dist[i];
+      v = Math.min(v, x < W - 1 ? dist[i + 1] + 1 : 1);
+      if (y < H - 1) v = Math.min(v, dist[i + W] + 1, x < W - 1 ? dist[i + W + 1] + 1 : 1, x > 0 ? dist[i + W - 1] + 1 : 1);
+      else v = 1;
+      dist[i] = v;
+    }
   const a = new Float32Array(W * H);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (ht[i] < 0) continue;
-      // paler toward the tip, and a penumbra three pixels deep wherever the shadow ends, widening
+      // paler toward the tip, and a penumbra three (world) pixels deep wherever the shadow ends, widening
       // with height: a far edge cast from a roof is softer than one at the wall's foot
       // (a one-pixel rim left every shadow a hard flat parallelogram)
       const t = ht[i] / top;
-      let v = 0.52 - 0.3 * t;
-      let edge = 3;
-      for (let dy = -3; dy <= 3 && edge; dy++)
-        for (let dx = -3; dx <= 3; dx++) {
-          const nx = x + dx,
-            ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H || ht[ny * W + nx] < 0) edge = Math.min(edge, Math.max(Math.abs(dx), Math.abs(dy)) - 1);
-        }
-      v *= [0.4, 0.62, 0.82, 1][Math.min(3, edge + Math.round((1 - t) * 1))];
-      a[i] = v;
+      const edge = Math.min(3, Math.floor((dist[i] - 1) / d));
+      a[i] = (0.52 - 0.3 * t) * [0.4, 0.62, 0.82, 1][Math.min(3, edge + Math.round(1 - t))];
     }
-  // contact shadow: one row of occlusion where the walls meet the ground, nothing out front (the sun
-  // is up-left, so the ground before a south wall is lit; a 4px band fading down from the whole foot
-  // read as a drop shadow and floated every building off its yard)
+  // contact shadow: one (world) row of occlusion where the walls meet the ground, nothing out front (the sun
+  // is up-left, so the ground before a south wall is lit; a band fading down from the whole foot read as a
+  // drop shadow and floated every building off its yard)
   for (let x = 0; x < fw; x++) {
     let foot = -1;
-    for (let y = base; y >= base - 3 && foot < 0; y--) if (solid(x, y)) foot = y;
-    if (foot < 0 || foot + 1 >= H) continue;
-    const i = (foot + 1) * W + L + x;
-    a[i] = Math.max(a[i], 0.4);
+    for (let y = base; y >= base - 3 * d && foot < 0; y--) if (solid(x, y)) foot = y;
+    if (foot < 0) continue;
+    for (let r = 1; r <= d && foot + r < H; r++) {
+      const i = (foot + r) * W + L + x;
+      a[i] = Math.max(a[i], 0.4);
+    }
   }
   // two hard steps, a penumbra and a core, with a little dither only where they meet (in eighths
   // the shadow read as a blurred gradient at 3×, not pixel art)
@@ -407,7 +458,8 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
       const v = a[y * W + x];
       if (!v) continue;
       // (a narrow dither: at ±0.25 the penumbra was a two-pixel checker band that read as mesh on flat ground)
-      const k = Math.floor(v * 4 + (bayer(x, y) - 0.5) * 0.22);
+      // (none at full detail: there the checker is a unit's own pixel, and read as mesh)
+      const k = Math.floor(v * 4 + (d > 1 ? 0 : (bayer(x, y) - 0.5) * 0.22));
       if (k <= 0) continue;
       const q = k === 1 ? 0.3 : 0.52;
       const o = (y * W + x) * 4;
@@ -417,18 +469,5 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
       id.data[o + 3] = Math.round(Math.min(0.62, q) * 255);
     }
   ctx.putImageData(id, 0, 0);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: texOf(c) }, uShade: SHADE },
-    transparent: true,
-    depthWrite: false,
-    depthTest: false,
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; uniform float uShade; varying vec2 vUv;
-      void main(){ vec4 c = texture2D(map, vUv); if (c.a <= 0.0) discard; gl_FragColor = vec4(c.rgb, c.a * uShade); }`,
-  });
-  const m = new THREE.Mesh(quad, mat);
-  m.scale.set(W / PPU, H / PPU, 1);
-  m.position.set(body.position.x + (ox - L) / 2 / PPU, body.position.y - B / 2 / PPU, body.position.z - 0.02);
-  m.renderOrder = -3;
-  return m;
+  return { tex: texOf(c), W, H, ox, L, B };
 }

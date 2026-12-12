@@ -907,7 +907,10 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     return { obj: o, kind: e.kind };
   });
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
-  const shadow = castShadow(sheet.canvas, stages.indexOf('built'), sheet.fw, sheet.fh, body);
+  // (worked out on the full-detail art when there is one: on the 1× copy a generated building's shadow was blocky)
+  const hi = sheet.tex.image as HTMLCanvasElement,
+    sd = Math.max(1, Math.round(hi.width / sheet.canvas.width));
+  const shadow = castShadow(hi, stages.indexOf('built'), sheet.fw * sd, sheet.fh * sd, body, sd);
   if (shadow) root.add(shadow);
   // the built art's own box in world units (render/Looks.ts fits the selection mark and the bar to it, not the cell)
   const span = artSpan(sheet, stages.indexOf('built'));
