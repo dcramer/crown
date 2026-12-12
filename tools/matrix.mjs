@@ -244,10 +244,17 @@ async function game(cell, i) {
   return r;
 }
 
-/** Carry a cell over from an older build if two of its games replay bit-identical. */
+/**
+ * Builds a matrix ran from a clean commit: the only ones a cell carries from. The cache is shared across worktrees, and
+ * an experiment's build (a `+dirty` one) whose change fires in only some games passes the two-game probe below: a
+ * patched Rimeswarm AI's games were once carried into a main baseline that way.
+ */
+const cleanBuilds = new Set(runs().filter((r) => r.commit && !r.commit.endsWith('+dirty') && r.commit !== 'unknown').map((r) => r.hash));
+
+/** Carry a cell over from an older clean build if two of its games replay bit-identical. */
 async function carry(cell) {
   if (cache.get(gameKey(specOf(cell, 0)))) return;
-  const prior = cache.prior((i) => gameKey(specOf(cell, i)), Math.min(S.minGames, S.maxGames), S.maxGames);
+  const prior = cache.prior((i) => gameKey(specOf(cell, i)), Math.min(S.minGames, S.maxGames), S.maxGames, (h) => cleanBuilds.has(h));
   if (!prior) return;
   // the two longest games: the most room for a change to show
   const probe = prior.results

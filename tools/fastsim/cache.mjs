@@ -78,9 +78,10 @@ export function openCache(hash, { enabled = true } = {}) {
      * The newest older build that played games 0, 1, 2, … of a series (`keyAt(i)`) at least `min` deep: its hash
      * and those results, in order. Null if none.
      */
-    prior(keyAt, min, max) {
+    prior(keyAt, min, max, allow = () => true) {
       if (!enabled) return null;
       for (const o of olderHashes()) {
+        if (!allow(o.hash)) continue;
         o.games ??= load(join(GAMES, `${o.hash}.jsonl`));
         const results = [];
         for (let i = 0; i < max && o.games.has(keyAt(i)); i++) results.push(o.games.get(keyAt(i)));
