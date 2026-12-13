@@ -699,7 +699,7 @@ export function villageStamps(): { cart: Doodad; sacks: Doodad; post: Doodad; st
         q.set(x, y, x < 6 ? RAG[2] : x > 9 ? RAG[0] : RAG[1]);
       }
   }, PROP_EDGE);
-  return { cart: { pix: cart, ax: 16, ay: 18, stand: true }, sacks: { pix: sacks, ax: 8, ay: 15, stand: true }, post: { pix: grounded(post), ax: 9, ay: 21, stand: true }, standard: { pix: standard, ax: 7, ay: 26, stand: true } };
+  return { cart: { pix: cart, ax: 16, ay: 18, stand: true }, sacks: { pix: sacks, ax: 8, ay: 15, stand: true, hi: hiOf(new Pix(16, 16), sacksHi) }, post: { pix: grounded(post), ax: 9, ay: 21, stand: true }, standard: { pix: standard, ax: 7, ay: 26, stand: true, hi: hiOf(new Pix(16, 28), standardHi) } };
 }
 
 /** A milestone by a road: a short upright stone, notched, mossy at the foot. */
@@ -1315,5 +1315,93 @@ function fenceHi(q: Pix, broken: boolean, seed: number) {
     }
   // pegs where the rails meet the posts
   for (const px of [1, 13]) for (const ry of broken ? [7] : [7, 10]) q.set(px * D + 3, ry * D + 3, TIM[0]);
+  rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
+}
+
+/** Sackcloth, dark to lit, and a barrel's staves and iron. */
+const SACK = [0x3e372c, 0x4e4638, 0x645a48, 0x7a6e58, 0x8e8268];
+const IRON = [0x2a2826, 0x46443f];
+
+/**
+ * A village's sacks at HI: two grain sacks slumped against a barrel, lumpy, tied at the neck, the weave showing on
+ * their lit sides; the barrel's staves bowed between two iron hoops. (At 1× the three ran into one grey boot.)
+ */
+function sacksHi(q: Pix) {
+  const D = HI;
+  const body = new Uint8Array(q.w * q.h);
+  const own = (X: number, Y: number, c: number) => {
+    if (X < 0 || Y < 0 || X >= q.w || Y >= q.h) return;
+    body[Y * q.w + X] = 1;
+    q.set(X, Y, c);
+  };
+  // the barrel first, behind: staves lit on the left, bowed, two hoops, the lid's rim
+  const bx = 10 * D,
+    bw = 5 * D,
+    by0 = 4 * D,
+    by1 = 12 * D;
+  for (let Y = by0; Y < by1; Y++) {
+    const t = (Y - by0) / (by1 - by0),
+      bow = Math.round(Math.sin(t * Math.PI) * 1.5);
+    for (let X = bx - bow; X < bx + bw + bow; X++) {
+      const u = (X - bx + bow) / (bw + 2 * bow);
+      const stave = (X - bx + 40) % 5 === 0;
+      let c = u < 0.25 ? TIM[3] : u < 0.6 ? TIM[2] : u < 0.85 ? TIM[1] : TIM[0];
+      if (stave) c = TIM[Math.max(0, TIM.indexOf(c) - 1)];
+      if (Math.abs(Y - (by0 + 2.2 * D)) < 2 || Math.abs(Y - (by1 - 1.6 * D)) < 2) c = u < 0.35 ? IRON[1] : IRON[0];
+      own(X, Y, c);
+    }
+  }
+  for (let X = bx + 1; X < bx + bw - 1; X++) own(X, by0, X < bx + 4 ? TIM[3] : TIM[2]);
+  // a sack: a lumpy bag on its base, its neck gathered and tied, the cloth's weave on its lit side
+  const sack = (cx: number, cy: number, rx: number, ry: number, lean: number, seed: number) => {
+    for (let Y = Math.floor(cy - ry - D); Y <= Math.ceil(cy + ry); Y++)
+      for (let X = Math.floor(cx - rx - 2); X <= Math.ceil(cx + rx + 2); X++) {
+        const ny = (Y + 0.5 - cy) / ry;
+        // wider low down where the grain settles, a slump to one side
+        const w = rx * (ny > 0 ? 1.05 : 0.78 + 0.22 * Math.max(0, 1 + ny)) + (hash2(Math.floor(Y / 3), 0, seed) - 0.5) * 1.4;
+        const nx = (X + 0.5 - cx - lean * ny * -2) / w;
+        if (nx * nx + (ny > 0 ? ny * ny : ny * ny * 0.85) > 1) continue;
+        const v = -nx * 0.7 - ny * 0.6 + (hash2(X, Y, seed) - 0.5) * 0.25;
+        let k = v > 0.55 ? 4 : v > 0.15 ? 3 : v > -0.35 ? 2 : 1;
+        // the weave: a fine cross-hatch on the lit cloth, a crease or two running down
+        if (k >= 3 && (X + Y) % 3 === 0) k--;
+        if (Math.abs(nx - 0.15 + ny * 0.3) < 0.06 && ny > -0.4) k = Math.max(1, k - 1);
+        own(X, Y, SACK[k]);
+      }
+    // the neck: gathered cloth over a cord
+    const ny0 = Math.round(cy - ry);
+    for (let i = -3; i <= 3; i++) own(Math.round(cx) + i, ny0 + (Math.abs(i) > 2 ? 1 : 0), i < 0 ? SACK[3] : SACK[2]);
+    for (let i = -2; i <= 2; i++) own(Math.round(cx) + i, ny0 - 1, i < 0 ? SACK[4] : SACK[3]);
+    for (let i = -1; i <= 1; i++) own(Math.round(cx) + i, ny0 - 2, SACK[3]);
+    for (let i = -2; i <= 2; i++) own(Math.round(cx) + i, ny0 + 1, 0x2e261c);
+  };
+  sack(5 * D, 11.2 * D, 3.3 * D, 3 * D, 0.3, 541);
+  sack(9.2 * D, 12.2 * D, 3 * D, 2.6 * D, -0.2, 542);
+  rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
+}
+
+/** The village's standard at HI: a pole and crossbar, the cloth hanging in folds, frayed and torn at its foot. */
+function standardHi(q: Pix) {
+  const D = HI;
+  const body = new Uint8Array(q.w * q.h);
+  const own = (X: number, Y: number, c: number) => {
+    body[Y * q.w + X] = 1;
+    q.set(X, Y, c);
+  };
+  // the pole, lit on its left, a finial on top
+  for (let Y = 2 * D - 3; Y < 27 * D; Y++) for (let i = 0; i < 3; i++) own(7 * D + 1 + i, Y, i === 0 ? TIM[2] : i === 1 ? TIM[1] : TIM[0]);
+  for (const [dx, dy] of [[1, -5], [2, -5], [0, -4], [1, -4], [2, -4], [3, -4], [1, -6]]) own(7 * D + 1 + dx, 2 * D + dy, dy < -4 ? TIM[3] : TIM[2]);
+  // the crossbar
+  for (let X = 4 * D - 1; X < 12 * D + 1; X++) for (let j = 0; j < 3; j++) own(X, 3 * D + j, j === 0 ? TIM[3] : j === 1 ? TIM[2] : TIM[0]);
+  // the cloth: folds running down it (lit, mid, shade in turn), its hem frayed into tails, a tear
+  for (let Y = 3 * D + 3; Y < 15 * D; Y++)
+    for (let X = 4 * D; X < 12 * D; X++) {
+      const fray = Y - 11 * D;
+      if (fray > 0 && hash2(Math.floor(X / 2), 0, 551) * 4 * D < fray * 1.3) continue;
+      if (Math.abs(X - 10 * D - 1) < 2 && Y > 7 * D && Y < 10.5 * D) continue;
+      const fold = Math.sin((X - 4 * D) * 0.55 + Y * 0.05);
+      const k = fold > 0.55 ? 2 : fold > -0.35 ? 1 : 0;
+      own(X, Y, RAG[Math.min(2, k + (X < 6 * D ? 1 : 0))]);
+    }
   rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
 }
