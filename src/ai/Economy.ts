@@ -57,6 +57,9 @@ export class Economy {
   /** A carrying people's mining (Mining.ts), null for the others. */
   private mining: Mining | null;
 
+  /** A soldier has been trained or queued (Army.produce says so). */
+  armed = false;
+
   constructor(private ai: EconomyHost) {
     this.mining = Mining.for(ai.game, ai.player.team);
   }
@@ -87,7 +90,11 @@ export class Economy {
     this.planReserve(hall);
     // the first production building comes before anything greedy: a worker past the sixth, a second works
     const first = this.firstProducer(hall);
-    this.trainWorkers(hall, first);
+    // and then the first soldier before a worker past the eighth: with the gold a little slower, Empire workers took
+    // each 400 as it came and the first soldier waited a minute behind them (3.6–3.9 min, from 2.0–2.7). (Past the
+    // sixth, as above, cost its Monks two hymns in three: the opening's workers come back late into the war.)
+    const arming = !first && !this.armed && this.g.time < 300 && !this.supplyShort && this.producers().length > 0;
+    this.trainWorkers(hall, first ? 6 : arming ? 8 : Infinity);
     this.placeWorkers(hall);
     if (!first) this.build(hall);
     this.research();
@@ -165,7 +172,8 @@ export class Economy {
     return true;
   }
 
-  private trainWorkers(hall: Building, holding = false) {
+  /** `hold`: no worker past this many. */
+  private trainWorkers(hall: Building, hold: number) {
     const p = this.p;
     // a Rimeswarm Drain hatches at whichever Maw has a larva free (and the ones in cocoons count)
     if (this.g.swarm.isMaw(hall)) hall = p.buildings.filter((b) => b.built && !b.dead && this.g.swarm.isMaw(b) && free(b)).sort((a, b) => b.larvae - a.larvae)[0] ?? hall;
@@ -173,7 +181,7 @@ export class Economy {
     let have = 0;
     for (const u of p.units) if (!u.dead && u.isWorker) have++;
     if (this.g.swarm.isMaw(hall)) for (const b of p.buildings) for (const q of b.queue) if (q.key === 'worker') have++;
-    if (holding && have >= 6) return;
+    if (have >= hold) return;
     const want = Math.min(40, Math.round((this.crewSlots() + 1 + this.ai.plan.builders()) * this.ai.level.workers));
     const cost = unitDef(p.faction, 'worker').cost;
     if (have < want && p.foodUsed < p.foodCap && this.canSpend(cost)) hall.enqueue('unit', 'worker');

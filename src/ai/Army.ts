@@ -1546,6 +1546,7 @@ export class Army {
       plan = this.ai.plan,
       econ = this.ai.econ;
     if (this.ai.diff === 'easy' && this.member.size >= 60) return;
+    if (this.member.size) econ.armed = true;
     const census = this.ai.level.counter ? this.census() : null;
     let first = true;
     for (const b of econ.producers()) {
@@ -1558,7 +1559,10 @@ export class Army {
       for (const [k, w0] of plan.mix(b)) {
         if (!b.def.trains?.includes(k)) continue;
         const d = unitDef(p.faction, k);
-        if (!p.meets(d.requires) || !econ.canSpend(d.cost, first && this.member.size < 10 && !econ.supplyShort)) continue;
+        // (a first soldier not come by 2.5 min waits on nothing held back: behind the Empire's next Mining Camp and Mill
+        // it came at 3.4. Sooner than that it waits as before: bought whatever was held, the Monks sang two hymns in three)
+        const late = !econ.armed && this.ai.game.time > 150;
+        if (!p.meets(d.requires) || !(late ? p.canAfford(d.cost) : econ.canSpend(d.cost, first && this.member.size < 10 && !econ.supplyShort))) continue;
         const v = census ? counterValue(d, census) : 1;
         const w = w0 * v * v;
         opts.push([k, w]);
@@ -1567,7 +1571,10 @@ export class Army {
       if (!total) continue;
       let r = srand() * total;
       const k = opts.find(([, w]) => (r -= w) <= 0)?.[0] ?? opts[opts.length - 1][0];
-      if (b.enqueue('unit', k) === null) first = false;
+      if (b.enqueue('unit', k) === null) {
+        first = false;
+        econ.armed = true;
+      }
     }
   }
 
