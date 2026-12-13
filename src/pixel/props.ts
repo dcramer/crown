@@ -72,34 +72,38 @@ function moss(p: Pix, x: number, y: number, w: number) {
  * Field boulders in the same rock as the mines' heaps (hero/neutral.ts rockHeap): broken stones
  * lit in facets from the upper left, the stone behind falling into a crevice.
  */
+const BOULDERS: [Boulder[], [number, number, number]?][] = [
+  // a single squat boulder with a mossy crown
+  [[[8, 11.5, 6, 3.8, 21]], [5, 8, 5]],
+  // a big stone with a small one leaning on it
+  [[[6.5, 10.5, 5, 4.2, 22], [12, 12.8, 3, 2.4, 23]], [3, 7, 4]],
+  // a cluster of three low rocks
+  [[[9.5, 11, 4.5, 3.4, 24], [5, 12.5, 3.6, 2.6, 25], [11.5, 13.6, 2.6, 1.6, 26]]],
+  // a flat slab, half sunk in the turf
+  [[[8, 13, 6.5, 2.4, 27]]],
+  // a standing stone, leaning
+  [[[8, 9.5, 3, 5.5, 28]], [7, 5, 2]],
+  // a boulder split in two by frost
+  [[[5.5, 11.5, 4, 3.4, 29], [11, 12, 3.6, 3, 30]], [3, 8, 4]],
+  // a big angular block, the size of a man's shoulders
+  [[[8, 10.5, 7, 4.8, 31]], [4, 7, 3]],
+  // a scatter of stones, a big one with two small at its foot and one apart (so stones come in every size)
+  [[[6, 11, 3.4, 2.8, 32], [10.5, 13.4, 1.8, 1.3, 33], [3, 13.8, 1.6, 1.1, 34], [13, 10.5, 1.5, 1.1, 35]]],
+  // two pebbles
+  [[[6, 13, 2.2, 1.6, 36], [10, 12.5, 1.7, 1.3, 37]]],
+];
+
 export function boulderStamps(): Pix[] {
-  const make = (stones: Boulder[], mossAt?: [number, number, number]) => {
+  return BOULDERS.map(([stones, mossAt]) => {
     const p = new Pix(16, 16);
     rockHeap(p, stones, 0.08, PROP_EDGE, true);
     if (mossAt) moss(p, ...mossAt);
-    return p;
-  };
-  return [
-    // a single squat boulder with a mossy crown
-    make([[8, 11.5, 6, 3.8, 21]], [5, 8, 5]),
-    // a big stone with a small one leaning on it
-    make([[6.5, 10.5, 5, 4.2, 22], [12, 12.8, 3, 2.4, 23]], [3, 7, 4]),
-    // a cluster of three low rocks
-    make([[9.5, 11, 4.5, 3.4, 24], [5, 12.5, 3.6, 2.6, 25], [11.5, 13.6, 2.6, 1.6, 26]]),
-    // a flat slab, half sunk in the turf
-    make([[8, 13, 6.5, 2.4, 27]]),
-    // a standing stone, leaning
-    make([[8, 9.5, 3, 5.5, 28]], [7, 5, 2]),
-    // a boulder split in two by frost
-    make([[5.5, 11.5, 4, 3.4, 29], [11, 12, 3.6, 3, 30]], [3, 8, 4]),
-    // a big angular block, the size of a man's shoulders
-    make([[8, 10.5, 7, 4.8, 31]], [4, 7, 3]),
-    // a scatter of stones, a big one with two small at its foot and one apart (so stones come in every size)
-    make([[6, 11, 3.4, 2.8, 32], [10.5, 13.4, 1.8, 1.3, 33], [3, 13.8, 1.6, 1.1, 34], [13, 10.5, 1.5, 1.1, 35]]),
-    // two pebbles
-    make([[6, 13, 2.2, 1.6, 36], [10, 12.5, 1.7, 1.3, 37]]),
-  ].map(grounded);
+    return grounded(p);
+  });
 }
+
+/** The boulders' art at HI, in step with boulderStamps (`snow` on the Winterfold). */
+export const boulderHi = (i: number, under: Pix, snow = false) => stonesHi(under, BOULDERS[i][0], { mossAt: BOULDERS[i][1], snow });
 
 /**
  * Sit a prop in the turf: a contact shadow along the lower right of its foot (SHADOW darkens the
@@ -840,12 +844,25 @@ export function fieldWallStamps(): { ew: Doodad[]; ns: Doodad[] } {
   return { ew: ew.map((pix) => ({ pix, ax: 8, ay: 15 })), ns: ns.map((pix) => ({ pix, ax: 8, ay: 17 })) };
 }
 
-/** A cairn: stones heaped to a man's waist, and one gone over at its foot. */
-export function cairnStamp(seed = 0): Doodad {
-  const p = new Pix(16, 16);
-  rockHeap(p, [[8, 12.5, 5, 2.6, 90 + seed], [7.5, 9.5, 3.8, 2.2, 91 + seed], [8.5, 7, 2.8, 1.8, 92 + seed], [13, 13.6, 2, 1.4, 93 + seed]], 0.06, PROP_EDGE, true);
-  return { pix: grounded(p), ax: 8, ay: 15, stand: true };
+/** A few of each landmark, shared: one stamp per placement made each its own sprite (238 on the Cinderwaste). */
+function variants(n: number, make: (seed: number) => Doodad) {
+  const made = new Map<number, Doodad>();
+  return (seed: number) => {
+    const k = ((seed % n) + n) % n;
+    let d = made.get(k);
+    if (!d) made.set(k, (d = make(k)));
+    return d;
+  };
 }
+
+/** A cairn: stones heaped to a man's waist, and one gone over at its foot. */
+export const cairnStamp = variants(4, (seed) => {
+  const p = new Pix(16, 16);
+  const stones: Boulder[] = [[8, 12.5, 5, 2.6, 90 + seed], [7.5, 9.5, 3.8, 2.2, 91 + seed], [8.5, 7, 2.8, 1.8, 92 + seed], [13, 13.6, 2, 1.4, 93 + seed]];
+  rockHeap(p, stones, 0.06, PROP_EDGE, true);
+  const pix = grounded(p);
+  return { pix, ax: 8, ay: 15, stand: true, hi: stonesHi(pix, stones, { bias: 0.06 }) };
+});
 
 /** A fallen column of weathered sandstone: its drums lying where they rolled, fluted and rounded, and the stump of its base. */
 export function pillarStamp(seed: number): Doodad {
@@ -954,7 +971,7 @@ export function boardwalkStamps(): Doodad[] {
 }
 
 /** An old stone row: a few low weathered stones, leaning, lichen on their lit sides. */
-export function stoneRowStamp(seed: number): Doodad {
+export const stoneRowStamp = variants(4, (seed) => {
   const p = new Pix(48, 18);
   const stones: Boulder[] = [];
   for (let i = 0; i < 4; i++) {
@@ -963,9 +980,11 @@ export function stoneRowStamp(seed: number): Doodad {
     stones.push([x, 15 - ry, 2.6 + hash2(i, seed, 89) * 1.2, ry, 94 + i + seed * 5]);
   }
   rockHeap(p, stones, 0.06, PROP_EDGE, true);
-  for (const [x, y] of stones) moss(p, Math.round(x) - 2, Math.round(y) - 1, 2);
-  return { pix: grounded(p), ax: 24, ay: 16, stand: true };
-}
+  const mosses = stones.map(([x, y]): [number, number, number] => [Math.round(x) - 2, Math.round(y) - 1, 2]);
+  for (const m of mosses) moss(p, ...m);
+  const pix = grounded(p);
+  return { pix, ax: 24, ay: 16, stand: true, hi: stonesHi(pix, stones, { bias: 0.06, mosses }) };
+});
 
 /**
  * The spoil round a gold vein, stamped on the ground past its footprint (PixelTerrain): mounds of broken rock tipped
@@ -1404,4 +1423,72 @@ function standardHi(q: Pix) {
       own(X, Y, RAG[Math.min(2, k + (X < 6 * D ? 1 : 0))]);
     }
   rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
+}
+
+/** Lichen on lit stone: pale grey-green and a rust-grey, in small patches. */
+const LICHEN = [0x7e8268, 0x949a7c, 0x8a7e66];
+/** Snow lying on a stone's top: its shaded lip a cold grey, lit white. */
+const SNOW_HI = [0x9aa2aa, 0xc4cace, 0xe2e6e8, 0xf2f4f4];
+
+/**
+ * A heap of stones at HI, from the same stones its 1× stamp draws (`under`'s cast shadow kept beneath): rockHeap at
+ * this density, a touch darker (at this grain the lit faces spread and the stones read pale and soft), then the grain a
+ * stone has close up, lichen on the lit faces (thick where its stamp grows moss: a moss cushion toned for a field
+ * stone read as a dark lid), the ink kept only on the dark underside, and grass over the foot; under `snow`, a cap of
+ * it on every top instead.
+ */
+function stonesHi(under: Pix, stones: Boulder[], o: { mossAt?: [number, number, number]; mosses?: [number, number, number][]; bias?: number; snow?: boolean } = {}) {
+  const { bias = 0.08, snow = false } = o;
+  const mosses = o.mosses ?? (o.mossAt ? [o.mossAt] : []);
+  const shadow = new Pix(under.w, under.h);
+  for (let i = 0; i < under.px.length; i++) if ((under.px[i] & 0xffffff) === SHADOW) shadow.px[i] = under.px[i];
+  return hiOf(shadow, (q) => {
+    const D = HI;
+    const r = new Pix(q.w, q.h);
+    rockHeap(r, stones.map(([x, y, rx, ry, seed]) => [x * D, y * D, rx * D, ry * D, seed] as Boulder), bias - 0.1, PROP_EDGE, true, D);
+    const rock = (x: number, y: number) => r.has(x, y) && r.col(x, y) !== PROP_EDGE;
+    const mossy = (x: number, y: number) => mosses.some(([mx, my, mw]) => x >= mx * D && x < (mx + mw) * D && y >= (my - 2) * D && y < (my + 3) * D);
+    const out = r.clone();
+    for (let y = 0; y < r.h; y++)
+      for (let x = 0; x < r.w; x++) {
+        if (!r.has(x, y)) continue;
+        const c = r.col(x, y);
+        if (c === PROP_EDGE) {
+          // the ink stays only on the dark underside: along the lit top and left it takes the stone's own colour
+          const inner = rock(x, y + 1) ? r.col(x, y + 1) : rock(x + 1, y) ? r.col(x + 1, y) : -1;
+          if ((!r.has(x, y - 1) || !r.has(x - 1, y)) && inner >= 0) out.set(x, y, inner);
+          continue;
+        }
+        const t = ROCK.indexOf(c);
+        if (t < 0) continue;
+        // grain: specks a step either way, some clumped in twos
+        const g = hash2(x >> 1, y >> 1, 611),
+          g1 = hash2(x, y, 619);
+        if ((g < 0.12 || g1 < 0.05) && t > 1) out.set(x, y, ROCK[t - 1]);
+        else if ((g > 0.92 || g1 > 0.97) && t < 5) out.set(x, y, ROCK[t + 1]);
+        else if (!snow && t >= 3 && hash2(x >> 2, y >> 2, 612) < (mossy(x, y) ? 0.6 : 0.16) && hash2(x, y, 613) < 0.6) out.set(x, y, LICHEN[(hash2(x >> 2, y >> 2, 614) * 3) | 0]);
+      }
+    if (snow)
+      // a cap on every top, deeper here and there, a lip of cold shade along its foot
+      for (let X = 0; X < r.w; X++) {
+        let top = -1;
+        for (let Y = 0; Y < r.h && top < 0; Y++) if (r.has(X, Y)) top = Y;
+        if (top < 0) continue;
+        const deep = Math.round(4 + hash2(X >> 2, 0, 621) * 3 + hash2(X >> 3, 1, 621) * 3);
+        for (let j = 0; j < deep && r.has(X, top + j); j++) {
+          const t = ROCK.indexOf(r.col(X, top + j));
+          out.set(X, top + j, j >= deep - 1 ? SNOW_HI[0] : j >= deep - 2 ? SNOW_HI[1] : SNOW_HI[t >= 3 || j < 2 ? 3 : 2]);
+        }
+      }
+    q.blit(out, 0, 0);
+    // grass over the foot: a blade here and there
+    if (!snow)
+      for (let X = 0; X < q.w; X++) {
+        let foot = -1;
+        for (let Y = q.h - 1; Y >= 0 && foot < 0; Y--) if (out.has(X, Y)) foot = Y;
+        if (foot < 0 || hash2(X, foot, 617) > 0.16) continue;
+        const h = 2 + Math.floor(hash2(X, foot, 618) * 4);
+        for (let j = 0; j < h; j++) q.set(X, foot - j + 1, j < 2 ? L3 : j < 4 ? L2 : L1);
+      }
+  });
 }

@@ -55,9 +55,10 @@ const LX = -0.55,
  * its own curvature, broken into flat facets (each facet takes the light of its centre), so the
  * mound reads as solid rock under one light rather than a slab with scratches. Later boulders sit
  * in front: where one overlaps another, the one behind falls into a crevice line. The silhouette
- * is inked; the foot sinks a step into shade.
+ * is inked; the foot sinks a step into shade. `k` is the art's density (4 for a stamp's HI art): the stones come in
+ * k times their size, with facets, cracks and the shaded foot at the same proportions.
  */
-export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, small = false) {
+export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, small = false, k = 1) {
   const q = new Pix(p.w, p.h);
   // the heap as one dome: its right and lower flanks fall into shade whatever each stone does
   const X0 = Math.min(...boulders.map((b) => b[0] - b[2])),
@@ -83,7 +84,7 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
       pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
     }
     // facet centres scattered over the stone, about one per 20 px
-    const n = Math.max(3, Math.round((rx * ry) / 20));
+    const n = Math.max(3, Math.round((rx * ry) / (20 * k * (k > 1 ? k / 2 : 1))));
     const fac: [number, number][] = [];
     for (let i = 0; i < n; i++) {
       const a = hash2(i, 3, seed) * Math.PI * 2,
@@ -111,7 +112,9 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
       // into a pale and a dark half and read as an open book)
       // (a field stone's facets weigh nearly as much as its roundness, their edges drawn below: shaded as a smooth dome,
       // every stone in a field was the same soft lump, the user's "too geometric" note, 2026-12-08)
-      const v = small ? shade(fac[best][0], fac[best][1]) * 0.42 + shade(x, y) * 0.34 + mass(x, y) * 0.3 + bias : shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias;
+      // (close up, each facet tilts its own way a little: shaded by the dome alone, a stone was two flat planes)
+      const tilt = k > 1 ? (hash2(best, 5, seed) - 0.5) * 0.34 : 0;
+      const v = small ? shade(fac[best][0], fac[best][1]) * 0.42 + shade(x, y) * 0.34 + mass(x, y) * 0.3 + bias + tilt : shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias + tilt;
       const t = v > 0.72 ? 5 : v > 0.5 ? 4 : v > 0.26 ? 3 : v > 0.02 ? 2 : 1;
       owner[y * p.w + x] = bi;
       facet[y * p.w + x] = best;
@@ -134,7 +137,9 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
       else if (at(0, -1) >= 0 && at(0, -1) < me && t < 5) o.set(x, y, ROCK[t + 1]);
       // the foot of the heap sinks into shade
       // (a pebble two or three pixels tall sinks by its bottom row only, or it is all shadow)
-      else if (!q.has(x, y + 1) || (!q.has(x, y + 2) && boulders[me][3] > 2)) o.set(x, y, ROCK[Math.min(1, t)]);
+      else if (!q.has(x, y + k) || (!q.has(x, y + 2 * k) && boulders[me][3] > 2 * k)) o.set(x, y, ROCK[Math.min(1, t)]);
+      // (close up, the underside rounds away into shade over a few texels rather than one)
+      else if (k > 1 && !q.has(x, y + 3 * k) && boulders[me][3] > 2 * k && t > 2) o.set(x, y, ROCK[t - 1]);
     }
   if (small) {
     for (let y = 0; y < q.h; y++)
@@ -150,12 +155,12 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
       }
     // a frost crack down some stones: a dark line wandering from the top, its left lip catching the light
     boulders.forEach(([cx, cy, rx, ry, seed], bi) => {
-      if (rx < 3.5 || hash2(seed, 7, 1) > 0.55) return;
+      if (rx < 3.5 * k || hash2(seed, 7, 1) > 0.55) return;
       let x = Math.round(cx + (hash2(seed, 7, 2) - 0.5) * rx * 0.8);
       const y0 = Math.round(cy - ry * 0.75),
         len = Math.round(ry * 1.3);
       for (let y = y0; y < y0 + len; y++) {
-        if (hash2(seed, y, 3) < 0.35) x += hash2(seed, y, 4) < 0.5 ? -1 : 1;
+        if (k === 1 ? hash2(seed, y, 3) < 0.35 : hash2(seed, y, 3) < 0.45) x += hash2(seed, y, 4) < 0.5 ? -1 : 1;
         if (!q.inside(x, y) || owner[y * q.w + x] !== bi) continue;
         o.set(x, y, ROCK[0]);
         if (q.inside(x - 1, y) && owner[y * q.w + x - 1] === bi) o.set(x - 1, y, ROCK[Math.min(5, ROCK.indexOf(q.col(x - 1, y)) + 1)]);
