@@ -49,13 +49,22 @@
     288
    ],
    "at": [
-    -4,
-    42
+    -12,
+    76
    ],
-   "tool": "edit_image_pro_flash",
+   "tool": "create_image_pro",
    "seed": 7,
-   "job": "c52cf231-7951-4d98-91ab-915e4a82ad92",
-   "what": "a small village"
+   "job": "0857f87b-5c26-4516-83d1-a2960bd0d81a",
+   "what": "a small village",
+   "style": "the Empire's 4x Barracks (public/gen/crown/barracks-0.png), its outline, detail and shading, not its palette",
+   "prompt": "A small medieval village for a 1990s real-time strategy game map, three-quarter top-down view, light from the upper left: three small cottages close together, two at the back side by side and one long cottage in front, each with a steep thatched roof of fine straw (neat combed straw lines, a bound ridge, a clipped eave casting a dark shadow line), whitewashed plaster walls in dark brown timber frames, small dark windows with shutters and plank doors; a grey stone chimney on the back left cottage; a tall wooden flagpole at the back right with a pure saturated magenta #ff00ff cloth flag; a small hand cart and two barrels beside the front cottage; the cottages stand on a small patch of trampled earth. Muted straw, brown timber, off-white plaster, grey stone. Crisp detailed pixel art, single-pixel dark outlines, fine texture, grim muted colours.",
+   "ground": [
+    55,
+    170,
+    0.15
+   ],
+   "cloth": {},
+   "redrawn": "r31, item 4 (2026-12-13): the edit of the 2x sheet (c52cf231) kept its 2x2 grain, the thatch in 3 px clumps, coarser than the men fighting through it. Drawn again from text at the towns' grain, 200x244 on the old canvas's bottom row. Its own grass is cleared (snow maps) and its flag shaded (cloth.py). Tried and dropped (30 generations): the old take as a reference (seeds 7, 8) copied its clumps; seed 8 from text hollowed the flag"
   },
   "lair-0": {
    "canvas": [
@@ -277,10 +286,11 @@
    ],
    "tool": "inpaint_image_pro_flash",
    "seed": 11,
-   "job": "4438e1de-9ee4-433d-af21-22502e679a27",
-   "what": "A market village: stalls with team awnings before the cottages",
-   "mask": "where our own state differs from our base, grown a pixel, at 4x",
-   "rerolled": "seed 7 put team cloth on a thatched roof"
+   "job": "01e1f5c8-6e99-4f5e-917f-733463713b2b",
+   "what": "A village market in the earth yard beside the cottage: two small wooden market stalls with sloping pure saturated magenta #ff00ff cloth awnings over plank counters stacked with cabbages, carrots, sacks and baskets, a crate beside them, on trampled earth. Same crisp detailed pixel art as the cottages, single-pixel dark outlines, three-quarter top-down view, light from the upper left, grim muted colours.",
+   "mask": "the open yard right of the front cottage, x 124 to 190, y 48 to 118 of the window",
+   "cloth": {},
+   "redrawn": "r31, item 4 (2026-12-13): inpainted again on the redrawn village (was 4438e1de, seed 11, over the old base; seed 7 before it put team cloth on a thatched roof)"
   },
   "lair-1": {
    "base": "lair-0",

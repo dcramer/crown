@@ -1,6 +1,8 @@
 {
   "about": "The Night Elms drawn from their IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Druid of the Clause first, in the Empire's Militia's line and shading, then every unit anchored on the Clause), turned to eight facings (create_character_pro_flash); `shift` where it was drawn from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Ancient of Woes with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Ancient of Woes as its style image, the seat's second and third tiers with the first as their reference. Each Uprooted Ancient drawn by create_image_pro from its building (reference) in the Clause's style, then turned (first_job, index: the candidate kept). Stage 2 (the same day): every look walks and attacks in PixelLab pixminimax clips (4 frames, five facings, the rest mirrored), but the Night Owl, which glides, and the Mountain Gaunt, whose throw is its kick from the idle (`recoil`).",
   "chroma": 1.0,
+  "cloth": {},
+  "cloth_why": "r31, item 2 (2026-12-13): as the Council's and the Gnash's, the ribbons' ends and wraps came back flat magenta on the lightest step; spec.py `cloth` shades each one as hung cloth",
   "team": {
     "share": 0.12,
     "steps": 4

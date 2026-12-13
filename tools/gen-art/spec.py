@@ -37,6 +37,7 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
 """
 import colorsys, json, os, shutil, sys
 from PIL import Image
+from cloth import cloth
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PEOPLE = os.environ.get('PEOPLE', 'coin')
@@ -617,6 +618,8 @@ for bid, b in spec['buildings'].items():
         continue
     im = key(Image.open(f'{SPEC}/raw/{bid}.png'))
     im = im.crop(im.getbbox())
+    if 'cloth' in spec or 'cloth' in b:
+        im = cloth(im, {**spec.get('cloth', {}), **b.get('cloth', {})})
     hue = spec.get('hue', (0.5, 0.7))
     if 'raise' in b:
         im = raise_part(im, b['raise'], hue)

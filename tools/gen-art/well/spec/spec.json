@@ -1,6 +1,8 @@
 {
   "about": "The Supreme Council drawn from its IDENTITY.md sheet, stage 1 (2026-12-10, on the subscription): each unit's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Mech Mason first, in the Empire's Militia's line and shading, then every unit anchored on the Mason), turned to eight facings (create_character_pro_flash, source_image_id); `shift` where it was drawn from the front-right (1). Every building drawn at 4x (d: 4) by create_image_pro: the Wrighting Floor with the Empire's 4x Barracks as its style image (outline, detail, shading), every other with the Wrighting Floor as its style image, the Wellhouse's Marks II and III with the Mark I as their reference too. Unanimated: stage 2 draws the clips.",
   "chroma": 1.0,
+  "cloth": {},
+  "cloth_why": "r31, item 2 (2026-12-13): the buildings' team cloth came back one flat magenta, so it keyed to the lightest step, a salmon slab beside shaded stone; spec.py `cloth` shades each field as hung cloth",
   "team": {
     "share": 0.08,
     "steps": 2,
