@@ -600,6 +600,11 @@ People numbers only, on the Vale with no homage features, each round measured by
    - Income spread 20–23/24–25/31% at 5/10/20 real minutes (28–30% at 10 before the vein); the Night Elms still earn least at 20 minutes (6.9k against the Empire's 9.5–9.6k). Pace: 3 timeouts in 1320 games, median 21.0–21.7 real minutes.
    - Window 100's mirrors went 37–56 to hall 0 and 58–35 to seat 0 (both past the line; window 1000's 47–41 and 44–44 are even), and the Company's mirror on window 1000 13–3 to seat 0 again. Watched, as at item 12.
 
+15. **Round 9 continued, the Company: a staked vein pays 10.5 gold a second, not 10** (`ZERO.pay.vein`; measured on 285072ba, pooled over both windows).
+   - Cause: wild–coin 67–29 after the vein, with the Company at 46.1% and earning second least (6.1–6.4k at 10 minutes). Its squads die to the Night Elms' archers, Priestesses and bears; against them it signs the Lairbreaker Contract and trains about 96 wargs a game, but signing the Riders instead left wild–coin at 61–35 (seeds 100 and 1000), so the contract isn't it. That run also puts the pairing's lean near 62–64%, at the line.
+   - At 10.5: wild–coin 58–38, horn–coin 43–53, crown–coin 62–34, rime–coin 17–31 (stopped early); Company 45.4%, Night Elms 48.7%. Distance from 50: 28 → 27. ai-gate clean but ai.scoutFound at its floor.
+   - At 11: Company 52.9%, wild–coin 38–42, but horn–coin 21–43 and crown–coin 48–16; Gnash and Night Elms 46.0%; distance 33. Not landed. When ai-design's rime–coin fix takes the Company's wins there, 11 is the next step.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.

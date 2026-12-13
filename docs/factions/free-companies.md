@@ -72,7 +72,7 @@ The squad sizes follow CoH's logic:
 - **Stakes.** There are no mine works or ley wells. The company starts with a squad of Pikeneers and a stake on its home vein.
   - Any squad that stands 10 s within 2 tiles of a vein, ley stones, a village or a ruin plants a stake. Outriders do it 2.5 times quicker.
   - A stake pays only while it links home, within 24 tiles of a camp building or another linked stake. A Pavise doesn't link, and nor does a building packing up.
-  - A vein pays 10 gold a second, drawn out of the vein. Ley stones pay 1.2 aether, doubled in a raging ley storm like any ley. A village pays 4 gold, and a ruin 3.
+  - A vein pays 10.5 gold a second, drawn out of the vein (10 until balance round 9). Ley stones pay 1.2 aether, doubled in a raging ley storm like any ley. A village pays 4 gold, and a ruin 3.
   - A vein run dry brings its stake down, with one notice, and can't be staked again.
   - A foe who stands 5 s on a stake with none of ours there pulls it down (Outriders 2.5 times quicker).
   - A Spyglass Balloon within 6 tiles of a linked stake makes it an observation post, paying half as much again.

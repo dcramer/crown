@@ -33,8 +33,9 @@ export const ZERO = {
   pull: 5,
   /** Stakes link home through each other, each within this many tiles of the next (or of a camp building). */
   link: 24,
-  /** What a linked stake pays a second: gold from a vein (out of the vein), aether from ley stones, gold from a village or ruin. */
-  pay: { vein: 10, ley: 1.2, village: 4, ruin: 3 },
+  /** What a linked stake pays a second: gold from a vein (out of the vein), aether from ley stones, gold from a village or ruin.
+   * (A vein 10.5 from round 9: the Company earned second least and the Night Elms beat it 67–29.) */
+  pay: { vein: 10.5, ley: 1.2, village: 4, ruin: 3 },
   /** A ranged blow on a man in cover keeps this much. */
   cover: 0.6,
   /**
