@@ -7,7 +7,8 @@
  * after differ only in how it is drawn.
  *
  *   node tools/audit/ground-plate.mjs out/ --urls http://localhost:5292,http://localhost:5291 [--labels before,after]
- *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore]
+ *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore,range]
+ *        [--at map:name:x:z,...] (spots of your own, in world units, on the named map)
  *   python3 tools/audit/compare.py out/before out/after out/compare
  */
 import { chromium } from 'playwright-core';
@@ -29,6 +30,10 @@ const scales = opt('--scales', '4,6').split(',').map(Number);
 const minutes = Number(opt('--minutes', '12'));
 const seed = Number(opt('--seed', '7'));
 const want = opt('--spots', 'base,gnash,meadow,crystal').split(',');
+const at = opt('--at', '')
+  .split(',')
+  .filter(Boolean)
+  .map((a) => a.split(':'));
 const out = args[0] ?? 'audit/ground';
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
@@ -114,7 +119,17 @@ for (const [ui, url] of urls.entries()) {
           const sc = Math.abs(w - 67) * 2 + Math.hypot(tx + 7 - N / 2, tz + 4 - N / 2);
           if (!sh || sc < sh.sc) sh = { sc, x: (tx + 7.5) * 2, z: (tz + 4.5) * 2 };
         }
-      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh };
+      // a range: the 15 by 9 tiles deepest in rock
+      let rg = null;
+      const rd = g.view.terrain.rockDist;
+      if (rd)
+        for (let tz = 4; tz < N - 13; tz += 2)
+          for (let tx = 4; tx < N - 19; tx += 2) {
+            let n = 0;
+            for (let z = 0; z < 9; z++) for (let x = 0; x < 15; x++) n += Math.min(3, rd[(tz + z) * N + tx + x]);
+            if (n > 60 && (!rg || n > rg.n)) rg = { n, x: (tx + 7.5) * 2, z: (tz + 4.5) * 2 };
+          }
+      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh, range: rg };
     }, minutes);
     // the painter fills the map a chunk at a time in the frames' spare time, and a fast-forward leaves most of it on its
     // underpaint (the woods a bare floor, no trees): let it finish, paused (the view paints on), as a player's minute would
@@ -129,8 +144,9 @@ for (const [ui, url] of urls.entries()) {
         game.weather.tick(0);
       }, night);
       for (const s of scales)
-        for (const spot of want) {
-          const c = spots[spot];
+        for (const spot of [...want, ...at.filter((a) => a[0] === map).map((a) => a[1])]) {
+          const own = at.find((a) => a[0] === map && a[1] === spot);
+          const c = own ? { x: +own[2], z: +own[3] } : spots[spot];
           if (!c) continue;
           await p.evaluate(
             ([s, c]) => {

@@ -8,6 +8,8 @@
  * - Cliffs (PixelTerrain.cliffTile): the painter's cliff a tile at a time, its faces drawn on the fine grid in bevelled
  *   slabs. Atlas pages of 256 tiles, one draw each, a tile slotted in as it is drawn; a tile the painter repaints is
  *   drawn again.
+ * - Flat doodads (render/DecorArt.ts): banks, craters, walls, ruins, boardwalks and the like, worked onto the fine
+ *   grid, coloured from the painting.
  *
  * Everything is drawn after the first frame, a few ms a frame, a cliff tile once the painter has painted under it
  * (nearest the view first), the painter's own showing until it is done. View-only: headless games never build it.
@@ -17,6 +19,7 @@ import type { GameMap } from '../world/GameMap';
 import { N } from '../world/GameMap';
 import type { PixelTerrain, Rect } from '../world/PixelTerrain';
 import { PPU } from './Renderer';
+import { DecorArt } from './DecorArt';
 
 /** Texels an art pixel. */
 const D = 4;
@@ -70,6 +73,7 @@ export class GroundSprites {
   private slot = new Map<number, number>();
   private pages: Page[] = [];
   private head = 0;
+  private decor: DecorArt;
 
   constructor(
     private scene: THREE.Scene,
@@ -78,6 +82,7 @@ export class GroundSprites {
   ) {
     this.buildBridges();
     this.cliffs = new Set(terrain.cliffTiles());
+    this.decor = new DecorArt(scene, terrain);
     terrain.onRepaint = (R) => this.repainted(R);
     terrain.onPaintAll = () => this.finish();
   }
@@ -93,6 +98,7 @@ export class GroundSprites {
    * queued to be drawn: the first time, or again.
    */
   private repainted(R: Rect) {
+    this.decor.repainted(R.x0, R.y0, R.x1, R.y1);
     if (!this.cliffs.size) return;
     for (let tz = Math.max(0, ((R.y0 - 1) / TPX) | 0); tz <= Math.min(N - 1, (R.y1 / TPX) | 0); tz++)
       for (let tx = Math.max(0, ((R.x0 - 1) / TPX) | 0); tx <= Math.min(N - 1, (R.x1 / TPX) | 0); tx++) {
@@ -238,5 +244,6 @@ export class GroundSprites {
     }
     if (this.head === this.ready.length) this.ready.length = this.head = 0;
     for (const p of this.pages) p.mesh.visible = fine && p.used > 0;
+    this.decor.frame(fine, until, budget === Infinity);
   }
 }
