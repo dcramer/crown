@@ -61,9 +61,9 @@ Each people's sites and half-built stages, staged by the hall at the opening zoo
 
 ### Cost
 
-The stages are drawn when a building kind's sheet is first built, the moment its first site goes down. That costs
-about 9 ms more per kind and side: 25–100 ms before, about a quarter more now. It was measured by building eight
-kinds' models in the page, alternating builds twice:
+A building's sheet holds all of its stages. It is built once per kind and side, when the first model of that kind is
+made (`sprites.ts buildingSheet`, cached). That costs about 9 ms more per kind and side: 25–100 ms before, about a
+quarter more now. It was measured by building eight kinds' models in the page, alternating builds twice:
 
 | | Main | This build |
 |---|---|---|
@@ -71,6 +71,32 @@ kinds' models in the page, alternating builds twice:
 | Run 2 | 302 ms | 371 ms |
 
 Nothing changes per frame: the sheet keeps its size and its draws.
+
+**When it's paid.** The sheet is built lazily, but two of the moments fall where a player waits.
+
+1. **Before the first frame.** Each side's starting buildings (the hall, and a mineworks or refinery where a people
+   starts with one) are made when the world is built, the title's backdrop battle and every skirmish alike. Their
+   sheets carry the new stages too, though a starting building never shows them.
+   - Measured fresh in the page for each people's starting set, alternating builds twice (load 42–56):
+     **37 ms a side before, 51 ms now, about +14 ms a side.** So a 1v1 adds about 28 ms to building the world, and
+     eight sides about 110 ms. The two peoples whose world is built is chosen at random on the title.
+   - `perf-scene --startup`, production builds of 373d96b1^ and main (297ee492) alternated, 4 runs each, load 33–44:
+
+     | | Before r35 1 | Main |
+     |---|---|---|
+     | Cold, title usable | 5133 ms mean (4983–5334) | 5414 ms mean (5223–5846) |
+     | Warm, title usable | 4782 ms mean (4522–4936) | 4822 ms mean (4627–4975) |
+     | Building the battle (cold) | 2583–2683 ms | 2643–3041 ms |
+
+     The difference is within this load's spread: one cold run at 5846 ms carries most of the mean. The direct
+     timing above is the figure to trust.
+2. **On placing a site.** The placement ghost makes the model (`ui/Input.ts`), so the first time a side picks a
+   kind from the build card, that kind's sheet is built then: a one-frame hitch, about 9–15 ms longer than before,
+   once per kind.
+
+A cheaper start would build the site and half-built stages only when a building first shows one. That is a
+restructure of the sheet, which keeps all stages in one texture. It isn't done: about 14 ms a side didn't seem to
+warrant it.
 
 ## 2. Trees and buildings whole at the shroud's edge
 
