@@ -39,35 +39,44 @@ export function wroughtLeak(px: number, seed: number): Pix {
  * The wreck when its corpse has crumbled, `px` square: ground, not an object (a black block in tar read as a boulder
  * the eye went to before the fight). A soaked patch of oil a step or two under the dirt, dithered out at the edge and
  * never outlined, a short thread of ley on it, chips of its stone and bronze, and one plate tipped up on its edge.
+ * Its things are sized for 8 pixels a world unit and grow with `px` (at the men's 16 they kept their size and shrank
+ * to specks in a ring of dither).
  */
 export function wroughtRemains(px: number, seed: number): Pix {
   const p = new Pix(px, px);
+  const k = Math.max(1, Math.round(px / 16));
   const c = px / 2,
-    R = px / 2 - 2;
-  p.ellipse(c, c + 1, R, R * 0.62, (x, y, nx, ny) => {
+    R = px / 2 - 2 * k;
+  p.ellipse(c, c + k, R, R * 0.62, (x, y, nx, ny) => {
     const d = nx * nx + ny * ny;
-    // the edge breaks up into the dirt rather than ending on a line
-    if (d > 0.45 && hash2(x, y, seed) < (d - 0.45) * 1.8) return null;
+    // the edge breaks up into the dirt rather than ending on a line, in clumps of the patch's own grain
+    if (d > 0.45 && hash2(Math.floor(x / k), Math.floor(y / k), seed) < (d - 0.45) * 1.8) return null;
     return d < 0.3 && hash2(x, y, seed + 2) < 0.7 ? LIME[0] : VERD[0];
   });
   // the ley it leaked: two or three pixels of sheen, no more
-  const sx = Math.round(c - 2 + (seed & 1) * 2),
+  const sx = Math.round(c + (-2 + (seed & 1) * 2) * k),
     sy = Math.round(c);
-  p.set(sx, sy, LEY[0]);
-  p.set(sx + 1, sy, LEY[0]);
-  if (seed & 2) p.set(sx + 2, sy + 1, LEY[0]);
-  // chips of its stone and bronze, single pixels and pairs, dull
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 2 * k + (seed & 2 ? k : 0); i++) p.set(sx + i, sy + (i >= 2 * k ? 1 : 0), LEY[0]);
+  // chips of its stone and bronze, dull: at the men's pixel each a little lump lit on its upper left
+  for (let i = 0; i < 5 + (k - 1) * 3; i++) {
     const x = Math.round(c + (hash2(i, 4, seed) - 0.5) * R * 1.8),
-      y = Math.round(c + 1 + (hash2(i, 5, seed) - 0.5) * R * 1.1);
-    p.set(x, y, i < 3 ? LIME[2] : BRONZE[1]);
-    if (i === 0) p.set(x + 1, y, LIME[1]);
+      y = Math.round(c + k + (hash2(i, 5, seed) - 0.5) * R * 1.1);
+    const lit = i % 5 < 3 ? LIME[2] : BRONZE[1];
+    p.set(x, y, lit);
+    if (k > 1) {
+      p.set(x + 1, y, i % 5 < 3 ? LIME[1] : BRONZE[0]);
+      p.set(x + 1, y + 1, SLOT);
+    } else if (i === 0) p.set(x + 1, y, LIME[1]);
   }
-  // one plate tipped up on its edge, its lit rim the only bright pixels on it
-  const bx = Math.round(c + (seed & 1 ? 1 : -4)),
-    by = Math.round(c - 1);
-  p.rect(bx, by, 3, 1, BRONZE[2]);
-  p.rect(bx, by + 1, 3, 1, BRONZE[1]);
-  p.set(bx + 3, by + 1, VERD[1]);
+  // one plate tipped up on its edge, its lit rim the only bright pixels on it, and its shadow
+  const bx = Math.round(c + (seed & 1 ? 1 : -4) * k),
+    by = Math.round(c - k);
+  p.rect(bx, by, 3 * k, 1, BRONZE[2]);
+  p.rect(bx, by + 1, 3 * k, k, BRONZE[1]);
+  if (k > 1) {
+    p.set(bx + 1, by + 1, BRONZE[2]);
+    p.rect(bx + 1, by + 1 + k, 3 * k, 1, SLOT);
+  }
+  p.rect(bx + 3 * k, by + 1, 1, k, VERD[1]);
   return p;
 }

@@ -19,6 +19,7 @@ import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
 import { rimeRemains } from '../pixel/rimeRemains';
 import { wroughtLeak, wroughtRemains } from '../pixel/wroughtRemains';
+import { bonesStamp } from '../pixel/bones';
 import { rubbleHeap } from '../pixel/rubble';
 import { MOON, MOON_HEART as HEART_HEX } from '../pixel/elms/kit';
 import { Wards } from './Wards';
@@ -63,7 +64,7 @@ const MINOR = 8,
   BLOWS = 24;
 /** How far past the edge of the view (world units) a short-lived effect is still worth making. */
 const EDGE = 4;
-/** What a wrought leaves on the ground, in world units (a bone stamp's footprint; eight pixels a unit). */
+/** What a wrought leaves on the ground, in world units (a bone stamp's footprint). */
 const WRECK = 2;
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
@@ -209,30 +210,6 @@ function starBurnTexture() {
   return t;
 }
 
-/**
- * What's left of a soldier, in a 16 px cell shown 1:1: a skull on its side and a few loose bones
- * scattered round it, in dirty bone (a cream skull-and-crossbones read as an icon, not a body).
- */
-function bonesTexture() {
-  const p = new Pix(16, 16);
-  const rows = [
-    '..........b.',
-    '.oBo.....b..',
-    'oBkBb...b...',
-    '.Bbbo.......',
-    '..o......bb.',
-    '.....bBb..b.',
-    '..b.........',
-    '.b......o.Bb',
-  ];
-  const col: Record<string, number> = { B: 0x968c73, b: 0x7a705c, k: 0x2a241c, o: 0x3a3226 };
-  rows.forEach((r, y) => [...r].forEach((ch, x) => col[ch] !== undefined && p.set(2 + x, 4 + y, col[ch])));
-  const t = new THREE.CanvasTexture(p.toCanvas());
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  return t;
-}
-
 /** A pixel stamp as a decal texture, shown 1:1. */
 function stamp(p: Pix): THREE.Texture {
   const t = new THREE.CanvasTexture(p.toCanvas());
@@ -286,11 +263,12 @@ export class Effects {
   /** Under a fallen building: twice the size, drawn at it rather than doubled. */
   private scorchBig = scorchTexture(64 * DEN);
   private starBurnTex = starBurnTexture();
-  private bonesTex = bonesTexture();
+  /** The remains on the ground (bones, a wrought's oil and wreck) at the men's own pixel, 16 to the world unit (were 8). */
+  private bonesTex = [1, 2, 3, 4].map((s) => stamp(bonesStamp(s)));
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   /** A wrought's oil where a blow leaked it (a world unit across), and its wreck when the corpse has crumbled. */
-  private leakTex = [1, 2, 3, 4].map((s) => stamp(wroughtLeak(8, s)));
-  private wreckTex = [1, 2, 3, 4].map((s) => stamp(wroughtRemains(WRECK * 8, s)));
+  private leakTex = [1, 2, 3, 4].map((s) => stamp(wroughtLeak(16, s)));
+  private wreckTex = [1, 2, 3, 4].map((s) => stamp(wroughtRemains(WRECK * 16, s)));
   private rubbleTex = rubbleTexture();
   private fsprites: AtlasSprites;
   private brood: Brood;
@@ -425,7 +403,7 @@ export class Effects {
     // bones into pale shards): soft canvas decals are re-drawn as pixel art at DEN texels per art pixel, the stamps
     // (scorch, bones) are pixel art already, at whatever density they were drawn
     const px = Math.max(4, Math.round(size * 8));
-    if (tex !== this.scorchTex && tex !== this.scorchBig && tex !== this.bonesTex && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
+    if (tex !== this.scorchTex && tex !== this.scorchBig && !this.bonesTex.includes(tex) && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
     const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
@@ -536,8 +514,10 @@ export class Effects {
   bones(pos: XYZ, wrought = false) {
     // (unturned: the plate is lit from the upper left, as every sprite is)
     if (wrought) return this.decal(this.wreckTex[(Math.random() * 4) | 0], pos.x, pos.z, WRECK, 50, 0.85, 0);
-    this.blood(pos, 2.2, 50);
-    this.decal(this.bonesTex, pos.x, pos.z, 2, 40, 0.95);
+    // the pool a little north of the bones, never south: the marks draw north to south, and a pool laid south of
+    // them covered them half the time
+    this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z - rand(0.13, 0.3), 2.2, 50, 0.85);
+    this.decal(this.bonesTex[(Math.random() * 4) | 0], pos.x, pos.z, 2, 40, 0.95);
   }
 
   /** A blood stain on the ground: from a fall (big, lasting) or a wound (small, brief). */
