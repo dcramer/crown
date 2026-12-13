@@ -604,8 +604,9 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   well: {
     worker: { food: 0 },
     melee: { hp: 115, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 80), armourClass: 'plate' },
-    // the Lobber: mobile artillery, lobbing scalding shells over the line (the recast kept its price and health)
-    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 6, minRange: 2, cooldown: 2.0, projectile: 'boulder', splash: 0.75, hitsAir: false, cost: C(320, 0, 70), damageKind: 'ley' },
+    // the Lobber: mobile artillery, lobbing scalding shells over the line (the recast kept its price and health; its splash
+    // is the Council's lever: 0.6 in balance round 9, its top killer of every people)
+    ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 6, minRange: 2, cooldown: 2.0, projectile: 'boulder', splash: 0.6, hitsAir: false, cost: C(320, 0, 70), damageKind: 'ley' },
     cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'], armourClass: 'mail', damageKind: 'pierce' },
     siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 160) },
     caster: { hp: 80, armor: 1, range: 3, cost: C(450, 0, 200) },
