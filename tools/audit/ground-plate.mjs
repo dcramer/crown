@@ -7,7 +7,7 @@
  * after differ only in how it is drawn.
  *
  *   node tools/audit/ground-plate.mjs out/ --urls http://localhost:5292,http://localhost:5291 [--labels before,after]
- *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff]
+ *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore]
  *   python3 tools/audit/compare.py out/before out/after out/compare
  */
 import { chromium } from 'playwright-core';
@@ -104,11 +104,22 @@ for (const [ui, url] of urls.entries()) {
           }
           if (s && (!cl || s > cl.s)) cl = { s, x: tx * 2 + 1, z: tz * 2 + 1 };
         }
-      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl };
+      // a shore: the 15 by 9 tiles nearest half water, nearest the middle (a lake's or a river's bank)
+      let sh = null;
+      for (let tz = 6; tz < N - 15; tz += 3)
+        for (let tx = 6; tx < N - 21; tx += 3) {
+          let w = 0;
+          for (let z = 0; z < 9; z++) for (let x = 0; x < 15; x++) w += m.ground[(tz + z) * N + tx + x] === 3 ? 1 : 0;
+          if (w < 30 || w > 105) continue;
+          const sc = Math.abs(w - 67) * 2 + Math.hypot(tx + 7 - N / 2, tz + 4 - N / 2);
+          if (!sh || sc < sh.sc) sh = { sc, x: (tx + 7.5) * 2, z: (tz + 4.5) * 2 };
+        }
+      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh };
     }, minutes);
     // the painter fills the map a chunk at a time in the frames' spare time, and a fast-forward leaves most of it on its
     // underpaint (the woods a bare floor, no trees): let it finish, paused (the view paints on), as a player's minute would
-    await p.waitForFunction(() => !game.view.terrain.queue.length && !game.view.terrain.edits.length, null, { timeout: 180000, polling: 250 });
+    // (all at once: on a map with a tide the edits never run out)
+    await p.evaluate(() => game.view.terrain.paintAll());
     console.log(map, labels[ui], `${minutes} min, painted, in ${((Date.now() - t0) / 1000).toFixed(0)} s`, JSON.stringify(spots));
     for (const night of [false, true]) {
       // forward to the next day's noon or midnight (630 s a day: core/Weather.ts DAY), never back: the trees' batch

@@ -1,4 +1,4 @@
-# The ground at 4×: cliffs, bridges and the open ground (2026-12-10)
+# The ground at 4×: cliffs, bridges, the open ground and the water (2026-12-10)
 
 From the field audit's item 5 (`director/r23/field-audit/`): the towns and the men are drawn at 32 texels a world unit,
 but the ground and everything painted into it at 8 (the shader's EPX smooths it to 16). Cliffs and bridges show it most.
@@ -151,3 +151,43 @@ Plates (main on the left, this build on the right; the base at minute 12, seed 7
 
 The shader costs 0.12 ms of GPU a frame at 1080p; the frame rate and startup are within the noise, with no draw added.
 The painter's output is untouched (it's the shader alone). typecheck, determinism:ban, sim:boundary.
+
+## Water and its shores: the same shader, its own branch (2026-12-13)
+
+The water was the next coarsest thing at the opening zoom: its depth bands painted as 4-texel checkers of two shades,
+its crests and glints an art pixel tall, the foam and the bank stepping in whole pixels. At 4 texels an art pixel the
+water now draws at the frame's texel too, from the painted colours and keeping every animation:
+
+- **Depth bands:** each texel takes whichever shade of its pixel and the four beside it is nearest the 3 by 3 pixels'
+  average, dithered by value noise stretched along the water and drifting with time. A checker evens out into flowing
+  streaks a texel or two tall; a flat stretch stays flat. (The noise is stretched toward even, so a sparse shade keeps
+  its share: the mean colour matches main's to a fifth of a level.)
+- **Crests:** a painted crest (a run along a row, unlike the rows above and below) stays, two texels thin instead of
+  four.
+- **Sway:** the rows sway up to two texels either way, a texel row at a time, on the same stepped wave.
+- **Glints:** the same drifting streaks, a lit texel row over a dimmer one, moving a texel at a time.
+- **Foam:** laps in soft runs along the bank (value noise stepping with time) instead of 2-pixel clumps.
+- **The bank:** a water pixel cuts its corner to the land a texel at a time, and the land's texel row facing the water
+  is wet (darker), so the shoreline reads as a line at the sprites' pixel.
+
+`tools/audit/ground-plate.mjs` has a `shore` spot (the 15 by 9 tiles nearest half water, nearest the middle) and
+finishes the paint with `paintAll`, since on the Drowned March the tide's edits never run out.
+
+Plates (main on the left, this build on the right, minute 12, seed 7):
+
+- `water-vale-6x-day.png`, `water-vale-6x-night.png`, `water-vale-4x-day.png`, `water-vale-4x-night.png` (the river
+  at the Vale's middle), and `water-vale-6x-day-detail.png` (×3);
+- `water-march-6x-day.png`, `water-march-6x-night.png`, `water-march-4x-day.png`, `water-march-4x-night.png`, and
+  `water-march-bridge-4x-day.png`.
+
+### Checks
+
+| | main | this build |
+|---|---|---|
+| Perf, `perf-scene --scale 6 --uncapped`, the Vale, two runs alternated, load 31 to 37 | 79.1 fps, 11.4 ms main-thread work, GPU 1.50 ms | 105.2 fps (one run at 142 as the load fell), 9.8 ms, GPU 1.50 and 1.09 ms |
+| The same on the Drowned March, load 29 to 81 | 48.5 fps, 18.8 ms, GPU 1.52 ms | 52.5 fps, 17.7 ms, GPU 1.51 to 1.52 ms |
+| The camera on the Vale's river at 6×, paused, uncapped, three runs alternated, load 89 to 92 | 420 to 572 fps, median 476 | 366 to 518 fps, median 451 |
+| Game page CPU to the first frame, four runs alternated, load 90 to 95 | median 5.05 s | median 5.04 s |
+
+The water costs about 0.1 to 0.2 ms a frame with the screen all water, nothing measurable in the fights. No draw is
+added and startup is unchanged. typecheck, determinism:ban, sim:boundary.

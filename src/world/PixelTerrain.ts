@@ -580,11 +580,83 @@ export class PixelTerrain {
         void main() {
           vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
           vec4 c = texture2D(map, uv);
+          bool fine = dFdx(uv.x) * ${SIZE.toFixed(1)} < 0.375;
           if (c.a < 0.965) {
-            // surf: the pale foam line laps in and out in 2px clumps
-            vec2 p = floor(uv * ${SIZE.toFixed(1)} / 2.0);
-            float ph = fract(h(p) * 3.0 + floor(uTime * 4.0) / 16.0);
-            if (ph < 0.35) c.rgb = uSea;
+            // surf: the pale foam line laps in and out in 2px clumps (at the frame's texel, in soft runs along the bank)
+            if (fine) {
+              vec2 T = floor(uv * ${SIZE.toFixed(1)} * 4.0);
+              if (vn(vec2(T.x * 0.22 + floor(uTime * 4.0) * 0.37, T.y * 0.6)) < 0.42) c.rgb = uSea;
+            } else {
+              vec2 p = floor(uv * ${SIZE.toFixed(1)} / 2.0);
+              float ph = fract(h(p) * 3.0 + floor(uTime * 4.0) / 16.0);
+              if (ph < 0.35) c.rgb = uSea;
+            }
+          } else if (c.a < 0.995 && fine) {
+            // water at the frame's texel (4 a pixel): the bank cut a texel at a time; the rows swaying a texel at a
+            // time; the painted depth bands' dither (4-texel checkers) blended across the pixels and dithered back to
+            // their own shades in drifting horizontal streaks; glints a texel thin
+            vec2 t = uv * ${SIZE.toFixed(1)};
+            vec2 p = floor(t);
+            vec2 T = floor(t * 4.0);
+            vec2 f = (T - p * 4.0 + 0.5) / 4.0;
+            vec2 s = sign(f - 0.5);
+            vec4 X = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)});
+            vec4 Y = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)});
+            vec3 dxy = X.rgb - Y.rgb;
+            if (X.a > 0.995 && Y.a > 0.995 && dot(dxy, dxy) < 0.0025 && abs(f.x - 0.5) + abs(f.y - 0.5) > 0.49) c.rgb = X.rgb;
+            else {
+              float st = floor(uTime * 5.0);
+              vec2 tc = (T + 0.5) / 4.0;
+              float sway = floor(sin(tc.y * 0.55 + st * 0.8 + sin(tc.x * 0.05 + tc.y * 0.02) * 2.0) * 2.0 + 0.5) / 4.0;
+              vec2 P = floor(tc + vec2(sway, 0.0));
+              // the depth bands' share here: the 3 by 3 pixels round it (a checker's two shades even out), and the
+              // texel takes whichever shade of this pixel and its four neighbours is nearest that, dithered
+              const vec3 LW = vec3(0.3, 0.59, 0.11);
+              float L = 0.0, lo = 9.0, hi = -9.0, best = 9.0;
+              vec3 pick = c.rgb;
+              float drift = floor(uTime * 2.0);
+              // (value noise bunches round a half: stretched so a sparse shade keeps its share)
+              float sn = smoothstep(0.18, 0.82, vn(vec2((T.x + drift) * 0.11, T.y * 0.55))) * 0.8 + hq(T) * 0.2;
+              vec3 cs[5];
+              float ls[5];
+              int k = 0;
+              for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++) {
+                  vec4 a = texture2D(map, (P + vec2(float(i), float(j)) + 0.5) / ${SIZE.toFixed(1)});
+                  // (the bank stands in as this pixel's water: it isn't blended in)
+                  vec3 w = a.a > 0.965 && a.a < 0.995 ? a.rgb : c.rgb;
+                  float l = dot(w, LW);
+                  L += l / 9.0;
+                  if (i * j == 0) {
+                    cs[k] = w;
+                    ls[k] = l;
+                    lo = min(lo, l);
+                    hi = max(hi, l);
+                    k++;
+                  }
+                }
+              float tg = L + (sn - 0.5) * (hi - lo) * 1.1;
+              for (int m = 0; m < 5; m++) {
+                float d = abs(ls[m] - tg);
+                if (d < best) { best = d; pick = cs[m]; }
+              }
+              // a painted crest (a run along the row, unlike the rows above and below) stays, two texels thin
+              vec3 du = cs[0] - cs[2], dl = cs[1] - cs[2], dr = cs[3] - cs[2], dd = cs[4] - cs[2];
+              float fy = mod(T.y, 4.0);
+              bool crest = (dot(dl, dl) < 0.0004 || dot(dr, dr) < 0.0004) && dot(du, du) > 0.0016 && dot(dd, dd) > 0.0016;
+              c.rgb = crest && fy > 0.5 && fy < 2.5 ? cs[2] : pick;
+              // glints: short streaks drifting along the water a texel at a time, pale but not white
+              float gd = floor(uTime * 12.0);
+              vec2 cell = floor(vec2((T.x + gd) / 64.0, T.y / 36.0));
+              float r = hq(cell + 0.5);
+              float ph = fract(r * 7.0 + floor(uTime * 5.0) / 20.0);
+              float lx = mod(T.x + gd + floor(r * 44.0), 64.0);
+              float ly = mod(T.y + floor(r * 20.0), 36.0);
+              float len = 16.0 * (1.0 - abs(ph - 0.94) * 12.0);
+              // (a lit texel row over a dimmer one: a single row read as nothing beside the sprites)
+              float on = step(0.88, ph) * (step(ly, 0.5) + step(abs(ly - 1.0), 0.5) * step(2.0, lx) * step(lx, len - 2.0) * 0.5) * step(lx, len) * step(0.5, hq(cell + 7.5));
+              c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
+            }
           } else if (c.a < 0.995) {
             vec2 p = floor(uv * ${SIZE.toFixed(1)});
             // rows sway a pixel left or right on a slow, stepped wave: depth bands, crests and the
@@ -603,7 +675,7 @@ export class PixelTerrain {
             float len = 4.0 * (1.0 - abs(ph - 0.94) * 12.0);
             float on = step(0.88, ph) * step(ly, 0.5) * step(lx, len) * step(0.5, h(cell + 7.0));
             c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
-          } else if (dFdx(uv.x) * ${SIZE.toFixed(1)} < 0.375) {
+          } else if (fine) {
             // the frame draws 4 texels a ground pixel (Renderer.density 4, the towns' and men's pixel): the ground
             // gets that pixel from its own colours, no repaint. A stepped edge cuts its corners a texel at a time;
             // inside an area (a pixel like three of its neighbours) the ground breaks into texel grain, and by its
@@ -612,15 +684,21 @@ export class PixelTerrain {
             vec2 p = floor(t);
             vec2 f = (floor(fract(t) * 4.0) + 0.5) / 4.0;
             vec2 s = sign(f - 0.5);
-            vec3 X = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
-            vec3 Y = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec4 XA = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)});
+            vec4 YA = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)});
+            vec3 X = XA.rgb, Y = YA.rgb;
             vec3 Xo = texture2D(map, (p - vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
             vec3 Yo = texture2D(map, (p - vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
             vec3 dxy = X - Y, dxe = X - c.rgb, dyx = Y - Xo, dxy2 = X - Yo;
             const float near = 0.0025;
             vec2 T = floor(t * 4.0);
+            float wet = (step(0.3, abs(f.x - 0.5)) * step(XA.a, 0.994) + step(0.3, abs(f.y - 0.5)) * step(YA.a, 0.994));
             if (dot(dxy, dxy) < near && dot(dxe, dxe) > near * 1.5 && dot(dyx, dyx) > near && dot(dxy2, dxy2) > near) {
               if (abs(f.x - 0.5) + abs(f.y - 0.5) > 0.49) c.rgb = X;
+              else if (wet > 0.5) c.rgb *= 0.8;
+            } else if (wet > 0.5) {
+              // the bank's rim, a texel wide where it meets the water: wet
+              c.rgb *= 0.8;
             } else {
               vec3 dX = X - c.rgb, dY = Y - c.rgb, dXo = Xo - c.rgb, dYo = Yo - c.rgb;
               const float like = 0.004;
