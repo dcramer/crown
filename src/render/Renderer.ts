@@ -409,8 +409,10 @@ export class GameRenderer {
           // a drizzle while it gathers and a downpour once it breaks; pale violet, so it reads on grass, road and snow
           float rk = min(uStorm, 1.0);
           if (rk > 0.0) {
-            vec2 ap = floor(world * ${PPU.toFixed(1)}) + 0.5;
-            float r = max(rain(ap, vec2(13.0, 37.0), 6.0, 230.0, 0.8 * rk), 0.7 * rain(ap + vec2(5.0, 11.0), vec2(19.0, 53.0), 9.0, 320.0, 0.6 * rk));
+            // (at the frame's own texel, as fine as the men: at the art pixel a streak was a 6 px bar at the opening zoom)
+            vec2 ap = floor(world * ${PPU.toFixed(1)} * uDen) + 0.5;
+            float d = uDen;
+            float r = max(rain(ap, vec2(13.0, 37.0) * d, 6.0 * d, 230.0 * d, 0.8 * rk), 0.7 * rain(ap + vec2(5.0, 11.0) * d, vec2(19.0, 53.0) * d, 9.0 * d, 320.0 * d, 0.6 * rk));
             float rl = dot(c, vec3(0.299, 0.587, 0.114));
             // (lighter than what it falls over on dark ground, darker on snow: a streak reads either way)
             vec3 rc = rl > 0.55 ? c * vec3(0.72, 0.7, 0.86) : mix(c, vec3(0.62, 0.62, 0.8), 0.55) + vec3(0.06, 0.05, 0.1);
