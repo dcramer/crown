@@ -84,6 +84,8 @@ export class Plan {
   raiders = 4;
   /** The share of the foe's strength the army goes with; it waits for more when the hour is wrong. */
   share = 0.75;
+  /** A producer's pick waits for its gold, rather than the roll being made among what's affordable now (Army.produce). */
+  waitsForPick = false;
   /** The least strength (in gold) the army sets out with, however weak the foe looks. */
   pushFloor = 1800;
   /** What to build more of as income grows: the barracks, or a Rimeswarm Maw. */
