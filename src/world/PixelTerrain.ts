@@ -624,6 +624,18 @@ export class PixelTerrain {
           vec3 d = c.rgb - n;
           return na > 0.99 && min(dot(c.rgb, vec3(0.3, 0.59, 0.11)), dot(n, vec3(0.3, 0.59, 0.11))) > 0.09 && dot(d, d) < 0.3;
         }
+        // the contour's pick at a fine texel T between this pixel and its neighbours X, Y and D (the density-2 path's)
+        vec3 cpick(vec2 T, vec3 own, vec3 X, vec3 Y, vec3 D, bool sx, bool sy, bool sd){
+          // (how far T lies toward X and Y: 1/8 or 3/8 of a pixel)
+          vec2 w = abs(fract(T / 4.0) * 4.0 + 0.5 - 2.0) / 4.0;
+          vec3 L = mix(mix(own, X, w.x), mix(Y, D, w.x), w.y) + (hq(T + 3.1) - 0.5) * 0.012;
+          vec3 q = own, e = own - L;
+          float bd = dot(e, e);
+          e = X - L; if (sx && dot(e, e) < bd) { q = X; bd = dot(e, e); }
+          e = Y - L; if (sy && dot(e, e) < bd) { q = Y; bd = dot(e, e); }
+          e = D - L; if (sd && dot(e, e) < bd) q = D;
+          return q;
+        }
         // value noise on hq, for where the ground's detail gathers and thins
         float vn(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
           return mix(mix(hq(i), hq(i + vec2(1.0, 0.0)), u.x), mix(hq(i + vec2(0.0, 1.0)), hq(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -863,12 +875,14 @@ export class PixelTerrain {
             vec2 t = uv * ${SIZE.toFixed(1)};
             vec2 p = floor(t);
             vec2 s = sign(fract(t) - 0.5);
-            vec3 X = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
-            vec3 Y = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec4 XA = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)});
+            vec4 YA = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)});
+            vec3 X = XA.rgb, Y = YA.rgb;
             vec3 Xo = texture2D(map, (p - vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
             vec3 Yo = texture2D(map, (p - vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
             vec3 dxy = X - Y, dxe = X - c.rgb, dyx = Y - Xo, dxy2 = X - Yo;
             const float near = 0.0025;
+            vec3 own = c.rgb;
             if (dot(dxy, dxy) < near && dot(dxe, dxe) > near * 1.5 && dot(dyx, dyx) > near && dot(dxy2, dxy2) > near) c.rgb = X;
             else {
               vec2 q = floor(t * 2.0);
@@ -876,6 +890,28 @@ export class PixelTerrain {
               vec3 n = r < 0.11 ? X : Y;
               vec3 dn = n - c.rgb;
               if (r < 0.22 && dot(dn, dn) < 0.012) c.rgb = n;
+            }
+            // where tones meet, the edge the frame at 4 texels a pixel draws (the contour there), at half its grain: the
+            // contour taken at this texel's four fine texels, which share their four nearest pixels, and the one nearest
+            // their mean kept, as the sprites' half level keeps a texel of its own (r32: left at the art pixel, every edge
+            // stepped in 2-texel stairs below 4×)
+            // (the four are this pixel, its side neighbours X and Y and the one diagonal between them, D: the fine texels
+            // lie an eighth and three eighths of a pixel toward them)
+            vec4 DA = texture2D(map, (p + s + 0.5) / ${SIZE.toFixed(1)});
+            // (only toward a neighbour of another tone, not the sward's mottle: elsewhere the grain above stands, and the
+            // texel is spared the work)
+            vec4 oc = vec4(own, c.a);
+            vec3 ex = X - own, ey = Y - own, ed = DA.rgb - own;
+            bool sx = dot(ex, ex) > 0.006 && soft(oc, X, XA.a), sy = dot(ey, ey) > 0.006 && soft(oc, Y, YA.a),
+              sd = dot(ed, ed) > 0.006 && soft(oc, DA.rgb, DA.a);
+            if (sx || sy || sd) {
+              // (of the four, the one nearest this pixel's middle keeps its colour all but always, so the texel turns
+              // where the two across it agree on another: two picks, not four)
+              vec2 T2 = floor(t * 2.0) * 2.0, o = step(0.0, s);
+              vec3 k1 = cpick(T2 + vec2(o.x, 1.0 - o.y), own, X, Y, DA.rgb, sx, sy, sd);
+              vec3 k2 = cpick(T2 + vec2(1.0 - o.x, o.y), own, X, Y, DA.rgb, sx, sy, sd);
+              vec3 e = k1 - k2, f = k1 - own;
+              if (dot(e, e) == 0.0 && dot(f, f) > 0.0) c.rgb = k1;
             }
           }
           gl_FragColor = vec4(c.rgb, 1.0);
@@ -1565,7 +1601,11 @@ export class PixelTerrain {
           const tal = (rf - 0.12) * 1.7;
           if (tal > 0) {
             const hs = this.noise(this.noiseA, x * 0.7 + 2201, y * 0.9 + 613) * 0.75 + hash2(x >> 1, y >> 1, 89) * 0.25;
-            if (hs < tal) c = hs < tal * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
+            // (under snow, half as many and none of the darkest: buried but for their tops, not rows of dark dashes across
+            // the snow below a ridge, r32)
+            if (this.map.theme === 'winter') {
+              if (hs < tal * 0.5) c = hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
+            } else if (hs < tal) c = hs < tal * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
           }
         }
         // (the yard's earth as put would write it, for its bands: mixed before the grade and a theme's tone, snow and mud

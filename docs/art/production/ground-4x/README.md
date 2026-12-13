@@ -359,3 +359,44 @@ Plates (main on the left, this build on the right, minute 12, seed 7):
 
 Only the painter changed, and only on worn pixels (one more graded colour for each). The frame is unchanged. Gates
 passed: typecheck, determinism:ban, sim:boundary.
+
+## Edges at the wide zooms (r32 3)
+
+At scales 2 and 3 the frame draws 2 texels an art pixel, and the ground's edges stepped in 2-texel stairs. Yard bands,
+patch edges and the cliffs' lips were hit. On the Winterfold, the talus below a ridge was a field of dark dashes.
+
+**The density-2 path now draws the edge the fine path draws, at half its grain.** A texel takes the contour's pick at
+two of the four fine texels it covers: the two across it from the pixel's middle. It turns only where both agree on the
+neighbour's tone. This is the half level's rule for sprites (r32 1): keep one of the block's own colours, never a blend.
+- The candidates are this pixel, its side neighbours and the diagonal between them.
+- Only neighbours of another tone count. The sward's mottle doesn't, so the grass grain stands and most texels skip the
+  work.
+
+**The talus under snow:** half as many stones, and none of the darkest. They read as tops showing through the snow, not
+rows of dashes.
+
+| | Main (left), this (right) |
+|---|---|
+| A Winterfold lip at 2×, by day | ![](d2-winter-lip-2x-day.png) |
+| The Winterfold's talus below a base at 2× | ![](d2-winter-talus-2x-day.png) |
+| A Winterfold base at 3×, by night | ![](d2-winter-base-3x-night.png) |
+| A Vale yard at 2× | ![](d2-vale-yard-2x-day.png) |
+| A Waste yard and drop at 2× | ![](d2-waste-yard-2x-day.png) |
+| A Vale cliff at 3× | ![](d2-vale-cliff-3x-day.png) |
+
+Every theme (Vale, Tithe, Wheel, Waste, Hearth, Winterfold) was shot at its base, a cliff and a meadow at 3× and 2×, by
+day and by night. Nothing came out worse. Cracks, outlines and the fine path at 4× and up are unchanged.
+
+**Perf** (the Vale, `--uncapped`, alternated, two runs each, load 32–46):
+
+| | GPU at 3× | GPU at 2× |
+|---|---|---|
+| Main | 1.26, 1.26 ms | 1.64, 1.67 ms |
+| This | 1.37, 1.35 ms | 1.84, 1.83 ms |
+
+The frame's GPU time rises by about 0.1 ms at 3× and 0.18 ms at 2×. fps is within the noise. On the density-4 path
+nothing changed. Two earlier attempts cost more and were dropped:
+- picking at all four fine texels;
+- gating on any tone difference, which caught most of the grass.
+
+**Startup** (`--startup`, load 42): 5.04 s on main, 5.13 s here, within the noise.
