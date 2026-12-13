@@ -1040,9 +1040,12 @@ export function objectFrame(m: THREE.Mesh, i: number) {
 
 let puffTex: THREE.Texture | null = null;
 const PUFF_N = 6,
-  PUFF_S = 24;
+  PUFF_S = 24,
+  /** Texels to a billow's art pixel: drawn at the units' grain (at 2× its fringe and fraying tufts were 6 px blocks at
+   *  the opening zoom, over every blast, fire and chimney: director r33). */
+  PUFF_K = 2;
 /**
- * Six frames of a rising smoke billow (24×24): a cauliflower of five lobes that grows
+ * Six frames of a rising smoke billow (24×24 at 2×, drawn at PUFF_K): a cauliflower of five lobes that grows
  * frame to frame, lit from the upper left (white crown, grey body, dark underside),
  * then frays from its rim inward in random 2×2 tufts as it thins.
  */
@@ -1077,17 +1080,19 @@ export function fireGlowSprite(): THREE.Mesh {
 
 export function puffSprite(dark = false): THREE.Mesh {
   if (!puffTex) {
-    const strip = new Pix(PUFF_S * PUFF_N, PUFF_S);
+    const K = PUFF_K,
+      S = PUFF_S * K,
+      strip = new Pix(S * PUFF_N, S);
     const hash = (n: number) => {
       const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
       return v - Math.floor(v);
     };
     const thin = [0, 0, 0.2, 0.42, 0.68, 0.95];
     for (let f = 0; f < PUFF_N; f++) {
-      const ox = f * PUFF_S,
-        cx = ox + 12,
-        cy = 13;
-      const r = 3 + f * 1.45;
+      const ox = f * S,
+        cx = ox + 12 * K,
+        cy = 13 * K;
+      const r = (3 + f * 1.45) * K;
       const lobes: [number, number, number][] = [[0, 0, r * 0.62]];
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + hash(i + 3) * 0.9;
@@ -1096,7 +1101,7 @@ export function puffSprite(dark = false): THREE.Mesh {
         lobes.push([Math.cos(a) * d, Math.sin(a) * d * 0.8 - r * 0.1, r * (0.4 + hash(i + 7) * 0.22)]);
       }
       const layer = (dx: number, dy: number, k: number, c: number | ((x: number, y: number) => number | null)) => {
-        for (const [lx, ly, lr] of lobes) strip.ellipse(cx + lx + dx, cy + ly + dy, lr * k + 0.3, lr * k * 0.9 + 0.3, c);
+        for (const [lx, ly, lr] of lobes) strip.ellipse(cx + lx + dx * K, cy + ly + dy * K, lr * k + 0.3, lr * k * 0.9 + 0.3, c);
       };
       // no dark outline (that read as rubble): a dithered warm-grey fringe softens the edge,
       // a mid-grey underside gives volume, and the lit side climbs to near-white
@@ -1107,9 +1112,9 @@ export function puffSprite(dark = false): THREE.Mesh {
       layer(-1.5, -1.8, 0.28, 0xe6e3dc); // crown highlights
       const t = thin[f];
       if (t > 0)
-        for (let y = 0; y < PUFF_S; y++)
-          for (let x = ox; x < ox + PUFF_S; x++) {
-            const d = Math.hypot(x - cx, (y - cy) * 1.1) / (r + 1);
+        for (let y = 0; y < S; y++)
+          for (let x = ox; x < ox + S; x++) {
+            const d = Math.hypot(x - cx, (y - cy) * 1.1) / (r + K);
             // random 2×2 tufts, eroding only from the rim inward: no ordered pattern
             const b = hash(((y >> 1) * 31 + ((x - ox) >> 1)) * 7 + f * 101);
             if (b < t * d * d * 2.2) strip.clear(x, y);

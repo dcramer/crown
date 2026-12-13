@@ -36,7 +36,7 @@ Yes. Crossing from 4× to 3.75× changes two things at once:
 ## What hurts the frame most at the wide zooms, in order
 
 1. **Sprites point-sampled 2:1.** *This round, 1. Done.*
-2. **Scorch on snow.** *This round, 2.*
+2. **Scorch on snow.** *This round, 2. Done.*
    - Every blast leaves a 4-unit dark grey stain, dithered at the rim and 62% opaque.
    - On the Winterfold a gun fight leaves a field of them, like ash smudged across the snow. At scale 2 or 3 that is
      the loudest thing in the frame after the armies.
@@ -44,9 +44,10 @@ Yes. Crossing from 4× to 3.75× changes two things at once:
 3. **The ground's density-2 edges.** *For the maps session.*
    - Patch edges, yards and cliff lips step in 2-texel stairs.
    - On the Winterfold the ridges' lips are rows of dark dashes across the snow.
-4. **The yards' camouflage (r31's item 1).** *With the maps session.* It is louder still at 2×, where whole bases
-   stand on brown splats.
-5. **The loading card.** *This round, 3.* The weakest screen in r31.
+4. **The yards' camouflage (r31's item 1).** *With the maps session. Done there, in 701abf17* (../../ground-4x:
+   quiet grass round a start, yards worn out of it in bands). It was louder still at 2×, where whole bases stood on
+   brown splats.
+5. **The loading card.** *This round, 3. Done.* The weakest screen in r31.
 
 **Fine at the wide zooms:**
 - the woods, which read as masses with depth and trunks at the rim;
@@ -129,3 +130,49 @@ Even on the GPU and in draws.
 
 Within the noise: the two builds swap places between cold and warm. The worst frame after startup was 67–100 ms on
 both.
+
+## 2. A blast in snow blows a crater
+
+`fx/Effects.ts`. A blast's mark keeps its shape (the ragged heart, the ring, the rays, the lip of thrown earth) but
+takes the ground's colours where it lands on the Winterfold's snow and ice, as r31's dust does:
+- the heart is wet earth, the ring grey slush;
+- the lip is thrown snow, a step brighter than the snow round it, and the embers are dimmer.
+
+So a blast reads as a hole blown in the snow, not a brown-grey smudge laid on top. Everywhere else the char is as
+before. The two snow stamps (the blast's and a fallen building's) are drawn the first time one is needed and packed
+into the decal atlas with the rest. After ten minutes of a Winterfold game with every size of blast, the atlas's first
+shelf was still half empty.
+
+Main (left) and this (right), nine cannon blasts on open snow, three seconds on:
+
+| | |
+|---|---|
+| At 3× | ![](scorch-snow-s3.jpg) |
+| At 4× | ![](scorch-snow-s4.jpg) |
+
+**Perf** (`--map winter --scale 3 --uncapped`, alternated, two runs each, load 42 down to 35; this build also carries 1):
+
+| | fps | Work | GPU | Draws |
+|---|---|---|---|---|
+| Main | 80.7, 75.5 | 11.2, 11.9 ms | 1.27, 1.26 ms | 47, 46 |
+| This | 82.6, 86.4 | 10.9, 10.3 ms | 1.26, 1.25 ms | 46, 42 |
+
+Even on the GPU and in draws: the same decal batch, different texels.
+
+## 3. The loading card
+
+`index.html`, the boot loader (the curtain between screens is unchanged):
+- **The crown** is drawn at 6 px an art pixel, not 4: 264 px wide at 1080p, where it was a small mark in a dark field.
+  Phones keep 4.
+- **The unlit crown** is dull bronze (#3e2e1b, was #2a2014), so its shape reads before the gold pours in. It was
+  almost the background's own colour.
+- **A warm light** behind the crown comes up with the gold.
+- **The bar** is as wide as the crown, 6 px tall, in a bronze frame. It was a 4 px hairline.
+- **The line** is 19 px and brighter (#c2b08a), with a shadow.
+- **The sparks** are scaled with the crown.
+
+Everything still animates by transform and opacity alone, so the main thread is left to load the game.
+
+Main (left) and this (right), at 1080p with the card just begun and half full, then the middle at half full:
+
+![](loading-card.jpg)

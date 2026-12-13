@@ -127,6 +127,9 @@ function bloodTexture(seed: number) {
   return new THREE.CanvasTexture(c);
 }
 
+/** A blast's debris chunk, in texels at the units' 32 to the world unit. */
+const DEBRIS = 10;
+
 /** Texels per art pixel in the marks on the ground: the units' and the redrawn buildings' density (Renderer.density 4). */
 const DEN = 4;
 
@@ -135,7 +138,13 @@ const DEN = 4;
  * heart, a scorched ring, a rim and blast rays, a lip of thrown earth, a few embers still glowing. Drawn at the units'
  * density, in art pixels (32 across) as the field measures them; the rim breaks in clumps of two texels.
  */
-function scorchTexture(n: number) {
+/** The char's steps, heart outward: heart, heart fleck, ring, ring fleck, rim, the lip's two, the embers' glow. */
+const CHAR = [0x2e261e, 0x3a2f24, 0x3c3024, 0x2e261e, 0x4c3e2e, 0x7a6850, 0x66563f, 0x6a2a12];
+/** In snow: wet earth at the heart, grey slush, and a lip of thrown snow a step brighter than the snow round it, so a
+ * blast reads as a crater blown in the snow, not a brown-grey smudge laid on it (director r32). */
+const CHAR_SNOW = [0x2c2a28, 0x3a3632, 0x5a5652, 0x46423e, 0x7c7a7a, 0xd2d6dc, 0xb4b8c0, 0x4a3022];
+
+function scorchTexture(n: number, C = CHAR) {
   const p = new Pix(n, n);
   const h = (v: number) => {
     const w = Math.sin(v * 127.1 + 311.7) * 43758.5453;
@@ -152,12 +161,12 @@ function scorchTexture(n: number) {
       const u = Math.hypot(dx, dy) / r;
       const cx = x >> 1,
         cy = y >> 1;
-      if (u < 0.45) p.set(x, y, h(cx * 31 + cy * 1.3) < 0.15 ? 0x3a2f24 : 0x2e261e);
-      else if (u < 0.75) p.set(x, y, h(cx + cy * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      if (u < 0.45) p.set(x, y, h(cx * 31 + cy * 1.3) < 0.15 ? C[1] : C[0]);
+      else if (u < 0.75) p.set(x, y, h(cx + cy * 17) < 0.2 ? C[3] : C[2]);
       // the rim ragged in clumps, not a one-texel checker (screen-door noise under every fight)
       else if (u < 1) {
-        if (h(cx * 7 + cy * 13) < 0.7 - (u - 0.75) * 0.8) p.set(x, y, 0x4c3e2e);
-      } else if (u < 1.3 && h(cx * 11 + cy * 5) < 0.55 - (u - 1) * 1.2) p.set(x, y, h(cx * 3 + cy * 29) < 0.5 ? 0x7a6850 : 0x66563f);
+        if (h(cx * 7 + cy * 13) < 0.7 - (u - 0.75) * 0.8) p.set(x, y, C[4]);
+      } else if (u < 1.3 && h(cx * 11 + cy * 5) < 0.55 - (u - 1) * 1.2) p.set(x, y, h(cx * 3 + cy * 29) < 0.5 ? C[5] : C[6]);
     }
   // blast rays thrown out past the rim, an art pixel wide and thinning
   for (let i = 0; i < 7; i++) {
@@ -167,14 +176,14 @@ function scorchTexture(n: number) {
       const w = Math.max(1, Math.round(k * (1 - (d / k - 9) / 6)));
       const px = Math.round(n / 2 + Math.cos(a) * d - w / 2),
         py = Math.round(n / 2 + Math.sin(a) * d * 0.87 - w / 2);
-      for (let j = 0; j < w * w; j++) p.set(px + (j % w), py + Math.floor(j / w), d < 12 * k ? 0x3c3024 : 0x4c3e2e);
+      for (let j = 0; j < w * w; j++) p.set(px + (j % w), py + Math.floor(j / w), d < 12 * k ? C[2] : C[4]);
     }
   }
   // embers: a hot texel in a duller one
   for (let i = 0; i < 5; i++) {
     const ex = Math.round((12 + h(i + 40) * 8) * k),
       ey = Math.round((12 + h(i + 50) * 8) * k);
-    for (let j = 0; j < 4; j++) p.set(ex + (j & 1), ey + (j >> 1), 0x6a2a12);
+    for (let j = 0; j < 4; j++) p.set(ex + (j & 1), ey + (j >> 1), C[7]);
     p.set(ex, ey, i & 1 ? 0xa04a1c : 0x8a3a18);
   }
   const t = new THREE.CanvasTexture(p.toCanvas());
@@ -267,6 +276,8 @@ export class Effects {
   private scorchTex = scorchTexture(32 * DEN);
   /** Under a fallen building: twice the size, drawn at it rather than doubled. */
   private scorchBig = scorchTexture(64 * DEN);
+  /** The same in snow (the Winterfold's snow and ice), made when first needed. */
+  private scorchSnow: THREE.Texture[] = [];
   private starBurnTex = starBurnTexture();
   /** The remains on the ground (bones, a wrought's oil and wreck) at the men's own pixel, 16 to the world unit (were 8). */
   private bonesTex = [1, 2, 3, 4].map((s) => stamp(bonesStamp(s)));
@@ -409,7 +420,7 @@ export class Effects {
     // bones into pale shards): soft canvas decals are re-drawn as pixel art at DEN texels per art pixel, the stamps
     // (scorch, bones) are pixel art already, at whatever density they were drawn
     const px = Math.max(4, Math.round(size * 8));
-    if (tex !== this.scorchTex && tex !== this.scorchBig && !this.bonesTex.includes(tex) && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
+    if (tex !== this.scorchTex && tex !== this.scorchBig && !this.scorchSnow.includes(tex) && !this.bonesTex.includes(tex) && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
     const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
@@ -419,7 +430,10 @@ export class Effects {
   scorch(pos: XYZ, size: number) {
     // a blast mark that stays half a minute and lets the ground through, so a body or a soldier on it still reads
     // 4 world units of char, or 8 under a fallen building
-    this.decal(size > 5 ? this.scorchBig : this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
+    const big = size > 5;
+    let tex: THREE.Texture = big ? this.scorchBig : this.scorchTex;
+    if (this.earth(pos.x, pos.z) === SNOW_SPRAY) tex = this.scorchSnow[+big] ??= scorchTexture((big ? 64 : 32) * DEN, CHAR_SNOW);
+    this.decal(tex, pos.x, pos.z, big ? 8 : 4, 30, 0.62);
   }
 
   private ground = (x: number, z: number) => Math.max(-0.05, this.map.heightAt(x, z));
@@ -637,8 +651,9 @@ export class Effects {
         w[o + 4] = 0.45;
         // the smoke climbs past the snapped arm at the right end
         this.puff(x + 0.4 + rand(-0.1, 0.1), y + 1, z, true, rand(2.8, 3.6), 0.75);
-        // the wreck's firelight, flickering as it dies down
-        this.light(x, z, 12, 0.4 + 0.4 * k * rand(0.7, 1), 0.6);
+        // the wreck's firelight, flickering as it dies down: a pool round the wreck by day, the field round it by night
+        // (by day at full reach it washed a fight 24 units across orange, pulsing twice a second for 14 s: director r33)
+        this.light(x, z, 6 + 6 * this.dark, (0.4 + 0.4 * k * rand(0.85, 1)) * (0.45 + 0.55 * this.dark), 0.6);
       }
     }
   }
@@ -798,7 +813,8 @@ export class Effects {
     // the white-hot instant: a big additive bloom for a frame or two before the fireball
     this.glow.spawn({ x: pos.x, y: pos.y + 0.5, z: pos.z + 0.1, life: 0.09, size: 1.6 + scale * 1.2, sizeEnd: 0.6, r: 3.2, g: 2.6, b: 1.6 });
     // (smaller by day: a cannon's blast washed the field round it orange for a second, the sun notwithstanding)
-    this.light(pos.x, pos.z, 6 + scale * 3 + this.dark * (2 + scale * 2), Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 1.2);
+    // (and gone sooner by day: a blast's glow lay on the field over a second after the fireball had burst, director r33)
+    this.light(pos.x, pos.z, 6 + scale * 3 + this.dark * (2 + scale * 2), Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 0.6 + 0.6 * this.dark);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ?? null, 0.8 + scale * 0.9);
     if (pos.y <= -0.3) this.splash(pos, scale);
@@ -965,7 +981,8 @@ export class Effects {
     // warm light flicker on the ground around fires
     if (performance.now() - this.fireLightT > 120) {
       this.fireLightT = performance.now();
-      if (Math.random() < 0.3) this.light(pos.x, pos.z, 9 + intensity * 4, Math.min(0.85, 0.4 + intensity * 0.25), 0.5);
+      // (smaller and fainter by day, as the wreck's: director r33)
+      if (Math.random() < 0.3) this.light(pos.x, pos.z, (9 + intensity * 4) * (0.55 + 0.45 * this.dark), Math.min(0.85, 0.4 + intensity * 0.25) * (0.45 + 0.55 * this.dark), 0.5);
     }
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
     // a few distinct tongues of flame, not a solid wall: the burning facade stays legible
@@ -1168,21 +1185,34 @@ export class Effects {
   }
   private debrisTex: THREE.Texture | null = null;
   /**
-   * A chunk of stone or timber flung from a blast: three irregular 4 px shapes (an L of stone, a
-   * splinter on the diagonal, a lump), lit on top with a dark underside and no closed frame (a framed
-   * 4×3 box read as a hollow UI square over the fight).
+   * A chunk flung from a blast, at the units' grain (DEBRIS texels, 32 to the world unit): a stone, a split timber, a
+   * clod, lit from the upper left with a dark underside and no closed frame (a framed box read as a hollow UI square
+   * over the fight). (At 1×, 4 px over half a world unit, they were the coarsest thing in a fight: director r33.)
    */
   private debrisChunk(x: number, y: number, z: number, scale: number) {
     if (this.sfx.length >= SFX_MAX) return;
     if (!this.debrisTex) {
-      const p = new Pix(12, 4);
-      const shapes = [
-        ['.ss.', 'sSs.', 'ssd.', '.d..'],
-        ['..tT', '.tT.', 'tT..', 'd...'],
-        ['....', '.Ss.', 'sSsd', '.dd.'],
-      ];
-      const col: Record<string, number> = { s: 0x6e655a, S: 0x9a9080, d: 0x3a332c, t: 0x5a4630, T: 0x8a7050 };
-      shapes.forEach((rows, k) => rows.forEach((r, yy) => [...r].forEach((ch, xx) => col[ch] !== undefined && p.set(k * 4 + xx, yy, col[ch]))));
+      const C = DEBRIS,
+        p = new Pix(C * 3, C);
+      const h = (v: number) => {
+        const w = Math.sin(v * 91.7 + 17.3) * 43758.5453;
+        return w - Math.floor(w);
+      };
+      for (let y = 0; y < C; y++)
+        for (let x = 0; x < C; x++) {
+          const lit = x + y - C; // < 0 toward the upper left
+          // a stone: a rough lump, three values and a darker rim on its shaded side
+          const ds = Math.hypot((x + 0.5 - 5) / 4.3, (y + 0.5 - 5.5) / 3.4) + (h(x * 7 + y * 13) - 0.5) * 0.3;
+          if (ds < 1) p.set(x, y, ds > 0.78 && lit > -2 ? 0x3a332c : lit < -3 ? 0xa39a8a : lit > 2 ? 0x524a40 : 0x766d60);
+          // a split timber on the diagonal, its upper edge lit and pale end grain where it broke
+          const u = (x + 0.5 - 1.5) / 7,
+            v = Math.abs(y + 0.5 - (8.5 - u * 6.5));
+          if (u >= 0 && u <= 1 && v < 1.4) p.set(C + x, y, u > 0.86 ? 0xb89a6c : v < 0.5 && y + 0.5 < 8.5 - u * 6.5 ? 0x9a7c56 : y + 0.5 > 8.5 - u * 6.5 + 0.6 ? 0x3e3020 : 0x6e5638);
+          // a clod of earth, a tuft of grass still on it
+          const dc = Math.hypot((x + 0.5 - 5) / 3.8, (y + 0.5 - 6) / 2.9) + (h(x * 11 + y * 5 + 40) - 0.5) * 0.3;
+          if (dc < 1) p.set(2 * C + x, y, dc > 0.8 && lit > -2 ? 0x34281c : lit < -3 ? 0x7c6448 : lit > 1 ? 0x46362a : 0x5e4a36);
+        }
+      for (const [gx, gy] of [[4, 3], [5, 3], [6, 3], [5, 2]]) p.set(2 * C + gx, gy, gy === 2 ? 0x6a7a40 : 0x4e5a30);
       const t = new THREE.CanvasTexture(p.toCanvas());
       t.magFilter = THREE.NearestFilter;
       t.minFilter = THREE.NearestFilter;
@@ -1194,7 +1224,7 @@ export class Effects {
     map.repeat.set(1 / 3, 1);
     map.offset.set(Math.floor(Math.random() * 3) / 3, 0);
     const m = new THREE.Mesh(QUAD, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
-    m.scale.set((Math.random() < 0.5 ? -4 : 4) / 8, 4 / 8, 1);
+    m.scale.set((Math.random() < 0.5 ? -DEBRIS : DEBRIS) / 32, DEBRIS / 32, 1);
     m.position.set(x, y, z + 0.06);
     m.renderOrder = 13;
     this.scene.add(m);
