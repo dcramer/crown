@@ -613,12 +613,17 @@ export class PixelTerrain {
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         // (a texel's hash without sin: at 16k texels across, sin's error repeats in visible bands)
         float hq(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        // a tree's cast shadow, flagged on land by stamp() (alpha 253): the ground as it lies out of it, so the fine grid
+        // draws the ground's own edges first and the shadow's oval after, at the texel (r30)
+        const vec3 SHK = vec3(0.6, 0.64, 0.72);
+        bool shd(float a){ return abs(a - 253.0 / 255.0) < 0.0015; }
+        vec3 lit(vec4 a){ return shd(a.a) ? min(vec3(1.0), a.rgb / SHK) : a.rgb; }
         // two tones of the ground whose border is drawn on the fine grid: both a range's face, or both land, neither ink,
         // and not far apart (a patch's edge, a yard's, a tree's shadow on snow, a lip's; not an outline)
         bool soft(vec4 c, vec3 n, float na){
-          if (c.a < 0.998 && na < 0.998 && na > 0.995) return true;
+          if (c.a > 0.994 && c.a < 0.998 && na < 0.998 && na > 0.994) return true;
           vec3 d = c.rgb - n;
-          return na > 0.995 && min(dot(c.rgb, vec3(0.3, 0.59, 0.11)), dot(n, vec3(0.3, 0.59, 0.11))) > 0.09 && dot(d, d) < 0.3;
+          return na > 0.99 && min(dot(c.rgb, vec3(0.3, 0.59, 0.11)), dot(n, vec3(0.3, 0.59, 0.11))) > 0.09 && dot(d, d) < 0.3;
         }
         // value noise on hq, for where the ground's detail gathers and thins
         float vn(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
@@ -637,7 +642,7 @@ export class PixelTerrain {
               float ph = fract(h(p) * 3.0 + floor(uTime * 4.0) / 16.0);
               if (ph < 0.35) c.rgb = uSea;
             }
-          } else if (c.a < 0.995 && fine) {
+          } else if (c.a < 0.99 && fine) {
             // water at the frame's texel (4 a pixel): the bank cut a texel at a time; the rows swaying a texel at a
             // time; the painted depth bands' dither (4-texel checkers) blended across the pixels and dithered back to
             // their own shades in drifting horizontal streaks; glints a texel thin
@@ -649,7 +654,7 @@ export class PixelTerrain {
             vec4 X = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)});
             vec4 Y = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)});
             vec3 dxy = X.rgb - Y.rgb;
-            if (X.a > 0.995 && Y.a > 0.995 && dot(dxy, dxy) < 0.0025 && abs(f.x - 0.5) + abs(f.y - 0.5) > 0.49) c.rgb = X.rgb;
+            if (X.a > 0.99 && Y.a > 0.99 && dot(dxy, dxy) < 0.0025 && abs(f.x - 0.5) + abs(f.y - 0.5) > 0.49) c.rgb = X.rgb;
             else {
               float st = floor(uTime * 5.0);
               vec2 tc = (T + 0.5) / 4.0;
@@ -670,7 +675,7 @@ export class PixelTerrain {
                 for (int i = -1; i <= 1; i++) {
                   vec4 a = texture2D(map, (P + vec2(float(i), float(j)) + 0.5) / ${SIZE.toFixed(1)});
                   // (the bank stands in as this pixel's water: it isn't blended in)
-                  vec3 w = a.a > 0.965 && a.a < 0.995 ? a.rgb : c.rgb;
+                  vec3 w = a.a > 0.965 && a.a < 0.99 ? a.rgb : c.rgb;
                   float l = dot(w, LW);
                   L += l / 9.0;
                   if (i * j == 0) {
@@ -703,13 +708,13 @@ export class PixelTerrain {
               float on = step(0.88, ph) * (step(ly, 0.5) + step(abs(ly - 1.0), 0.5) * step(2.0, lx) * step(lx, len - 2.0) * 0.5) * step(lx, len) * step(0.5, hq(cell + 7.5));
               c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
             }
-          } else if (c.a < 0.995) {
+          } else if (c.a < 0.99) {
             vec2 p = floor(uv * ${SIZE.toFixed(1)});
             // rows sway a pixel left or right on a slow, stepped wave: depth bands, crests and the
             // bank's reflection ripple instead of lying painted on
             float sway = floor(sin(p.y * 0.55 + floor(uTime * 5.0) * 0.8 + sin(p.x * 0.05 + p.y * 0.02) * 2.0) + 0.5);
             vec4 n = texture2D(map, (p + vec2(sway, 0.0) + 0.5) / ${SIZE.toFixed(1)});
-            if (n.a > 0.965 && n.a < 0.995) c.rgb = n.rgb;
+            if (n.a > 0.965 && n.a < 0.99) c.rgb = n.rgb;
             // glints: short streaks drifting along the water, stepping like hand animation, pale but not
             // white (single white dots read as evenly scattered stars)
             float drift = floor(uTime * 3.0);
@@ -732,13 +737,15 @@ export class PixelTerrain {
             vec2 s = sign(f - 0.5);
             vec4 XA = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)});
             vec4 YA = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)});
-            vec3 X = XA.rgb, Y = YA.rgb;
-            vec3 Xo = texture2D(map, (p - vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
-            vec3 Yo = texture2D(map, (p - vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 X = lit(XA), Y = lit(YA);
+            vec3 Xo = lit(texture2D(map, (p - vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}));
+            vec3 Yo = lit(texture2D(map, (p - vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}));
+            bool shaded = shd(c.a) || shd(XA.a) || shd(YA.a);
+            c.rgb = lit(c);
             vec3 dxy = X - Y, dxe = X - c.rgb, dyx = Y - Xo, dxy2 = X - Yo;
             const float near = 0.0025;
             vec2 T = floor(t * 4.0);
-            float wet = (step(0.3, abs(f.x - 0.5)) * step(XA.a, 0.994) + step(0.3, abs(f.y - 0.5)) * step(YA.a, 0.994));
+            float wet = (step(0.3, abs(f.x - 0.5)) * step(XA.a, 0.988) + step(0.3, abs(f.y - 0.5)) * step(YA.a, 0.988));
             if (dot(dxy, dxy) < near && dot(dxe, dxe) > near * 1.5 && dot(dyx, dyx) > near && dot(dxy2, dxy2) > near) {
               if (abs(f.x - 0.5) + abs(f.y - 0.5) > 0.49) c.rgb = X;
               else if (wet > 0.5) c.rgb *= 0.8;
@@ -763,6 +770,8 @@ export class PixelTerrain {
               vec2 tc = (T + 0.5) / 4.0 - 0.5, b0 = floor(tc), fr = tc - b0;
               vec4 A00 = texture2D(map, (b0 + 0.5) / ${SIZE.toFixed(1)}), A10 = texture2D(map, (b0 + vec2(1.5, 0.5)) / ${SIZE.toFixed(1)});
               vec4 A01 = texture2D(map, (b0 + vec2(0.5, 1.5)) / ${SIZE.toFixed(1)}), A11 = texture2D(map, (b0 + 1.5) / ${SIZE.toFixed(1)});
+              shaded = shaded || shd(A00.a) || shd(A10.a) || shd(A01.a) || shd(A11.a);
+              A00.rgb = lit(A00); A10.rgb = lit(A10); A01.rgb = lit(A01); A11.rgb = lit(A11);
               vec3 L = mix(mix(A00.rgb, A10.rgb, fr.x), mix(A01.rgb, A11.rgb, fr.x), fr.y) + (hq(T + 3.1) - 0.5) * 0.012;
               vec3 pk = c.rgb, e = c.rgb - L;
               float bd = dot(e, e);
@@ -771,7 +780,7 @@ export class PixelTerrain {
               e = A01.rgb - L; if (soft(c, A01.rgb, A01.a) && dot(e, e) < bd) { pk = A01.rgb; bd = dot(e, e); }
               e = A11.rgb - L; if (soft(c, A11.rgb, A11.a) && dot(e, e) < bd) pk = A11.rgb;
               c.rgb = pk;
-              if (c.a < 0.998) {
+              if (c.a > 0.994 && c.a < 0.998) {
                 // a range's face (marked by mountains()): broad planes at the art pixel, given the rock's grain on the
                 // fine grid: strata, fine fractures a texel deep dipping across the face in broken runs, each with a lit
                 // lip over it, and the stone's tooth; its snow only a soft grain
@@ -829,6 +838,22 @@ export class PixelTerrain {
                   }
                 }
               }
+            }
+            if (shaded) {
+              // the shadow's oval at the texel: how much of the pixels within a pixel and a half are in it (the 1×
+              // stamp's dithered rim blends to a half), solid within, and a texel or two of half shade at its edge
+              vec2 tc = (T + 0.5) / 4.0 - 0.5, b0 = floor(tc);
+              float cov = 0.0, ws = 0.0;
+              for (int j = -1; j <= 2; j++)
+                for (int i = -1; i <= 2; i++) {
+                  vec2 q = b0 + vec2(float(i), float(j)), d = abs(tc - q);
+                  float w = max(0.0, 1.5 - d.x) * max(0.0, 1.5 - d.y);
+                  if (w > 0.0 && shd(texture2D(map, (q + 0.5) / ${SIZE.toFixed(1)}).a)) cov += w;
+                  ws += w;
+                }
+              cov /= ws;
+              if (cov > 0.6) c.rgb *= SHK;
+              else if (cov > 0.4) c.rgb *= sqrt(SHK);
             }
           } else if (dFdx(uv.x) * ${SIZE.toFixed(1)} < 0.75) {
             // the frame draws 2 texels a ground pixel (Renderer.density 2, beside the 2× sprites): give the ground
@@ -1654,6 +1679,8 @@ export class PixelTerrain {
           this.data[o] *= 0.6;
           this.data[o + 1] *= 0.64;
           this.data[o + 2] *= 0.72;
+          // (flagged on land, so the fine grid draws its oval at the texel: the shader's shd())
+          if (this.data[o + 3] === 255) this.data[o + 3] = 253;
           continue;
         }
         if (sk !== undefined) continue;
