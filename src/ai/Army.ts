@@ -1595,8 +1595,9 @@ export class Army {
       if (p.foodUsed >= p.foodCap) return;
       // a plan that waits for its pick rolls from all it may train and saves for it: rolled among what was affordable
       // that moment, a dearer unit starved behind the cheap ones (Night Elms weighing Hauntresses 6 to the Sentinels' 1
-      // trained 2 to 91). A pick that can't be had in 30 s (aether short, say) is rolled again. (Not for a swarm: the
-      // Rimeswarm's Maws waiting on a Glacialisk or a Cold Maw hatched half the army.)
+      // trained 2 to 91). It waits for gold only: one whose aether isn't in the store isn't rolled (rerolled into the
+      // next aether unit every 30 s, a Night Elm side on the Moot banked 5,047 gold with 44 aether). (Not for a swarm:
+      // the Rimeswarm's Maws waiting on a Glacialisk or a Cold Maw hatched half the army.)
       const wait = plan.waitsForPick;
       const held = wait ? this.picks.get(b) : undefined;
       let k = held && this.g.time - held.t < 30 ? held.k : null;
@@ -1605,7 +1606,7 @@ export class Army {
       for (const [k2, w0] of plan.mix(b)) {
         if (!b.def.trains?.includes(k2)) continue;
         const d = unitDef(p.faction, k2);
-        if (!p.meets(d.requires) || (!wait && !this.affordable(d.cost, first))) continue;
+        if (!p.meets(d.requires) || (wait ? d.cost.oil > p.oil : !this.affordable(d.cost, first))) continue;
         const v = census ? counterValue(d, census) : 1;
         const w = w0 * v * v;
         opts.push([k2, w]);
