@@ -522,20 +522,46 @@ function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, r
     }
 }
 
+/** A dead tree's limbs, in art pixels from its foot: [x0, y0, x1, y1], the two main forks first. */
+const DEAD_LIMBS: [number, number, number, number][] = [
+  [0, -13, -6, -21],
+  [0, -12, 6, -22],
+  [-3, -17, -8, -18],
+  [3, -17, 2, -25],
+  [5, -20, 9, -21],
+];
+
 /** Bare branches for a dead tree: a forked trunk with a few crooked limbs. */
 function deadTree(p: Pix, cx: number, foot: number, ramp: Ramp) {
   trunk(p, cx, foot, 14, 3, ramp);
-  const limbs: [number, number, number, number][] = [
-    [cx, foot - 13, cx - 6, foot - 21],
-    [cx, foot - 12, cx + 6, foot - 22],
-    [cx - 3, foot - 17, cx - 8, foot - 18],
-    [cx + 3, foot - 17, cx + 2, foot - 25],
-    [cx + 5, foot - 20, cx + 9, foot - 21],
-  ];
-  for (const [x0, y0, x1, y1] of limbs) {
-    p.line(x0, y0, x1, y1, ramp[1]);
-    p.line(x0 - 1, y0, x1 - 1, y1, ramp[2]);
+  for (const [x0, y0, x1, y1] of DEAD_LIMBS) {
+    p.line(cx + x0, foot + y0, cx + x1, foot + y1, ramp[1]);
+    p.line(cx + x0 - 1, foot + y0, cx + x1 - 1, foot + y1, ramp[2]);
   }
+}
+
+/**
+ * `deadTree` at HI: the trunk as `trunkHi` draws it, the limbs tapering from the trunk out, each ending in a fork of
+ * twigs, and a snapped stub or two. Doubled from 1× (or PixelLab's 2×), every lone snag on the other themes was a
+ * flat fork in 6 px steps beside 4× woods (director r31).
+ */
+function deadTreeHi(q: Pix, cx: number, foot: number, ramp: Ramp) {
+  trunkHi(q, cx, foot, 14, 3, ramp, 66);
+  DEAD_LIMBS.forEach(([x0, y0, x1, y1], i) => {
+    const main = i < 2;
+    limbHi(q, cx + x0, foot + y0, cx + x1, foot + y1, main ? HI * 2 : HI * 1.2, main ? HI * 0.7 : HI * 0.45, ramp);
+    // twigs off the tip, splayed either side of the limb's own line
+    const a = Math.atan2(y1 - y0, x1 - x0),
+      len = main ? 2.6 : 2;
+    for (const side of [-1, 1]) {
+      const b = a + side * (0.45 + hash2(i, side, 67) * 0.35),
+        l = len * (0.7 + hash2(i, side, 68) * 0.5);
+      limbHi(q, cx + x1, foot + y1, cx + x1 + Math.cos(b) * l, foot + y1 + Math.sin(b) * l, HI * 0.45, HI * 0.3, ramp);
+    }
+  });
+  // snapped stubs low on the trunk, where limbs broke off
+  limbHi(q, cx + 1, foot - 7, cx + 3, foot - 8, HI * 0.9, HI * 0.6, ramp);
+  limbHi(q, cx - 1, foot - 10, cx - 2.5, foot - 11.5, HI * 0.7, HI * 0.5, ramp);
 }
 
 /**
@@ -718,9 +744,9 @@ export function treeStamps(snow = false): Stamp[] {
   const had = trees.get(snow);
   if (had) return had;
   const K = canopy(snow);
-  const st = (pix: Pix): Stamp => ({ pix, ax: AX, ay: AY });
   const dead = new Pix(W, H);
   castShadow(dead, AX + 3, AY, 6, 2);
+  const underDead = dead.clone();
   deadTree(dead, AX, AY, CANOPY.dead);
   const out: Stamp[] = [
     broadleaf(1, 10, K.broadleaf, { trunk: true, shadow: true, snow }),
@@ -729,7 +755,7 @@ export function treeStamps(snow = false): Stamp[] {
     broadleaf(4, 10, K.autumn, { trunk: true, shadow: true, snow }),
     pine(2, 9, K.conifer, 70, true, snow),
     pine(5, 8, K.conifer, 71, true, snow),
-    st(dead),
+    { pix: dead, ax: AX, ay: AY, hi: hiOf(underDead, (q) => deadTreeHi(q, AX, AY, CANOPY.dead)) },
   ];
   trees.set(snow, out);
   return out;

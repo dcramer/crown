@@ -26,7 +26,8 @@ readability.
      with stepped edges. On the Vale they are brown and two greens; on the Winterfold, mud-grey and white.
    - Together they read as a camouflage pattern under every base, the largest area of any frame at the opening zoom.
    - AoE2's town ground is one tone with soft wear. The buildings and units should carry the frame, not the ground.
-2. **The Council's and the Gnash's team cloth is one flat step.** *Routed to the PixelLab session.*
+2. **The Council's and the Gnash's team cloth is one flat step.** *Routed to the PixelLab session. Done there, in
+   44019c8b* (../../r31-pixellab: tools/gen-art/cloth.py; lightest step Council 78→26%, Gnash 55→19%, Elms 39→13%).
    - The generated buildings' team paint is traced onto the team ramp's six steps. The Council's sits 77% on the
      lightest step, and the Gnash's 55%.
    - So their banners and hides are flat salmon (or pale-blue) slabs, unshaded beside stone and timber shaded
@@ -36,7 +37,8 @@ readability.
 3. **Fights on snow kick up brown earth.** *This round, 1. Done.*
    - Dust (hooves, charges, a fall, a blast) is one fixed earth brown on every map.
    - On the Winterfold a big fight churns a brown stain over clean snow, the dirtiest mark in any winter frame.
-4. **The village is drawn at half grain.** *Routed to the PixelLab session.*
+4. **The village is drawn at half grain.** *Routed to the PixelLab session. Done there, in 44019c8b* (redrawn at 4×,
+   standing on the map's own ground).
    - Villages are generated at 4× (public/gen/neutral/village-0.png), but redrawn from the 2× sheet. The thatch is in
      3 px clumps and its outline steps.
    - So it reads coarser than the men fighting through it. Villages are where fights happen, ten to a map.
@@ -116,6 +118,51 @@ Main (left) and this (right), a flash held at full strength over a staged fight:
 | This | 69.3, 68.2 | 13.1, 13.3 ms | 1.69, 1.72 ms | 49–52 |
 
 Even: three constants in the shader.
+
+## 3. The dead tree at 4×, on every theme
+
+The coordinator's lead: maps' shadow plate (../../ground-4x/shadow-6x-day-detail.png) showed coarse trees on the
+themes r28–r31 hadn't shot. So every map's sprite kinds were listed for art without 4×, and a wood's edge was shot at
+the opening zoom on the Drowned March, Tithefields, Wheelfen, Hearthmouth and Cinderwaste.
+
+**What was found.** Every tree, prop and stone kind on every map has 4× art but one: the lone dead tree (`tree-6`).
+- It stands at a wood's rim and in the bogs.
+- On the Vale, Cinderwaste, Hearthmouth and Sherds it was PixelLab's 2× PNG (`public/gen/trees/forest/tree-6.png`),
+  a flat dark-brown fork. That is the "bare branched shapes" in maps' plate.
+- Everywhere else, our 1× stamp was doubled into 6 px steps.
+
+The Tithefields' round trees in that plate are 4× in crown and trunk on main. Shot on both builds below, they are
+the same. The blocks in maps' plate were most likely the 1× stamp before the 4× art folded in, a second or two
+after the first frame.
+
+**What changed.** `pixel/trees.ts`: `deadTreeHi` draws the dead tree at 4×:
+- the trunk as `trunkHi` draws the others, furrowed and lit from the left;
+- the same five limbs, tapering out from the trunk, each ending in a fork of twigs;
+- two snapped stubs low on the trunk.
+
+The 1× stamp is unchanged. Our 4× art now takes the place of PixelLab's 2× dead tree, which is left unused for the
+PixelLab session to remove, as r29 did with the boulders.
+
+Main (left) and this (right), at the opening zoom by day:
+
+| | |
+|---|---|
+| The Vale (PixelLab's 2× on main) | ![](dead-vale.png) |
+| The Winterfold (1× doubled on main) | ![](dead-winter.png) |
+| The Drowned March | ![](dead-march.png) |
+| The Tithefields: a dead tree among the round autumn trees | ![](dead-tithe.png) |
+| The Vale and the Winterfold at 2× | ![](z-dead.png) |
+| The stamp at 1× and at 4×, drawn in Node | ![](dead-sheet.png) |
+
+**Perf** (`--scale 6 --uncapped`, the Vale, alternated, two runs each, load 45 down to 34):
+
+| | fps | Work | GPU | Draws |
+|---|---|---|---|---|
+| Main | 64.7, 70.4 | 14.0, 12.8 ms | 1.62, 1.62 ms | 51, 49 |
+| This | 64.4, 61.6 | 14.0, 14.6 ms | 1.62, 1.62 ms | 50, 51 |
+
+Even on the GPU and in draws: the same atlas cell and batch, different texels. The art builds with the trees' 4× art,
+after the first frame.
 
 ## The audit's frames
 
