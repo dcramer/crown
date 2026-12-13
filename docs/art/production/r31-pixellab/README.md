@@ -67,3 +67,10 @@ Plates:
 | `inpaint_image_pro_flash`, the market, seed 11 | 6 | Kept |
 
 Every call is recorded in `tools/gen-art/neutral/sites4x.json`.
+
+## Cost to run
+
+The textures are the same size and the same in number, and each building and village is still one sprite. In the
+perf scene (600 units at night on the Vale, `--uncapped --runs 3`, the builds alternated, load 40 to 54), main (bf177700)
+ran 64.5 fps mean with GPU 1.73–1.74 ms and up to 54–57 draws. This (44019c8b) ran 64.0 fps with GPU 1.71–1.76 ms and
+up to 55–60 draws. That is the same within the noise.
