@@ -160,13 +160,17 @@ Each line is main against the build with that fix and every fix before it.
 The GPU and the draws are even throughout. These are the same batches and meshes with different texels or constants.
 The fps swings with the box's load and changes sign between runs.
 
-**The main-thread work for 5.**
-- **Measured.** It was higher on this build in all four pairs: by 1.3, 1.3, 0.3 and 2.8 ms. The last was against a
-  78.8 fps outlier on main. The second pair of runs had the order swapped.
-- **Nothing on the CPU should have changed:**
-  - the billow strip is built once, on first use, at 288×48 texels instead of 144×24;
-  - every puff's texture is a clone of it, and three.js r187 uploads a source once for all its clones;
-  - no per-frame path changed.
-- **Fix 3** changed only shader constants, and showed the same size of gap from the load (+0.8 and +2.3 ms).
-- So this is read as the box's load, not the change. It is the one number in this round worth a second look on a quiet
-  box.
+**The main-thread work for 5.** It was higher on this build in all four of these pairs, by 0.3 to 2.8 ms. Nothing on
+the CPU changed:
+- the billow strip is built once, at 288×48 texels instead of 144×24;
+- three.js r187 uploads it once for all its clones;
+- fix 3, which changed only shader constants, showed a gap of the same size from the load.
+
+The coordinating session re-ran it: 7478fc0b against 2c9f09f9, three runs alternated, load 33 to 35.
+
+| | Work | fps | GPU |
+|---|---|---|---|
+| Before 5 | 14.3 ms | 63.0 | 1.63 ms |
+| After 5 | 14.1 ms | 64.4 | 1.63 ms |
+
+No regression.
