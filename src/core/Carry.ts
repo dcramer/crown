@@ -36,7 +36,8 @@ export interface CarryRule {
 }
 
 export const CARRY: Partial<Record<Faction, CarryRule>> = {
-  crown: { load: 40, dig: 13, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 6, start: 2, draw: 27 },
+  // (a Villein digs 11 a second: at 13 the Empire earned the most of the six and won 58–60%, balance round 9)
+  crown: { load: 40, dig: 11, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 6, start: 2, draw: 25 },
   // the Rimeswarm (StarCraft's Zerg): no camps, the Maw is the drop; short loads streamed home, a vein's Maw serves it
   // from its own ring (6–8 tiles out; the first Maw stands in its home vein's: seatStart)
   rime: { load: 12, dig: 16, drops: ['hall', 'keep', 'castle'], miners: 5, reach: 9, start: 4, draw: 29 },
