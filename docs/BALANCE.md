@@ -582,6 +582,16 @@ People numbers only, on the Vale with no homage features, each round measured by
    - The Company's mirror on window 1000 went 13–3 to seat 0 (7–9 on window 100). Watched.
    - **A cache fix behind this baseline.** The matrix carried a cell from any older build in the shared cache whose two longest games replayed the same. A patched Rimeswarm AI from an experiment tree changed only some games, passed that probe, and its rime–coin games were carried into this baseline's window 1000. That cell was replayed uncached (12–34, the experiment's 13–33). Cells now carry only from builds a matrix ran from a clean commit (`cleanBuilds` in tools/matrix.mjs).
 
+13. **Round 9** (measured on 508ff067; each lever pooled over both windows against item 12's baseline).
+   - **The Council: the Lobber's splash 0.6, not 0.75** (landed; build f3c86a6df67a). Council 56.9 → 55.5%; well–coin 62–34 → 55–40, well–rime 54–41 → 40–40, horn–well 49–46 → 43–53. Wild–well stayed 27–69: the Lobber is the Night Elms' top killer but not what decides that pairing now. Distance from 50: 31 → 29. ai-gate clean (ai.scoutFound at its floor, as on main).
+   - **The Empire: Villeins dig 11 a second, not 13, waits on an AI fix.** Empire 58.1 → 48.1%, crown–horn 61–19 → 44–36, crown–coin 43–21 → 34–30, crown–wild 45–51 → 31–65; distance 25 (build c709fdd95afa). It failed ai-gate: the Empire AI's first soldier went from 2.7 minutes at most to 3.6–3.9 in five games. Every income cut did that (camps a tile further out: 3.8–4.1 in 18 games), a cliff in the opening that ai-design has found (the hall trains Villeins through the first soldier when Feudal waits on gold). The dig follows its fix.
+     - Dig 12 barely moved the income (7.4–7.6k at 10 minutes against 7.7k) or the Empire (59.1%). Militia at 70 health: 57.1%. A Mining Camp at 500: 54.2%, crown–coin still 65–31, the 20-minute income unchanged.
+     - The Empire's income at 10 minutes is below the Rimeswarm's (7.7k against 7.9k); its lead shows at 20 (9.3k), in Villeins (11 → 25) and buildings (40–55), against a Gnash army that stops growing.
+   - **Rime–coin (14–48) is the AI's, not the rules'** (with ai-design). Seven rules probes moved nothing past noise: the Rimeswarm in mail rather than light 19–44; no splash on the Company's guns 15–49; Hydrolisks at 40 health 3–29; no Ribald suppression (identical games); Lurchers wanted at 6 13–34; no Riders in the Company AI's mix 6–34; no Company chevrons 17–54.
+     - The Rimeswarm's economy and army are the same against the Company as against the Empire (49–47). It trades about 1:2 in the field against the Company (1.3:1 for it against the Empire), loses two to three times the workers and home units to raids, and almost never reaches the Company's base.
+     - Found on the way: the Company's bounty pays a Rimeling on the pair's price (550, not 275).
+   - **The Night Elms float 2–3k gold at 10 minutes** in most games against the Council, their army 2–9k: the Warden's reserve (WildAI `reserve`). Their income is still the lowest (5.9–6.0k at 10 minutes).
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.

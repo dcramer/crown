@@ -92,7 +92,7 @@ How the mechanics read in lore:
 |---|---|---|
 | `worker` | Ingeneer | An apprentice in a leather apron. Builds, assists, repairs buildings and mends wrought. Takes no supply. |
 | `melee` | Mech Mason | A stone soldier: 125 hp, armour 5, speed 1.1, 375 Mass + 60 Energy. |
-| `ranged` | Lobber | Mobile artillery: a squat bot with a mortar on its back that lobs scalding ley-water shells, splash 1, range 6, not inside 2 tiles, ground only. 70 hp, a shell every 2 s, 290 + 70. **Long Barrels** (`ranger`) makes it the Long Lobber. |
+| `ranged` | Lobber | Mobile artillery: a squat bot with a mortar on its back that lobs scalding ley-water shells, splash 0.6 (balance rounds 7 and 9 cut it from 1: it was the Council's top killer), range 6, not inside 2 tiles, ground only. 70 hp, a shell every 2 s, 320 + 70. **Long Barrels** (`ranger`) makes it the Long Lobber. |
 | `cavalry` | Mangoose | The fast bot: a two-legged bronze runner with a crank-fed bolt-thrower. 110 hp, speed 2.2, range 3, hits air and ground, 340 + 90. The Council's anti-air on the move. |
 | `siege` | Parcival | The armoured assault bot: a low, wide wrought braced on four legs, with a ley cannon on its back whose damage climbs ×1 → ×3 over 4 s on one target. 160 hp, armour 4, range 8, 400 + 160. |
 | `caster` | Parishield | The mobile shield: a wrought carrying a bronze ward ring, a woken Undrunk at its heart. **Ward** (allies in 1.5 tiles soak the next 60), **Siphon** (spell2: up to 50 Energy from each foe caster in 2 tiles, into its own), **Undertow** (spell3: drags foes in 2.5 tiles toward the centre). |
