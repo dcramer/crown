@@ -91,7 +91,7 @@ export class FogTexture {
 
 /**
  * Fog drawn over everything: black where never seen, a dithered dark veil where
- * explored but out of sight. Dithering happens on the art-pixel grid.
+ * explored but out of sight. Dithering happens on the frame's own texel grid.
  */
 export function fogOverlay(fog: FogTexture) {
   const mat = new THREE.ShaderMaterial({
@@ -106,19 +106,24 @@ export function fogOverlay(fog: FogTexture) {
       uniform sampler2D uFow; varying vec2 vXZ;
       float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main() {
-        vec2 px = floor(vXZ * 8.0);
-        float f = texture2D(uFow, (px + 0.5) / 8.0 / ${WORLD.toFixed(1)}).r;
-        // the edge breaks up in clumps of 2 and 4 art pixels (an ordered dither drew a regular checker)
-        float b = hash(floor(px / 2.0)) * 0.55 + hash(floor(px / 4.0) + 71.0) * 0.3 + hash(px) * 0.15;
+        // cut at the frame's own texel (32 a world unit at the opening zooms, 16 and 8 wider out): at the art pixel,
+        // in clumps of 2 and 4, the veil's edge stepped in 12 and 24px blocks, the coarsest thing in a player's frame
+        float grain = exp2(floor(log2(1.0 / max(abs(dFdx(vXZ.x)), 1e-4)) + 0.5));
+        vec2 px = floor(vXZ * grain);
+        vec2 q = px * (8.0 / grain); // the same spot in art pixels: the wobble keeps its shape at every zoom
+        float f = texture2D(uFow, (px + 0.5) / grain / ${WORLD.toFixed(1)}).r;
+        // the edge breaks up in clumps of four, two and one texels, in a narrow band: a ragged line with crumbs, not
+        // a spray (an ordered dither drew a regular checker; single texels over a wide band read as airbrush)
+        float b = hash(floor(px / 4.0) + 71.0) * 0.5 + hash(floor(px / 2.0)) * 0.3 + hash(px) * 0.2;
         // explored memory is per tile: a slow wobble plus wider dither bands turn its square
         // edges into ragged, dithered ones like the round sight edges
         // (only where something has been seen: the wobble on never-seen ground punched dotted holes in the shroud)
         // (and not on remembered ground away from an edge: memory sits at 0.5, the foot of the veil's band, so the
         // wobble cut clear clumps through every remembered field, pale green by day and pale blue at night)
-        f += (sin(px.x * 0.13 + px.y * 0.05) + sin(px.y * 0.11 - px.x * 0.07) + sin((px.x + px.y) * 0.031)) * 0.045 * smoothstep(0.02, 0.15, f) * smoothstep(0.03, 0.1, abs(f - 0.5));
+        f += (sin(q.x * 0.13 + q.y * 0.05) + sin(q.y * 0.11 - q.x * 0.07) + sin((q.x + q.y) * 0.031)) * 0.045 * smoothstep(0.02, 0.15, f) * smoothstep(0.03, 0.1, abs(f - 0.5));
         float a = 0.0;
-        if (f < 0.18 + (b - 0.5) * 0.26) a = 1.0;
-        else if (f < 0.62 + (b - 0.5) * 0.24) a = 0.5;
+        if (f < 0.18 + (b - 0.5) * 0.1) a = 1.0;
+        else if (f < 0.62 + (b - 0.5) * 0.1) a = 0.5;
         if (a == 0.0) discard;
         // the unknown is the direction's warm brown-black, never pure black: about (17,15,10) once the
         // screen grade's contrast curve is through with it (darker values were clamped to 0)
