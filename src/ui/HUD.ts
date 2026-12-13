@@ -1451,9 +1451,9 @@ export class HUD {
       const fd = this.fogImg.data;
       const vis = g.fog.visible,
         exp = g.fog.explored;
-      // unexplored ground is dark, as on the field (Warcraft II): a click on ground the minimap showed bright
-      // landed the camera on black; only the lie of the land shows, sunk near black
-      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 255;
+      // unexplored ground is dark and grey, as on the field: a click on ground the minimap showed bright landed the
+      // camera on black; only the lie of the land shows
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? REMEMBERED : 255;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
       // where the gold lies is the map's, known from the start (SC2's): a dull gold block on ground not yet seen;
@@ -2203,11 +2203,16 @@ function liftCss(css: string) {
 /**
  * How much of the minimap's ground shows through where it is unexplored, and how far toward grey it goes there.
  * 0.26, then 0.4, left a new match's map a dark square with a faint river: the map's shape should read at a glance.
+ * 0.66 with little grey was a dim of an eighth, under the woods' own light and dark, so a scouted road didn't show
+ * (r35). Now the unexplored ground is grey and flattened over a higher floor: the shape reads in grey, and what was
+ * seen reads in its colours.
  */
-const UNKNOWN = 0.66;
-const FOG_GREY = 0.25;
+const UNKNOWN = 0.3;
+const FOG_GREY = 0.7;
 /** A floor under the fog, so the woods (the darkest ground) keep their shape unexplored rather than going ink. */
-const FOG_FLOOR = 14;
+const FOG_FLOOR = 20;
+/** The fog's alpha over ground explored but out of sight: halfway, as the field veils it. */
+const REMEMBERED = 128;
 /** A wood's value on the minimap, as a share of the open ground's: what the Vale's woods measure painted (0.54). */
 const WOOD_VALUE = 0.55;
 const luma = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;

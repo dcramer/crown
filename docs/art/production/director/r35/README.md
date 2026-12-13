@@ -126,3 +126,50 @@ From the player's seat: the same played game as r34, main on the left.
 - **No CPU work was added.**
 - **A caveat on the scene.** perf-scene reveals the map, but the fog read, the veil and the stencil test cost the same
   whatever the fog holds.
+
+## 3. The minimap: what was seen reads apart from what wasn't
+
+### What was wrong
+
+Measured on the minimap's own pixels (luma, the Vale, 13:00):
+
+| | Open ground | Woods |
+|---|---|---|
+| In sight | 67 | 67 (units on it) |
+| Remembered | 66 | 37 |
+| Unexplored | 59 | 33 |
+
+- **Unexplored ground** was the ground dimmed by an eighth (`UNKNOWN` 0.66 over a floor of 14), with little grey in
+  it.
+- **Remembered ground** was a quarter of that step (alpha 64).
+- The woods' own dark and light is a far bigger step than either, so a scouted road didn't show at all.
+
+### What changed
+
+The change is in `ui/HUD.ts`, three constants and one more. It draws nothing new and costs nothing.
+
+- **Unexplored ground is grey and flattened:** `UNKNOWN` 0.3, `FOG_GREY` 0.7, over a higher floor of 20. The map's
+  shape (the river, the woods, the roads) still reads in grey at the opening, as 4beb3d8d wanted.
+- **What was seen reads in its own colours.**
+- **Remembered ground is veiled halfway** (`REMEMBERED` 128), as the field veils it.
+
+Now, the same moment:
+
+| | Open ground | Woods |
+|---|---|---|
+| In sight | 67 | 67 |
+| Remembered | 56 | 35 |
+| Unexplored | 42 | 30 |
+
+### Plates
+
+The minimap on the live loop, main on the left. The rows, top to bottom:
+1. The Vale at 0:30.
+2. The Vale at 13:00.
+3. The Vale at 18:20, night.
+4. The Winterfold at 0:30.
+5. The Winterfold at 6:40.
+
+![](minimap.png)
+
+The Vale's river at the opening is fainter than on main, but it still reads.
