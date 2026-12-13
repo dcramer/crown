@@ -6,7 +6,7 @@
  */
 import { ORE, ROCK, rockHeap, type Boulder } from './hero/neutral';
 import { Pix, hash2 } from './Pix';
-import { SHADOW } from './trees';
+import { HI, SHADOW, crownHi, hiOf } from './trees';
 
 const INK = 0x171717;
 const WHITE = 0xf4f4f4;
@@ -136,6 +136,9 @@ function grounded(p: Pix): Pix {
 }
 
 /** Fallen logs for the edges of woods: a mossy trunk on its side, its cut end showing the rings. */
+/** Fallen logs: [length, seed]. */
+const LOGS: [number, number][] = [[11, 1], [8, 2]];
+
 export function logStamps(): Pix[] {
   const make = (len: number, seed: number) => {
     const p = new Pix(16, 16);
@@ -153,7 +156,7 @@ export function logStamps(): Pix[] {
     for (let x = x0; x < x0 + len - 1; x++) if (hash2(x, seed, 19) < 0.4) p.set(x, 10, hash2(x, seed, 20) < 0.5 ? L2 : L3);
     return grounded(p);
   };
-  return [make(11, 1), make(8, 2)];
+  return LOGS.map(([len, seed]) => make(len, seed));
 }
 
 // ---------------------------------------------------------------------------
@@ -180,20 +183,41 @@ function bushLayer(p: Pix, lobes: [number, number, number][], flecks: [number, n
   for (const [x, y] of flecks) p.set(x, y, L1);
 }
 
+/** The bushes' lobes: a round clump, a low wide hedge-bush, a small thorn bush with dried heather. */
+const BUSHES: [number, number, number][][] = [
+  [[5.5, 11.5, 3.5], [10.5, 11.5, 3.5], [8, 9, 4]],
+  [[4, 12.5, 3], [8, 11, 3.6], [12, 12.5, 3]],
+  [[6.5, 12, 3.2], [10, 11.5, 3.4]],
+];
+/** (dried heather: dark red berries read as blood spattered on the scrub) */
+const HEATHER_AT = [[6, 10], [10, 9], [11, 12]];
+
 export function bushStamps(): Pix[] {
-  // a round clump
-  const a = new Pix(16, 16);
-  bushLayer(a, [[5.5, 11.5, 3.5], [10.5, 11.5, 3.5], [8, 9, 4]], [[6, 7], [9, 9]]);
-  // a low wide hedge-bush
-  const b = new Pix(16, 16);
-  bushLayer(b, [[4, 12.5, 3], [8, 11, 3.6], [12, 12.5, 3]], [[7, 9], [11, 11], [3, 11]]);
-  // a small thorn bush with berries and dried heather
-  const c = new Pix(16, 16);
-  bushLayer(c, [[6.5, 12, 3.2], [10, 11.5, 3.4]], [[9, 10]]);
-  // (dried heather: dark red berries read as blood spattered on the scrub)
-  for (const [x, y] of [[6, 10], [10, 9], [11, 12]]) c.set(x, y, HEATHER);
-  return [a, b, c].map(grounded);
+  const flecks = [[[6, 7], [9, 9]], [[7, 9], [11, 11], [3, 11]], [[9, 10]]] as [number, number][][];
+  return BUSHES.map((lobes, i) => {
+    const p = new Pix(16, 16);
+    bushLayer(p, lobes, flecks[i]);
+    if (i === 2) for (const [x, y] of HEATHER_AT) p.set(x, y, HEATHER);
+    return grounded(p);
+  });
 }
+
+/**
+ * The props at HI texels an art pixel (render/TreeSprites.ts folds them into the atlas, as it does the trees'): what
+ * `kind`'s `i`th 1× stamp shows, drawn at the men's and the towns' grain. Built on first use.
+ */
+export function propHi(kind: 'bush' | 'stump' | 'log', i: number): () => Pix {
+  if (kind === 'bush')
+    // a bush is a small crown: its lobes in leaf clusters, lit toward the sun, rimmed dark (trees.ts crownHi)
+    return hiOf(new Pix(16, 16), (q) => {
+      crownHi(q, BUSHES[i], BUSH, 300 + i * 11);
+      if (i === 2) for (const [x, y] of HEATHER_AT) for (let j = 0; j < 4; j++) q.set(x * HI + 1 + (j & 1), y * HI + 1 + (j >> 1), j === 0 ? 0x7a5e66 : HEATHER);
+    });
+  if (kind === 'stump') return hiOf(new Pix(16, 16), (q) => stumpHi(q, STUMPS[i]));
+  return hiOf(new Pix(16, 16), (q) => logHi(q, LOGS[i]));
+}
+/** A bush's greens, dark to lit, for crownHi: the props' leaf ramp under a deep green rim. */
+const BUSH = [0x2a3420, L4, L3, L2, L1];
 
 // ---------------------------------------------------------------------------
 // stumps
@@ -231,22 +255,19 @@ function stump(p: Pix, x0: number, w: number, h: number, roots: [number, number]
   }, PROP_EDGE);
 }
 
+/** A broad old stump with roots both ways; a narrow one with a torn shard where it split; a low sawn one with a shoot. */
+const STUMPS: { x0: number; w: number; h: number; roots: [number, number][]; splinter?: boolean; shoot?: boolean }[] = [
+  { x0: 4, w: 8, h: 6, roots: [[-1, 2], [1, 2]] },
+  { x0: 5, w: 6, h: 6, roots: [[1, 3]], splinter: true },
+  { x0: 5, w: 7, h: 5, roots: [[-1, 3], [1, 1]], shoot: true },
+];
+
 export function stumpStamps(): Pix[] {
-  // a broad old stump with roots both ways
-  const a = new Pix(16, 16);
-  stump(a, 4, 8, 6, [
-    [-1, 2],
-    [1, 2],
-  ]);
-  // a narrow stump with a torn shard where it split
-  const b = new Pix(16, 16);
-  stump(b, 5, 6, 6, [[1, 3]], true);
-  // a low sawn stump sending up a green shoot
-  const c = new Pix(16, 16);
-  stump(c, 5, 7, 5, [
-    [-1, 3],
-    [1, 1],
-  ]);
+  const [a, b, c] = STUMPS.map((s) => {
+    const p = new Pix(16, 16);
+    stump(p, s.x0, s.w, s.h, s.roots, s.splinter);
+    return p;
+  });
   layer(
     c,
     (q) => {
@@ -1099,4 +1120,150 @@ export function craterStamp(): Doodad {
     p.set(x, y, RIM[2]);
   }
   return { pix: p, ax: 24, ay: 17 };
+}
+
+// ---------------------------------------------------------------------------
+// stumps and logs at HI
+
+/** Bark, dark to lit, at HI: the 1× steps with one between each. */
+const BARK_HI = [PROP_EDGE, MUD, 0x342a20, BARK, 0x4c3e2e, W3, 0x66563f];
+/** A cut face's wood, ring to ring, lit to shaded. */
+const FACE_HI = [W1, 0x7c6e56, W2, 0x625440, W3];
+
+/** Ink one texel round whatever `q` holds that `inside` says is the prop's, two texels deep along its foot and right. */
+function rimHi(q: Pix, inside: (x: number, y: number) => boolean) {
+  const edge: number[] = [];
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      if (inside(x, y)) continue;
+      if (inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1) || inside(x - 2, y) || inside(x, y - 2)) edge.push(x, y);
+    }
+  // (only where it meets the ground below or to the right is it two deep; above and to the left, one)
+  for (let i = 0; i < edge.length; i += 2) {
+    const x = edge[i],
+      y = edge[i + 1];
+    const near = inside(x + 1, y) || inside(x - 1, y) || inside(x, y + 1) || inside(x, y - 1);
+    if (near || inside(x - 2, y) || inside(x, y - 2)) q.set(x, y, PROP_EDGE);
+  }
+}
+
+/** A cut stump at HI: furrowed bark lit on its left, a cut face of rings with a lit back rim, roots tapering out. */
+function stumpHi(q: Pix, s: (typeof STUMPS)[number]) {
+  const D = HI,
+    top = (15 - s.h) * D,
+    X0 = s.x0 * D,
+    X1 = (s.x0 + s.w) * D,
+    cx = (X0 + X1) / 2,
+    rx = (X1 - X0) / 2,
+    faceY = top + D * 1.2,
+    ry = D * 1.15,
+    foot = 15 * D;
+  const body = new Uint8Array(q.w * q.h);
+  // the trunk: a column a little wider at the foot, its edges wandering a texel
+  for (let Y = Math.floor(faceY); Y < foot; Y++) {
+    const flare = ((Y - faceY) / (foot - faceY)) ** 3 * D * 0.6;
+    for (let X = 0; X < q.w; X++) {
+      const wob = (hash2(Math.floor(Y / 3), X < cx ? 0 : 1, 501) - 0.5) * 1.6;
+      if (Math.abs(X + 0.5 - cx) > rx + flare + wob) continue;
+      body[Y * q.w + X] = 1;
+      const u = (X + 0.5 - (cx - rx - flare)) / (2 * (rx + flare));
+      // furrows: dark runs down the bark, broken and wavering
+      const run = hash2(Math.floor((X + Math.sin(Y * 0.35 + X) * 0.8) / 2), Math.floor(Y / 5), 502);
+      let k = u < 0.18 ? 5 : u < 0.35 ? 4 : u < 0.7 ? 3 : u < 0.88 ? 2 : 1;
+      if (run < 0.3) k -= 2;
+      else if (run > 0.85 && u < 0.6) k += 1;
+      if (Y > foot - D) k = Math.min(k, 2);
+      q.set(X, Y, BARK_HI[Math.max(1, Math.min(6, k))]);
+    }
+  }
+  // roots: wedges along the ground, tapering, lit on top
+  for (const [side, len] of s.roots) {
+    const from = side < 0 ? X0 + D : X1 - D,
+      to = side < 0 ? X0 - len * D : X1 + len * D;
+    const n = Math.abs(to - from);
+    for (let i = 0; i <= n; i++) {
+      const X = Math.round(from + Math.sign(to - from) * i),
+        t = i / n,
+        h = Math.max(1, Math.round((1 - t) * D * 1.4));
+      for (let j = 0; j < h; j++) {
+        const Y = foot - 1 - j + Math.round(t * 2);
+        if (Y >= q.h) continue;
+        body[Y * q.w + X] = 1;
+        q.set(X, Y, j === h - 1 ? BARK_HI[4] : j === 0 ? BARK_HI[1] : BARK_HI[2]);
+      }
+    }
+  }
+  // the cut face: rings round the heart, lit along its back rim, the front lip in shade
+  for (let Y = Math.floor(faceY - ry - 1); Y <= Math.ceil(faceY + ry + 1); Y++)
+    for (let X = Math.floor(cx - rx - 1); X <= Math.ceil(cx + rx + 1); X++) {
+      const nx = (X + 0.5 - cx) / rx,
+        ny = (Y + 0.5 - faceY) / ry,
+        d = Math.hypot(nx, ny);
+      if (d > 1) continue;
+      body[Y * q.w + X] = 1;
+      if (d > 0.82) q.set(X, Y, ny < 0.1 ? FACE_HI[0] : BARK_HI[2]);
+      else {
+        const ring = Math.floor(d * 5 + hash2(X, Y, 503) * 0.35) % 2;
+        const lit = nx + ny < -0.3;
+        q.set(X, Y, d < 0.14 ? FACE_HI[4] : ring ? FACE_HI[lit ? 1 : 3] : FACE_HI[lit ? 0 : 2]);
+      }
+    }
+  // a split down the face from the heart
+  for (let i = 0; i < rx * 0.7; i++) q.set(Math.round(cx + i * 0.8), Math.round(faceY + i * 0.25), FACE_HI[4]);
+  if (s.splinter) {
+    // a torn shard standing up off the right of the face, lit on its left
+    const sx = X1 - D * 2;
+    for (let Y = top - D * 2; Y < faceY; Y++) {
+      const w = Math.max(1, Math.round(((Y - (top - D * 2)) / (faceY - top + D * 2)) * D * 1.5));
+      for (let i = 0; i < w; i++) {
+        body[Y * q.w + sx + i] = 1;
+        q.set(sx + i, Y, i === 0 ? FACE_HI[0] : i === w - 1 ? BARK_HI[2] : BARK_HI[4]);
+      }
+    }
+  }
+  if (s.shoot)
+    // a green shoot off the side, two leaves
+    for (const [x, y, c] of [[48, 44, L3], [49, 43, L3], [50, 42, L2], [51, 41, L2], [52, 40, L1], [49, 41, L2], [48, 40, L1], [53, 42, L2], [54, 41, L1], [51, 42, L3]] as const) {
+      body[y * q.w + x] = 1;
+      q.set(x, y, c);
+    }
+  rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
+}
+
+/** A fallen log at HI: a mossy trunk on its side, bark ridged along it, its cut end showing the rings. */
+function logHi(q: Pix, [len, seed]: [number, number]) {
+  const D = HI,
+    x0 = (8 - (len >> 1)) * D,
+    x1 = x0 + len * D,
+    y0 = 10 * D,
+    y1 = 14 * D,
+    cy = (y0 + y1) / 2,
+    r = (y1 - y0) / 2;
+  const body = new Uint8Array(q.w * q.h);
+  for (let Y = y0 - 1; Y <= y1; Y++)
+    for (let X = x0; X < x1; X++) {
+      // a round section: lit along its top, its underside in shade; the far end tapering a texel
+      const v = (Y + 0.5 - cy) / (r - (X < x0 + 2 ? 1 : 0));
+      if (Math.abs(v) > 1) continue;
+      body[Y * q.w + X] = 1;
+      const ridge = hash2(Math.floor((X + Math.sin(Y * 1.7) * 1.5) / 6), Y, 510 + seed);
+      let k = v < -0.6 ? 5 : v < -0.2 ? 4 : v < 0.4 ? 3 : v < 0.75 ? 2 : 1;
+      if (ridge < 0.25) k -= 1;
+      q.set(X, Y, BARK_HI[Math.max(1, k)]);
+      // moss lying along the top
+      if (v < -0.45 && hash2(Math.floor(X / 3), Math.floor(Y / 2), 520 + seed) < 0.38) q.set(X, Y, v < -0.75 ? L2 : L3);
+    }
+  // the cut end: an ellipse of rings at the right
+  const ex = x1,
+    erx = D * 1.1;
+  for (let Y = y0 - 1; Y <= y1; Y++)
+    for (let X = ex - D * 2; X <= ex + D * 2; X++) {
+      const nx = (X + 0.5 - ex) / erx,
+        ny = (Y + 0.5 - cy) / r,
+        d = Math.hypot(nx, ny);
+      if (d > 1) continue;
+      body[Y * q.w + X] = 1;
+      q.set(X, Y, d > 0.8 ? BARK_HI[2] : d < 0.18 ? FACE_HI[4] : Math.floor(d * 4) % 2 ? FACE_HI[nx + ny < 0 ? 1 : 3] : FACE_HI[nx + ny < 0 ? 0 : 2]);
+    }
+  rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
 }

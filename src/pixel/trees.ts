@@ -182,7 +182,7 @@ export const HI = 4;
  * those clusters; a lump that sits under a higher one is a dark gap; the lower-right rim is the darkest step and the
  * sunward rim catches the light, as at 1×.
  */
-function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number, snow = false) {
+export function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number, snow = false) {
   // (the lumps a little fuller than at 1×: the clusters round their edge off, and a wood showed its floor between them)
   const { at, x0, x1, y0, y1, gx, gy, gr, L } = lobes(
     clumps.map(([x, y, r]) => [x, y, r + 0.6]),
@@ -593,12 +593,12 @@ function pine(top: number, halfW: number, ramp: Ramp, seed: number, standing: bo
 }
 
 /** A stamp's `hi`: what lies under the tree (trunk, shadow) our pixels blown up, and `draw` over it at HI. */
-function hiOf(under: Pix, draw: (q: Pix) => void) {
+export function hiOf(under: Pix, draw: (q: Pix) => void) {
   let hi: Pix | undefined;
   return () => {
     if (hi) return hi;
-    hi = new Pix(W * HI, H * HI);
-    for (let y = 0; y < hi.h; y++) for (let x = 0; x < hi.w; x++) hi.px[y * hi.w + x] = under.px[((y / HI) | 0) * W + ((x / HI) | 0)];
+    hi = new Pix(under.w * HI, under.h * HI);
+    for (let y = 0; y < hi.h; y++) for (let x = 0; x < hi.w; x++) hi.px[y * hi.w + x] = under.px[((y / HI) | 0) * under.w + ((x / HI) | 0)];
     draw(hi);
     return hi;
   };

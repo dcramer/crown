@@ -10,7 +10,7 @@ import type { Theme } from './maps';
 import { bayer, rgb } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { tint } from '../pixel/mw';
-import { bankStamp, craterStamp, boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
+import { propHi, bankStamp, craterStamp, boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps, type Stamp } from '../pixel/trees';
 
@@ -421,15 +421,20 @@ export class PixelTerrain {
       this.rimO[x] = (this.noise(this.noiseA, x * 0.2 + 900, 50) - 0.5) * 6 + (nh < 0.2 ? 2.5 : nh > 0.84 ? -2.5 : 0);
     }
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
-    this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
-    this.bushes = bushStamps().map(stampOf);
+    // (each carries its art at the atlas's density, `hi`, toned as its 1× stamp is)
+    this.stumps = stumpStamps().map((p, i) => {
+      const hi = propHi('stump', i);
+      let t: Pix | undefined;
+      return { ...stampOf(tint(p, 0.8)), hi: () => (t ??= tint(hi(), 0.8)) };
+    });
+    this.bushes = bushStamps().map((p, i) => ({ ...stampOf(p), hi: propHi('bush', i) }));
     this.boulders = boulderStamps().map(stampOf);
     this.fieldStones = boulderStamps().map((p) => {
       const q = tint(p, 0.8, 40);
       for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
       return stampOf(q);
     });
-    this.logs = logStamps().map(stampOf);
+    this.logs = logStamps().map((p, i) => ({ ...stampOf(p), hi: propHi('log', i) }));
     if (spriteProps) {
       const kind = (id: string, st: Stamp, raw: boolean) => this.addSprite(id, st, raw);
       const winter = map.theme === 'winter';
@@ -449,10 +454,12 @@ export class PixelTerrain {
     {
       const d = groundDetailStamps();
       this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
-      this.shrubs = bushStamps().map((p) => {
+      this.shrubs = bushStamps().map((p, i) => {
         const q = tint(p, 0.85, 26);
         for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
-        return stampOf(q);
+        const hi = propHi('bush', i);
+        let t: Pix | undefined;
+        return { ...stampOf(q), hi: () => (t ??= tint(hi(), 0.85, 26)) };
       });
       if (spriteProps) this.shrubs.forEach((st, i) => this.addSprite(`shrub-${i}`, st, false));
       // a tuft in flower: a head on a few of its tallest blades
