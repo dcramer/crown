@@ -40,7 +40,7 @@ readability.
    - Villages are generated at 4× (public/gen/neutral/village-0.png), but redrawn from the 2× sheet. The thatch is in
      3 px clumps and its outline steps.
    - So it reads coarser than the men fighting through it. Villages are where fights happen, ten to a map.
-5. **A lightning flash turns the land mauve.** *This round, 2.*
+5. **A lightning flash turns the land mauve.** *This round, 2. Done.*
    - The flash adds violet in proportion to each colour, so for an instant dirt goes pink, grass grey-blue and snow
      lilac.
    - It reads as a colour filter, not as light. A storm flashes several times a minute.
@@ -89,6 +89,33 @@ Main (left) and this (right), a staged fight in a clearing on the Winterfold:
 | This | 50.4, 44.6 | 17.9, 20.3 ms | 1.58, 1.57 ms | 45, 49 |
 
 Even on the GPU and in draws. It adds one tile lookup per dust spawn; the second run's work came with the load.
+
+## 2. Lightning lights the land in its own colours
+
+`Renderer.ts`, the blit's flash:
+- **Before:** the land was lifted by itself times (0.8, 0.7, 1.1), plus a violet (0.05, 0.04, 0.09). That is red and
+  blue up and green down, so dirt went pink, grass grey-blue and snow lilac.
+- **Now:** it is lifted by itself times (0.8, 0.82, 0.9), plus (0.05, 0.055, 0.07). That is the land's own hues,
+  a breath cold.
+
+The bolt, the rain and the sky keep their violet. The cap on bright ground is as before.
+
+Main (left) and this (right), a flash held at full strength over a staged fight:
+
+| | |
+|---|---|
+| The Vale, a storm by day | ![](flash-vale-day.png) |
+| The Vale, a storm by night | ![](flash-vale-night.png) |
+| The Winterfold, a storm by day | ![](flash-winter-day.png) |
+
+**Perf** (`--storm --scale 6 --uncapped`, alternated, two runs each, load 47 down to 38; this build also carries 1):
+
+| | fps | Work | GPU | Draws |
+|---|---|---|---|---|
+| Main | 63.3, 56.2 | 14.3, 16.2 ms | 1.71, 1.70 ms | 46–54 |
+| This | 69.3, 68.2 | 13.1, 13.3 ms | 1.69, 1.72 ms | 49–52 |
+
+Even: three constants in the shader.
 
 ## The audit's frames
 

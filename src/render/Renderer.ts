@@ -403,8 +403,10 @@ export class GameRenderer {
           // outline and team colour to the same lavender (and the living are lit in their own colour)
           // (eased on bright ground, as firelight is, and capped: snow under a full flash went white across the screen,
           // a glare to look at and nothing to read)
+          // (the land lit in its own colours, a breath cold: a violet lift, red and blue up and green down, turned roads
+          // pink, grass grey-blue and snow lilac for the instant, a colour filter rather than light: director r31)
           float fl0 = dot(c, vec3(0.299, 0.587, 0.114));
-          c += mix(c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09), c * 0.7, unit) * flash * (1.0 - 0.75 * smoothstep(0.3, 0.8, fl0));
+          c += mix(c * vec3(0.8, 0.82, 0.9) + vec3(0.05, 0.055, 0.07), c * 0.7, unit) * flash * (1.0 - 0.75 * smoothstep(0.3, 0.8, fl0));
           float fl1 = dot(c, vec3(0.299, 0.587, 0.114));
           c *= min(1.0, max(0.8, fl0) / max(fl1, 0.001));
           // the storm's rain, anchored to the ground so it doesn't slide with the camera: two layers, near and far,
