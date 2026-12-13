@@ -185,7 +185,8 @@ export class RimePlan extends Plan {
     if (!isSeat(b.key)) return [];
     const p = this.p;
     const out: [UnitKey, number][] = [['melee', 4]];
-    if (p.has('mill')) out.push(['ranged', this.armoured() ? 8 : 3]);
+    // (Hydrolisks are what Lurchers morph from: while Lurchers are short, mostly those)
+    if (p.has('mill')) out.push(['ranged', this.armoured() || (p.has('stables') && this.lurchersShort()) ? 8 : 3]);
     if (p.has('workshop')) {
       if (this.count('wearer') < Math.min(3, 1 + Math.floor(this.core.pushes / 2))) out.push(['wearer', 3]);
       if (this.count('siege') < Math.min(8, 3 + this.core.pushes)) out.push(['siege', 2]);
@@ -195,6 +196,22 @@ export class RimePlan extends Plan {
     const air = this.foeAir();
     if (air && p.has('aviary')) out.push(['air', 2 + air]);
     return out;
+  }
+
+  /**
+   * Lurchers wanted and not yet had: one and one a push, four if their shooters are many, and one for every four foot
+   * seen: buried in their path a Lurcher's spines cut down a line of foot (at equal gold, seven Lurchers kept three
+   * quarters of themselves against any Company mix, where the usual Hydrolisks and Rimelings fell to the last man;
+   * with one or two, the Company's squads won 14 games in 16 on the neutral Vale).
+   */
+  private lurchersShort() {
+    const foes = this.seenFoes();
+    const shooters = foes.length >= 6 ? foes.filter((r) => r.u.key === 'ranged').length / foes.length : 0;
+    const foot = foes.filter((r) => r.u.domain === 'land' && !r.u.def.hero && r.u.def.radius <= 0.25).length;
+    // (a Hydrolisk in its cocoon is one already on the way)
+    let n = this.count('cavalry');
+    for (const u of this.p.units) if (!u.dead && u.key === 'ranged' && this.g.swarm.morphing(u)) n++;
+    return n < Math.min(12, Math.max((shooters >= 0.45 ? 4 : 1) + this.core.pushes, Math.floor(foot / 2)));
   }
 
   /** Foe fliers seen (not their scouts): the Mute Spire goes up for them, and Mutelisks hatch. */
@@ -217,14 +234,11 @@ export class RimePlan extends Plan {
   private morphs() {
     const g = this.g,
       p = this.p;
-    if (p.has('stables')) {
-      const foes = this.seenFoes();
-      const shooters = foes.length >= 6 ? foes.filter((r) => r.u.key === 'ranged').length / foes.length : 0;
-      const want = Math.min(10, (shooters >= 0.45 ? 4 : 1) + this.core.pushes);
-      if (this.count('cavalry') < want) {
-        const h = p.units.find((u) => !u.dead && !u.hidden && u.key === 'ranged' && !this.core.committed(u) && !g.swarm.morphing(u));
-        if (h && this.core.canSpend(MORPHS.ranged!.cost)) g.swarm.morph(h);
-      }
+    if (p.has('stables') && this.lurchersShort()) {
+      // (against half what's held back, as one producer keeps training while we save: held whole for the Hivemaw,
+      // the morphs waited from minute 10 to 20 and one Lurcher stood against the Company's 60 men)
+      const h = p.units.find((u) => !u.dead && !u.hidden && u.key === 'ranged' && !this.core.committed(u) && !g.swarm.morphing(u));
+      if (h && this.core.canSpend(MORPHS.ranged!.cost, true)) g.swarm.morph(h);
     }
     if (p.has('barracks') && this.count('melee') > 6) {
       const foot = this.seenFoes().filter(({ u }) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.25).length;
