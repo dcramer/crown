@@ -230,6 +230,14 @@ export const SCENARIOS: Scenario[] = [
     quick: { games: 10, max: 20 },
     outcome: null,
   },
+  {
+    name: 'altars',
+    about: "four AIs, each for itself, on the Crowned Ring for 20 minutes: a minute stood alone by the Wayside Altars earns a side its Favour, so the AI must hold one and call it (altars.earned, judged here)",
+    seats: [null, null, null, null],
+    map: 'ring',
+    quick: { games: 6, max: 20 },
+    outcome: null,
+  },
   { name: '3v3', about: 'three AIs against three on the Mirefields', seats: [null, null, null, null, null, null], alliances: [0, 0, 0, 1, 1, 1], map: 'mire', outcome: null },
 ];
 

@@ -76,7 +76,7 @@ export class AI implements Core {
     this.army.think();
     this.plan.think(this.diff !== 'easy' || this.game.time % 10 < 6);
     this.aether.think(); // after the plan: its own spending comes first
-    useNeutrals(this.game, this.player, this); // map homages: the pedlar and the eel (src/ai/neutralsAI.ts)
+    useNeutrals(this.game, this.player, this); // map homages: the pedlar, the eel and the altars' Favour (src/ai/neutralsAI.ts)
   }
 
   /**

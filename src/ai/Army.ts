@@ -22,6 +22,7 @@ import type { Seen } from './Intel';
 import type { Game } from '../core/Game';
 import { wonderClocks } from '../core/Wonder';
 import { MUSTER, shortOfStones } from '../core/Muster';
+import { ALTAR, favourOf } from '../core/Altars';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
 
@@ -61,7 +62,7 @@ interface Task extends Group {
   need: number;
   /** Give up after this long: the walk there, and a while to do the job. */
   limit: number;
-  kind: 'village' | 'lair' | 'ruin' | 'guarded' | 'escort' | 'rocks';
+  kind: 'village' | 'lair' | 'ruin' | 'guarded' | 'escort' | 'rocks' | 'altar';
 }
 
 /** A job for a squad: the place, how many go, and (a heap's) who. */
@@ -1034,8 +1035,8 @@ export class Army {
     let sq = pick.squad ?? from
       .filter((u) => u.domain === 'land' && u.def.basic + u.def.piercing > 0 && !u.def.explodes)
       .sort((a, b) => pick.b.distTo(a.pos.x, a.pos.z) - pick.b.distTo(b.pos.x, b.pos.z))
-      .slice(0, pick.kind === 'guarded' ? undefined : pick.need);
-    if (pick.kind === 'guarded') {
+      .slice(0, pick.kind === 'guarded' || pick.kind === 'altar' ? undefined : pick.need);
+    if (pick.kind === 'guarded' || pick.kind === 'altar') {
       // a pack is cleared by strength, not heads: the heads it needs, and more of the nearest while there are any,
       // until they're half as strong again as the whole pack (by heads alone, squads of eight and ten came back three
       // from a pack of golems; waiting for the strength left the Tithefields' lair veins unworked, idle hands at home)
@@ -1050,7 +1051,7 @@ export class Army {
     if (sq.length < pick.need || (from.length - sq.length < 2 && !want)) return false;
     const slow = Math.min(...sq.map((u) => u.def.speed));
     const walk = pick.b.distTo(this.centre(sq).x, this.centre(sq).z) / Math.max(0.5, slow);
-    const t: Task = { ...group('take'), need: pick.need, kind: pick.kind, limit: (pick.kind === 'rocks' ? 360 : 90) + walk * 1.5, target: pick.b, at: { x: pick.b.cx, z: pick.b.cz + pick.b.size * TILE * 0.5 + 2 } };
+    const t: Task = { ...group('take'), need: pick.need, kind: pick.kind, limit: (pick.kind === 'rocks' ? 360 : pick.kind === 'altar' ? 90 + ALTAR.hold : 90) + walk * 1.5, target: pick.b, at: { x: pick.b.cx, z: pick.b.cz + pick.b.size * TILE * 0.5 + 2 } };
     t.since = this.g.time;
     for (const u of sq) this.move(u, t);
     this.tasks.push(t);
@@ -1062,7 +1063,7 @@ export class Army {
 
   private objList: Building[] = [];
   private objT = -1e9;
-  /** Places worth a squad that the army can walk to (villages, ruins, veins, stones, lairs), found every 15 s. */
+  /** Places worth a squad that the army can walk to (villages, ruins, veins, stones, lairs, altars), found every 15 s. */
   private objectives(hall: Building) {
     const g = this.g;
     if (g.time - this.objT < 15) return this.objList;
@@ -1070,7 +1071,7 @@ export class Army {
     this.objList = [];
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead) continue;
-      if (e.key !== 'village' && !e.def.capturable && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair') continue;
+      if (e.key !== 'village' && !e.def.capturable && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair' && e.key !== 'altar') continue;
       if (e.key === 'goldmine' && e.gold <= 0) continue;
       if (g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), e.tx, e.tz, e.size)) this.objList.push(e);
     }
@@ -1108,6 +1109,13 @@ export class Army {
       } else if (e.key === 'lair') {
         kind = 'lair';
         need = lairBand;
+      } else if (e.key === 'altar') {
+        // (a minute stood by any altars, alone, earns the Favour once a game: neutralsAI.ts calls it; one squad at it)
+        if (favourOf(g, p.team).state !== null || this.tasks.some((t) => t.kind === 'altar')) continue;
+        kind = 'altar';
+        // (sized like a guarded vein's, by the pack's strength: the Ring's lairs keep the way to some, and squads of
+        // three died to their trolls on the walk, again and again)
+        need = Math.max(3, guardNeed(g, e)) + this.foesNear(e);
       }
       if (!kind || need > spare) continue;
       const d = e.distTo(rally.x, rally.z) + (kind === 'lair' && p.faction === 'coin' ? -40 * TILE : 0);
@@ -1152,7 +1160,15 @@ export class Army {
       const b = t.target!;
       const done =
         b.dead ||
-        (t.kind === 'village' || t.kind === 'ruin' ? g.allied(b.team, p.team) || (t.kind === 'village' && p.faction === 'wild' && b.team === NEUTRAL) : t.kind === 'guarded' ? monstersNear(g, b.cx, b.cz, 18) === 0 : t.kind === 'escort' ? g.time - t.since > 90 : false);
+        (t.kind === 'village' || t.kind === 'ruin'
+          ? g.allied(b.team, p.team) || (t.kind === 'village' && p.faction === 'wild' && b.team === NEUTRAL)
+          : t.kind === 'guarded'
+            ? monstersNear(g, b.cx, b.cz, 18) === 0
+            : t.kind === 'escort'
+              ? g.time - t.since > 90
+              : t.kind === 'altar'
+                ? favourOf(g, p.team).state !== null
+                : false);
       if (done || g.time - t.since > t.limit || this.losing(t)) {
         // back to the army, wherever it is
         this.rejoin([...t.units], this.army.at ?? rally);
@@ -1165,7 +1181,8 @@ export class Army {
       for (const u of t.units)
         if (u.order.type === 'idle') {
           if (t.kind === 'lair' || t.kind === 'rocks') u.command({ type: 'attack', target: b });
-          else if (b.distTo(u.pos.x, u.pos.z) > 8 * TILE) u.command({ type: 'attackMove', x: t.at!.x + (srand() - 0.5) * 6, z: t.at!.z + (srand() - 0.5) * 6 });
+          // (an altar counts only those within its reach)
+          else if (b.distTo(u.pos.x, u.pos.z) > (t.kind === 'altar' ? ALTAR.reach - 1 : 8) * TILE) u.command({ type: 'attackMove', x: t.at!.x + (srand() - 0.5) * 6, z: t.at!.z + (srand() - 0.5) * 6 });
           else if (keeper) u.command({ type: 'attack', target: keeper });
         }
     }

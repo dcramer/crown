@@ -1,6 +1,7 @@
 /**
- * The AI and the map's neutral homages (the Pedlar's Wagon, the eel): small, self-contained habits called
- * once per think from AI.ts. The pedlar habit is the AI core's; the eel the map-homages work's.
+ * The AI and the map's neutral homages (the Pedlar's Wagon, the eel, the Wayside Altars' Favour): small,
+ * self-contained habits called once per think from AI.ts. The pedlar habit is the AI core's; the eel the
+ * map-homages work's. (Army.ts sends the squad that holds an altar.)
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
@@ -10,17 +11,57 @@ import { dhypot } from '../core/dmath';
 import { Building } from '../entities/Building';
 import { TRADES } from '../core/Pedlar';
 import type { Unit } from '../entities/Unit';
+import { ALTAR, callFavour, favourOf } from '../core/Altars';
+import type { Intel } from './Intel';
+import { Army } from './Army';
 
 /** (The Wellwright ruins are army objectives: Army.ts sends a squad to take them.) */
 /** What the habits need of the AI core. */
 export interface NeutralsHost {
   readonly econ: { readonly reserve: Cost };
+  readonly intel: Intel;
   enemyBase(): { x: number; z: number };
 }
 
 export function useNeutrals(g: Game, p: Player, ai: NeutralsHost) {
   pedlar(g, p, ai);
   eel(g, p);
+  favour(g, p, ai);
+}
+
+/** The worth a Favour must buy before it's called: about three soldiers slain, or ten mended by half. */
+const FAVOUR_WORTH = 1500;
+
+/**
+ * A Favour earned at the altars is called when it pays: Thunder where the foes in view stand thickest, or Mending
+ * once fights have cost our soldiers a good share of their strength, whichever buys more (both by Army.worth).
+ * Far Sight is never called: a look pays only as much as the AI makes of it (docs/AI.md, scouting).
+ */
+function favour(g: Game, p: Player, ai: NeutralsHost) {
+  if (favourOf(g, p.team).state !== 'ready') return;
+  let mend = 0;
+  for (const u of p.units) {
+    if (u.dead || u.hidden || u.isWorker) continue;
+    mend += Army.worth(u, Math.min(u.maxHp, u.hp + u.maxHp * ALTAR.mend)) - Army.worth(u);
+  }
+  // (only foes in view now: where one stands is known, not guessed)
+  const seen: Unit[] = [];
+  for (const t of g.foes(p.team)) for (const s of ai.intel.inView(t)) if (!s.u.dead && !s.u.hidden) seen.push(s.u);
+  const R = ALTAR.bolt.r * TILE,
+    hit = ALTAR.bolt.unit;
+  let bolt = 0,
+    at: Unit | null = null;
+  for (const c of seen) {
+    let v = 0;
+    for (const o of seen) if (dhypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) <= R) v += o.hp <= hit ? Army.worth(o) : Army.worth(o) - Army.worth(o, o.hp - hit);
+    if (v > bolt) {
+      bolt = v;
+      at = c;
+    }
+  }
+  if (Math.max(mend, bolt) < FAVOUR_WORTH) return;
+  if (at && bolt >= mend) callFavour(g, p.team, 'bolt', at.pos.x, at.pos.z);
+  else callFavour(g, p.team, 'mend');
 }
 
 /** When a ford ripples, everyone of ours standing in it heads for the nearer bank. */
