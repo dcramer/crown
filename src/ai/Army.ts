@@ -1289,8 +1289,11 @@ export class Army {
   private runKeeper(hall: Building) {
     const g = this.g,
       gr = this.keeper,
-      stones = g.sites.stones?.stones;
-    if (!stones?.length) return;
+      sites = g.sites,
+      shrines = sites.shrines;
+    // a Watching Stone, or a Relic Shrine while its relic rests on it (a lifted one gives its holder nothing)
+    const posts = [...(sites.stones?.stones ?? []), ...(shrines?.shrines.filter((b) => shrines.full(b)) ?? [])];
+    const holder = (b: Building) => (b.key === 'shrine' ? shrines!.holder(b) : sites.stones!.holder(b));
     const u = gr.units[0];
     if (!u && gr.target) {
       // (killed at its post)
@@ -1300,17 +1303,20 @@ export class Army {
     if (u) {
       const b = gr.target!;
       const { ours, theirs } = this.local(b.cx, b.cz);
-      if (theirs > ours) {
+      if (!posts.includes(b)) {
+        this.rejoin([u], this.army.at ?? this.centre(this.army.units));
+        gr.target = null;
+      } else if (theirs > ours) {
         this.rejoin([u], this.army.at ?? this.centre(this.army.units));
         gr.target = null;
         this.keeperT = g.time + 90;
       } else if (u.order.type === 'idle' && b.distTo(u.pos.x, u.pos.z) > 1.5 * TILE) u.command({ type: 'attackMove', x: b.cx, z: b.cz });
       return;
     }
-    if (g.time < this.keeperT || this.army.job === 'defend' || this.army.units.length < 5 || this.ai.diff === 'easy') return;
+    if (!posts.length || g.time < this.keeperT || this.army.job === 'defend' || this.army.units.length < 5 || this.ai.diff === 'easy') return;
     let b: Building | null = null;
-    for (const s of stones) if (!b || s.distTo(hall.cx, hall.cz) < b.distTo(hall.cx, hall.cz)) b = s;
-    const held = b && g.sites.stones!.holder(b);
+    for (const s of posts) if (!b || s.distTo(hall.cx, hall.cz) < b.distTo(hall.cx, hall.cz)) b = s;
+    const held = b && holder(b);
     if (!b || (held !== null && g.allied(held, this.p.team))) return;
     const cost = (x: Unit) => x.def.cost.gold + x.def.cost.oil;
     // (a cheap one: the Company's line is its squads, which its plan keeps, and a Ribauldequin is no lookout)

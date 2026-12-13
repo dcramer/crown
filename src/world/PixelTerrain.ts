@@ -597,13 +597,6 @@ export class PixelTerrain {
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         // (a texel's hash without sin: at 16k texels across, sin's error repeats in visible bands)
         float hq(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-        // two tones of the ground whose border is drawn on the fine grid: both a range's face, or both land, neither ink,
-        // and not far apart (a patch's edge, a yard's, a tree's shadow on snow, a lip's; not an outline)
-        bool soft(vec4 c, vec3 n, float na){
-          if (c.a < 0.998 && na < 0.998 && na > 0.995) return true;
-          vec3 d = c.rgb - n;
-          return na > 0.995 && min(dot(c.rgb, vec3(0.3, 0.59, 0.11)), dot(n, vec3(0.3, 0.59, 0.11))) > 0.09 && dot(d, d) < 0.3;
-        }
         // value noise on hq, for where the ground's detail gathers and thins
         float vn(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
           return mix(mix(hq(i), hq(i + vec2(1.0, 0.0)), u.x), mix(hq(i + vec2(0.0, 1.0)), hq(i + vec2(1.0, 1.0)), u.x), u.y); }
@@ -740,34 +733,7 @@ export class PixelTerrain {
               vec3 nb = ex > 0.5 && (ey < 0.5 || rr < 0.5) ? X : Y;
               vec3 dn = nb - c.rgb;
               if (ex + ey > 0.5 && rr < 0.4 && dot(dn, dn) < 0.012) c.rgb = nb;
-              // where tones meet (a range's planes, the snow's shades, a patch's or a yard's edge, a shadow's, a lip's), the
-              // texel takes whichever of the four nearest pixels is nearest the four blended there: their art-pixel steps
-              // become slanting lines on the fine grid (r29, r30) (a wander by noise instead read as a wobble down the
-              // long planes)
-              vec2 tc = (T + 0.5) / 4.0 - 0.5, b0 = floor(tc), fr = tc - b0;
-              vec4 A00 = texture2D(map, (b0 + 0.5) / ${SIZE.toFixed(1)}), A10 = texture2D(map, (b0 + vec2(1.5, 0.5)) / ${SIZE.toFixed(1)});
-              vec4 A01 = texture2D(map, (b0 + vec2(0.5, 1.5)) / ${SIZE.toFixed(1)}), A11 = texture2D(map, (b0 + 1.5) / ${SIZE.toFixed(1)});
-              vec3 L = mix(mix(A00.rgb, A10.rgb, fr.x), mix(A01.rgb, A11.rgb, fr.x), fr.y) + (hq(T + 3.1) - 0.5) * 0.012;
-              vec3 pk = c.rgb, e = c.rgb - L;
-              float bd = dot(e, e);
-              e = A00.rgb - L; if (soft(c, A00.rgb, A00.a) && dot(e, e) < bd) { pk = A00.rgb; bd = dot(e, e); }
-              e = A10.rgb - L; if (soft(c, A10.rgb, A10.a) && dot(e, e) < bd) { pk = A10.rgb; bd = dot(e, e); }
-              e = A01.rgb - L; if (soft(c, A01.rgb, A01.a) && dot(e, e) < bd) { pk = A01.rgb; bd = dot(e, e); }
-              e = A11.rgb - L; if (soft(c, A11.rgb, A11.a) && dot(e, e) < bd) pk = A11.rgb;
-              c.rgb = pk;
-              if (c.a < 0.998) {
-                // a range's face (marked by mountains()): broad planes at the art pixel, given the rock's grain on the
-                // fine grid: strata, fine fractures a texel deep dipping across the face in broken runs, each with a lit
-                // lip over it, and the stone's tooth; its snow only a soft grain
-                float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-                float tooth = (hq(T) - 0.5) * 0.07 + (vn(T * 0.35) - 0.5) * 0.09;
-                if (lum < 0.6) {
-                  float sy = T.y + T.x * 0.2 + vn(T / vec2(40.0, 18.0)) * 10.0 + vn(T / 7.0) * 1.4;
-                  float k = mod(sy, 9.0);
-                  if (vn(vec2(T.x / 7.0, floor(sy / 9.0) * 3.7)) > 0.5) c.rgb *= k < 1.0 ? 0.8 : k < 2.0 ? 1.08 : 1.0;
-                  c.rgb *= 1.0 + tooth;
-                } else c.rgb *= 1.0 + tooth * 0.4;
-              } else if (n > 1.5) {
+              if (n > 1.5) {
                 float warm = c.r - c.g, olive = c.g - c.b, hi = max(c.r, max(c.g, c.b)), sat = hi - min(c.r, min(c.g, c.b));
                 // where detail gathers: in patches, and more on a pixel darker than its neighbours (the sward's
                 // shade, the soil's ruts) than on a lighter one
@@ -3676,8 +3642,6 @@ export class PixelTerrain {
           under = white;
           this.lift = 0;
           this.putRaw(x, py, c);
-          // (marked for the ground shader's fine pass: the range's faces get the rock's grain and strata there)
-          this.data[(py * SIZE + x) * 4 + 3] = 254;
           this.canopy[(py >> 1) * CS + (x >> 1)] = 0;
         }
         ybuf = sy;
@@ -3956,30 +3920,6 @@ export class PixelTerrain {
    * cliff stands and the ground beneath is painted (a cast shadow may be left in shadowNext). Sets `lift` as the
    * pixel needs, and `ck` with what it is for the fine pass (cliffTile).
    */
-  /**
-   * The flat doodads painted now (banks, craters, walls, ruins, boardwalks, bones, spoil …), each as props() last
-   * stamped it: for the fine pass (render/GroundSprites.ts), which draws them again at 4 texels an art pixel.
-   */
-  flatDecor(): { d: Doodad; px: number; py: number; flip: boolean }[] {
-    const m = this.map,
-      out: { d: Doodad; px: number; py: number; flip: boolean }[] = [];
-    for (const [i, list] of this.decor)
-      for (const e of list) {
-        const d = e.dry && this.dried.has(e.dry.vein) ? e.dry.d : e.d;
-        // (props()'s own test: a building's yard or a trodden path over it, or a vein's spoil)
-        if (d.stand || !(e.firm || !this.spoiled[i]) || e.tiles.some((t) => m.occupied[t] || (!e.firm && this.wear[t] >= 0.3))) continue;
-        out.push({ d, px: e.px - d.ax, py: e.py - d.ay, flip: e.flip });
-      }
-    return out;
-  }
-
-  /** Every flat doodad the map may show, a spent vein's dull spoil too. */
-  allFlatDecor(): Doodad[] {
-    const out: Doodad[] = [];
-    for (const list of this.decor.values()) for (const e of list) for (const d of [e.d, e.dry?.d]) if (d && !d.stand) out.push(d);
-    return out;
-  }
-
   /** Tiles a cliff may show in (near one), for the fine pass. */
   cliffTiles() {
     const out: number[] = [];
@@ -3991,8 +3931,8 @@ export class PixelTerrain {
    * One tile's cliff at `D` texels an art pixel, for the frame's 4× texels (render/GroundSprites.ts), or null where
    * none shows. The painter's own cliff, read pixel by pixel (cliffPx) for what stands where, so its outline and its
    * slabs are the painting's: the outline's steps cut to diagonals on the fine grid, and the rock faces drawn on it
-   * (rockFacet) with bevelled slabs, two-texel cracks and grain. The lip, turf, talus and scree are left clear, to the
-   * ground's own fine pass in the shader. Clear where no cliff stands. Reads the painting, so it is drawn once the painter has painted the tile.
+   * (rockFacet) with bevelled slabs, two-texel cracks and grain. The lip, turf, talus and scree are the painting's own
+   * pixels. Clear where no cliff stands. Reads the painting, so it is drawn once the painter has painted the tile.
    */
   cliffTile(tx: number, tz: number, D: number): Uint8Array | null {
     const B = TPX + 2,
@@ -4092,11 +4032,8 @@ export class PixelTerrain {
           }
         }
         if (!draw && src === c) continue;
-        const k = kind[src];
-        // the ground round the faces (turf, talus, scree, the snow lying there) left to the ground's own fine pass: drawn
-        // here at the art pixel it covered that in 4-texel blocks (r29); only a face's cut corner keeps its neighbour's
-        if (k < 2 && (src === c || kind[c] < 2)) continue;
         let rgb = col[src];
+        const k = kind[src];
         if (draw && k >= 2) {
           // (depth measured from the source pixel, which a cut corner takes from its neighbour)
           const dy = yf - (Y0 + ((src / B) | 0));
