@@ -1,5 +1,5 @@
-# trees4x.py: public/gen/trees/{stone4,winter4}, and the forest folder's boulders, from raw4/ (trees4x.json), run from
-# the repo root.
+# trees4x.py: public/gen/trees/winter4 (the Winterfold's bare trees), from raw4/ (trees4x.json), run from the repo root.
+# (Its boulders, and stone4/, retired when r29 drew the boulders in code: trees4x.json 'retired'.)
 #
 # Each output is snapped pixel for pixel to the nearest of its input's colours (our stamp palette), so the theme's tone
 # (PixelTerrain.spriteColour) maps it exactly as it maps ours, then unpacked into 4x cells: a boulder 64x64, a tree 112x128.

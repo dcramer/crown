@@ -13,6 +13,7 @@
   "w-bare-2": { "prompt": "bare", "from": "ours-winter/bare-2", "stamps": ["bare-2"], "job": "4cdec861-0d9c-4ad7-a78f-c82fce12df44" },
   "w-bare-3": { "prompt": "bare", "from": "ours-winter/bare-3", "stamps": ["bare-3"], "job": "d58eae3a-5de9-483a-825d-fbd0e50da79a" }
  },
- "sets": { "stone4": ["r-boulders", "r-boulders2"], "forest": ["r-boulders", "r-boulders2"], "winter4": ["w-boulders", "w-boulders2", "w-bare01", "w-bare-2", "w-bare-3"] },
+ "sets": { "winter4": ["w-bare01", "w-bare-2", "w-bare-3"] },
+ "retired": "The boulder calls (r-boulders, r-boulders2, w-boulders, w-boulders2) stay as the record: r29 (7d332987) drew the boulders in code at 4x on every map, so their art left public/gen/trees/ (stone4/ entirely).",
  "pilot": "Also spent, not installed: broadleaf, edge and pine crowns (fine-texture, clean-clump and lobed prompts, with and without palette correction) and a snowy broadleaf crown; the crowns read as lattice or as ours in a wood (docs/art/production/gen-trees/4x/). 120 generations in all."
 }

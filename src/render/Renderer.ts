@@ -393,7 +393,9 @@ export class GameRenderer {
           // (a violet shift more than a darkening, at night above all: at 0.66 of its value a night storm went black)
           // (a cold, dark cast with only a breath of violet, which belongs to the sky, the rain and the flash: tinted
           // red over blue, roads went pink and the whole land one mauve, a colour filter rather than weather)
-          vec3 stormC = mix(vec3(sl), c, 0.62) * mix(vec3(0.74, 0.7, 0.9), vec3(0.88, 0.82, 1.12), uNight);
+          // (an overcast, not a filter: drained by 0.38 and dimmed to 0.7, the Vale went one dark grey with road, grass and
+          // wood a step apart, and snow went lavender; it keeps the land's hues and most of its light, a little cooler)
+          vec3 stormC = mix(vec3(sl), c, 0.75) * mix(vec3(0.86, 0.86, 0.91), vec3(0.92, 0.92, 1.04), uNight);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
           stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
           c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
@@ -409,8 +411,10 @@ export class GameRenderer {
           // a drizzle while it gathers and a downpour once it breaks; pale violet, so it reads on grass, road and snow
           float rk = min(uStorm, 1.0);
           if (rk > 0.0) {
-            vec2 ap = floor(world * ${PPU.toFixed(1)}) + 0.5;
-            float r = max(rain(ap, vec2(13.0, 37.0), 6.0, 230.0, 0.8 * rk), 0.7 * rain(ap + vec2(5.0, 11.0), vec2(19.0, 53.0), 9.0, 320.0, 0.6 * rk));
+            // (at the frame's own texel, as fine as the men: at the art pixel a streak was a 6 px bar at the opening zoom)
+            vec2 ap = floor(world * ${PPU.toFixed(1)} * uDen) + 0.5;
+            float d = uDen;
+            float r = max(rain(ap, vec2(13.0, 37.0) * d, 6.0 * d, 230.0 * d, 0.8 * rk), 0.7 * rain(ap + vec2(5.0, 11.0) * d, vec2(19.0, 53.0) * d, 9.0 * d, 320.0 * d, 0.6 * rk));
             float rl = dot(c, vec3(0.299, 0.587, 0.114));
             // (lighter than what it falls over on dark ground, darker on snow: a streak reads either way)
             vec3 rc = rl > 0.55 ? c * vec3(0.72, 0.7, 0.86) : mix(c, vec3(0.62, 0.62, 0.8), 0.55) + vec3(0.06, 0.05, 0.1);

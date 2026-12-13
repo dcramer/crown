@@ -43,8 +43,8 @@ The texel ladder, in texels a world unit (at 6×, a texel is 48 / n screen px):
    bones, vein spoil, field walls, ruins' foundations, fallen pillars, beast bones, vents, the Wheel. They lie flat,
    so as sprites they'd stand up wrongly. They need a fine painted layer: the ground shader's, or a stamp pass at the
    texel. That's the painter's owner's call (the maps session).
-4. **Boulders on maps without generated ones** (the Winterfold, the March, autumn) are our 1× Scale2x'd. The green
-   maps' are PixelLab's 2×. *Generation or code; open.*
+4. **Boulders.** *Corrected in r29:* every theme had generated boulders (64 px, `public/gen/trees/`), not our 1×
+   Scale2x'd; but they read as blobs at about twice our pixel. r29 draws them in code at 4× (../r29).
 5. **The order ping** (the ring a right-click leaves) was a 32-texel ring shown up to 2.6 units wide: 12 texels a unit,
    in uneven blocks. It's now drawn at 84. *Done.*
 6. **Mountain faces** (a range at minute 8) are cut at the fine texel at their edges, but inside they're broad flat

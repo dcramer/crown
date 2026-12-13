@@ -8,6 +8,9 @@ and stony stamps gain. So, by the coordinator's call on 2026-12-10, this pass dr
   dark sticks.
 - **The boulders, nine a set** (`stone4/` for autumn and the March, `winter4/`, and laid over the forest folder's 2×
   boulders for the Vale, the Waste and Hearthmouth): crisp stone and cracks in place of round lumps.
+  **Retired 2026-12-13:** r29 (7d332987) drew the boulders in code at 4× on every map, so the game stopped loading
+  these. Their 27 files and `stone4/` were removed, and the autumn and March maps now load no tree art. The calls
+  stay in `trees4x.json` ("retired").
 
 The leafy crowns stay ours. They went to the art director as a question for the code side; see "What the pilot found".
 

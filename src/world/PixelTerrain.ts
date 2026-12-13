@@ -10,17 +10,17 @@ import type { Theme } from './maps';
 import { bayer, rgb } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { tint } from '../pixel/mw';
-import { propHi, bankStamp, craterStamp, boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
+import { propHi, boulderHi, bankStamp, craterStamp, boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps, type Stamp } from '../pixel/trees';
 
 /**
- * Where each theme's woods and boulders find their generated art (public/gen/trees/<folder>/, render/TreeSprites.ts),
- * toned by the theme as the painter tones ours: the forest's 2× trees where they read better than ours (judged in
- * docs/art/production/director/r21/tree-sprites/); elsewhere ours, doubled, but for the 4× boulders and the Winterfold's
- * 4× bare trees (docs/art/production/gen-trees/4x/).
+ * Where each theme's woods find their generated art (public/gen/trees/<folder>/, render/TreeSprites.ts), toned by the
+ * theme as the painter tones ours: the forest's 2× trees where they read better than ours (judged in
+ * docs/art/production/director/r21/tree-sprites/) and the Winterfold's 4× bare trees (docs/art/production/gen-trees/4x/);
+ * elsewhere ours. The boulders are ours on every map, drawn at 4× (boulderHi, r29).
  */
-const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: 'stone4', swamp: 'stone4', winter: 'winter4' };
+const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: '', swamp: '', winter: 'winter4' };
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
@@ -428,11 +428,16 @@ export class PixelTerrain {
       return { ...stampOf(tint(p, 0.8)), hi: () => (t ??= tint(hi(), 0.8)) };
     });
     this.bushes = bushStamps().map((p, i) => ({ ...stampOf(p), hi: propHi('bush', i) }));
-    this.boulders = boulderStamps().map(stampOf);
-    this.fieldStones = boulderStamps().map((p) => {
+    this.boulders = boulderStamps().map((p, i) => ({ ...stampOf(p), hi: boulderHi(i, p, map.theme === 'winter') }));
+    // (a stone lying in grass: lifted toward the sward's middle values, its cast shadow kept)
+    const lift = (p: Pix) => {
       const q = tint(p, 0.8, 40);
       for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
-      return stampOf(q);
+      return q;
+    };
+    this.fieldStones = this.boulders.map((b) => {
+      let t: Pix | undefined;
+      return { ...stampOf(lift(b.pix)), hi: () => (t ??= lift(b.hi!())) };
     });
     this.logs = logStamps().map((p, i) => ({ ...stampOf(p), hi: propHi('log', i) }));
     if (spriteProps) {
@@ -3457,20 +3462,30 @@ export class PixelTerrain {
   }
   private walls: ReturnType<typeof fieldWallStamps> | null = null;
 
-  /** A stamp blackened with soot (its cast shadow left a shadow). */
+  /** A stamp blackened with soot (its cast shadow left a shadow): one per stamp, shared by every place it lies. */
   private charred(st: Stamp): Doodad {
-    const p = st.pix.clone();
-    for (let i = 0; i < p.px.length; i++) {
-      const v = p.px[i];
-      if (!v || (v & 0xffffff) === SHADOW) continue;
-      const r = (v >> 16) & 255,
-        g = (v >> 8) & 255,
-        b = v & 255;
-      const l = (r * 0.3 + g * 0.59 + b * 0.11) * 0.68;
-      p.px[i] = 0x1000000 | (Math.round(l + 10) << 16) | (Math.round(l + 5) << 8) | Math.round(l);
-    }
-    return { pix: p, ax: st.ax, ay: st.ay, stand: true };
+    let d = this.sooted.get(st);
+    if (d) return d;
+    const soot = (src: Pix) => {
+      const p = src.clone();
+      for (let i = 0; i < p.px.length; i++) {
+        const v = p.px[i];
+        if (!v || (v & 0xffffff) === SHADOW) continue;
+        const r = (v >> 16) & 255,
+          g = (v >> 8) & 255,
+          b = v & 255;
+        const l = (r * 0.3 + g * 0.59 + b * 0.11) * 0.68;
+        p.px[i] = 0x1000000 | (Math.round(l + 10) << 16) | (Math.round(l + 5) << 8) | Math.round(l);
+      }
+      return p;
+    };
+    let t: Pix | undefined;
+    const hi = st.hi;
+    d = { pix: soot(st.pix), ax: st.ax, ay: st.ay, stand: true, hi: hi && (() => (t ??= soot(hi()))) };
+    this.sooted.set(st, d);
+    return d;
   }
+  private sooted = new Map<Stamp, Doodad>();
 
   /** Each bridge's reach from its centre to the first dry tile either way (its `len` stops short where the river runs wide). */
   private reach: [number, number][] = [];
