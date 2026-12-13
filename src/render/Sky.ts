@@ -148,8 +148,10 @@ export class Sky {
         const swarm = b.faction === 'rime';
         // (a site rising is short of its hit points, not on fire: every one lit its plot orange)
         const burning = b.built && b.hp < b.def.hp * 0.5 && !swarm;
-        // firelight, flickering from one paint to the next (presentation only)
-        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, TORCH, true);
+        // firelight, flickering from one paint to the next (presentation only); by day a pool round the walls, steadier, by
+        // night the field round it (by day at the night's reach and flicker, the ground round every burning work pulsed
+        // orange ten units out: director r33)
+        if (burning) pool(cx, cz + b.size * 0.5, b.size * (0.9 + 0.7 * (1 - light)) + 2 + 3 * (1 - light), 200 + Math.random() * (25 + 30 * (1 - light)), TORCH, true);
         // (a Council work off the grid, Ashlar's blackout above all, has its ley out: no light at all)
         if (light >= 1 || !powered(b)) continue;
         // (a Gnash defence short of power is dark: its crystal throws no light, Gnash.ts `silent`)
