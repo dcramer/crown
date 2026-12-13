@@ -15,12 +15,12 @@ import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type
 import { SHADOW, treeStamps, woodStamps, type Stamp } from '../pixel/trees';
 
 /**
- * Where each theme's woods and boulders find their generated art (public/gen/trees/<folder>/, render/TreeSprites.ts),
- * toned by the theme as the painter tones ours: the forest's 2× trees where they read better than ours (judged in
- * docs/art/production/director/r21/tree-sprites/); elsewhere ours, doubled, but for the 4× boulders and the Winterfold's
- * 4× bare trees (docs/art/production/gen-trees/4x/).
+ * Where each theme's woods find their generated art (public/gen/trees/<folder>/, render/TreeSprites.ts), toned by the
+ * theme as the painter tones ours: the forest's 2× trees where they read better than ours (judged in
+ * docs/art/production/director/r21/tree-sprites/) and the Winterfold's 4× bare trees (docs/art/production/gen-trees/4x/);
+ * elsewhere ours. The boulders are ours on every map, drawn at 4× (boulderHi, r29).
  */
-const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: 'stone4', swamp: 'stone4', winter: 'winter4' };
+const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: '', swamp: '', winter: 'winter4' };
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
