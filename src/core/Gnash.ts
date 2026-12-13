@@ -355,6 +355,17 @@ export class Gnash {
     }
   }
 
+  /** The hearts of the wild fields still unburnt, world points (for the AI). Reads only. */
+  wildHearts(): { x: number; z: number }[] {
+    const out: { x: number; z: number }[] = [];
+    for (const f of this.fields) {
+      if (f.b) continue;
+      const heart = -f.id - 1;
+      out.push({ x: tc(heart % N), z: tc((heart / N) | 0) });
+    }
+    return out;
+  }
+
   /** How much crystal lies on the tile under (x,z), for the HUD. */
   at(x: number, z: number) {
     return this.crystal[toTile(z) * N + toTile(x)];

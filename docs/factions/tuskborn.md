@@ -204,5 +204,5 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Open questions
 
 - Balance waits until all six peoples are rebuilt (the user's call): the field's worth, the power numbers and the Obelisk's charge are untuned.
-- **Burning a wild field: the AIs' side.** Burning is built (by holding the heart, above), but no AI sets out to: a non-Gnash AI facing the Gnash on the Cinderwaste or the Wheelfen should send a few riders to hold a field's heart. That is ai-design's (`bitterium.burnt` is the counter).
+- **Burning a wild field: the AIs' side.** Burning is built (by holding the heart, above), and a non-Gnash AI facing the Gnash burns the field nearest home, then the next: the three soldiers soonest there (`Army.runBurn`, docs/AI.md; `bitterium.burnt`). The Gnash AI doesn't yet work wild fields itself (no Refinery goes by one).
 - **Where they stand (2026-12-07):** 0.55 across all pairings (ai-design's run.mjs: 60 seeds, the Vale, Normal, both seats; main 53eeddde), in the pack with the Empire and the Council at 0.60 and the Rimeswarm at 0.57. They had led at 0.90 while the haul's income buffs outlived the dock jam they were sized for; the buffs were re-sized to pre-haul income. Left alone until the re-baseline once the peoples settle; balance-tools holds the deltas.

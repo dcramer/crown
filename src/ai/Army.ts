@@ -23,6 +23,7 @@ import type { Game } from '../core/Game';
 import { wonderClocks } from '../core/Wonder';
 import { MUSTER, shortOfStones } from '../core/Muster';
 import { ALTAR, favourOf } from '../core/Altars';
+import { GNASH } from '../core/Gnash';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
 
@@ -94,6 +95,11 @@ export class Army {
   private keeperT = 0;
   /** Two soldiers left by our Muster Stone (the Tithefields) while the army is away: a foe takes it only with none of ours by. */
   private post: Group = group('hold');
+  /** Up to three soldiers holding a wild Bitterium field's heart to burn it (the Cinderwaste, the Wheelfen), against a Gnash foe. */
+  private burners: Group = group('hold');
+  private burnT = 0;
+  /** How many set out to burn: one lost, the rest come back. */
+  private burnN = 0;
   private tasks: Task[] = [];
   private member = new Map<Unit, Group>();
   /** Strength of the army when it last set out: a push that has bled away comes home. */
@@ -162,7 +168,7 @@ export class Army {
       if (gr.job === 'push') return this.waiting.has(u) || (!!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE);
       return gr.job === 'hold' || gr.job === 'regroup';
     }
-    if (gr === this.fresh || gr === this.keeper || gr === this.post) return true;
+    if (gr === this.fresh || gr === this.keeper || gr === this.post || gr === this.burners) return true;
     const t = gr as Task;
     return gr.job === 'take' && !!t.target && t.target.distTo(u.pos.x, u.pos.z) < 12 * TILE;
   }
@@ -222,6 +228,7 @@ export class Army {
     this.runScout();
     this.runKeeper(hall);
     this.runPost(hall);
+    this.runBurn(hall);
     this.sappers();
     if (this.ai.level.focus) this.focusFire();
     this.strikeRaiders();
@@ -266,6 +273,7 @@ export class Army {
     yield this.fresh;
     yield this.keeper;
     yield this.post;
+    yield this.burners;
     yield* this.tasks;
   }
 
@@ -1322,6 +1330,52 @@ export class Army {
       if (pick) this.move(pick, gr);
     }
     for (const u of gr.units) if (u.order.type === 'idle' && dhypot(u.pos.x - at.x, u.pos.z - at.z) > 2 * TILE) u.command({ type: 'attackMove', x: at.x, z: at.z });
+  }
+
+  /**
+   * Against a Gnash foe (and with no Gnash ally), the wild Bitterium field nearest home is burnt so their Hogvesters
+   * can't strip it: the three soldiers soonest there hold its heart, while the army has six more and no foe is seen
+   * by it. They give it up if one falls, to a stronger foe there, or after the walk and a minute, and try again 90 s
+   * on. Not Easy.
+   */
+  private runBurn(hall: Building) {
+    const g = this.g,
+      gr = this.burners,
+      team = this.p.team;
+    const hearts = g.gnash.wildHearts();
+    const at = gr.at;
+    if (gr.units.length && at) {
+      const standing = hearts.some((h) => h.x === at.x && h.z === at.z);
+      const { ours, theirs } = this.local(at.x, at.z);
+      if (!standing || theirs > ours || gr.units.length < this.burnN || g.time > gr.until || this.army.job === 'defend') {
+        this.rejoin([...gr.units], this.army.at ?? this.centre(this.army.units));
+        gr.at = null;
+        if (standing) this.burnT = g.time + 90;
+        return;
+      }
+      for (const u of gr.units) if (u.order.type === 'idle' && dhypot(u.pos.x - at.x, u.pos.z - at.z) > GNASH.wild.near * TILE * 0.7) u.command({ type: 'attackMove', x: at.x + (srand() - 0.5) * 1.5, z: at.z + (srand() - 0.5) * 1.5 });
+      return;
+    }
+    if (!hearts.length || this.ai.diff === 'easy' || g.time < this.burnT || this.army.job === 'defend' || this.army.units.length < 6 + GNASH.wild.crew) return;
+    if (!g.teams().some((t) => g.players[t].faction === 'horn' && !g.players[t].defeated) || g.teams().some((t) => g.allied(t, team) && g.players[t].faction === 'horn')) return;
+    let h = hearts[0];
+    for (const o of hearts) if (dhypot(o.x - hall.cx, o.z - hall.cz) < dhypot(h.x - hall.cx, h.z - hall.cz)) h = o;
+    if (monstersNear(g, h.x, h.z, 36) || this.local(h.x, h.z).theirs > 0) return;
+    // (the three there soonest: riders first, they're quick and the crystal stings foot; sorted by kind, a far siege
+    // engine went, and a party fed in one by one as each fell died at the Gnash's field)
+    const d = (u: Unit) => dhypot(u.pos.x - h.x, u.pos.z - h.z);
+    const pick = this.army.units
+      .filter((u) => u.domain === 'land' && !u.def.hero && !u.def.explodes && !u.hidden && u.def.basic + u.def.piercing > 0)
+      .sort((a, b) => d(a) / a.def.speed - d(b) / b.def.speed || a.id - b.id)
+      .slice(0, GNASH.wild.crew);
+    if (pick.length < GNASH.wild.crew) return;
+    this.burnN = pick.length;
+    gr.at = { x: h.x, z: h.z };
+    gr.until = g.time + 60 + (2 * Math.max(...pick.map(d))) / (Math.min(...pick.map((u) => u.def.speed)) * TILE);
+    for (const u of pick) {
+      this.move(u, gr);
+      u.command({ type: 'attackMove', x: h.x, z: h.z });
+    }
   }
 
   /**
