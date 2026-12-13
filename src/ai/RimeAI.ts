@@ -34,8 +34,8 @@ export class RimePlan extends Plan {
   private wasStorm = false;
 
   /** Foe soldiers this side has seen lately (every standing foe, never an ally). */
-  private seenFoes() {
-    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.armyOf(t));
+  private seenFoes(memory?: number) {
+    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.armyOf(t, memory));
   }
 
   /** Our standing buildings, nearest the hall first (far mine works don't anchor the base). */
@@ -184,7 +184,10 @@ export class RimePlan extends Plan {
     // everything hatches at a Maw
     if (!isSeat(b.key)) return [];
     const p = this.p;
-    const out: [UnitKey, number][] = [['melee', 4]];
+    // (Rimelings are few against a foe that shoots: at equal gold against the Company's squads, all of whom shoot from 4
+    // tiles or more, a pack of them fell to the last and kept none of their foes' gold, and mixed in with Hydrolisks
+    // they turned an even trade into a lost one)
+    const out: [UnitKey, number][] = [['melee', this.shooters() ? 1 : 4]];
     // (Hydrolisks are what Lurchers morph from: while Lurchers are short, mostly those)
     if (p.has('mill')) out.push(['ranged', this.armoured() || (p.has('stables') && this.lurchersShort()) ? 8 : 3]);
     if (p.has('workshop')) {
@@ -205,13 +208,25 @@ export class RimePlan extends Plan {
    * with one or two, the Company won 40 games in 48 on the neutral Vale).
    */
   private lurchersShort() {
-    const foes = this.seenFoes();
+    // (what they've fielded these five minutes: a minute and a half's sight counted 6–13 foot of the Company's 50)
+    const foes = this.seenFoes(300);
     const shooters = foes.length >= 6 ? foes.filter((r) => r.u.key === 'ranged').length / foes.length : 0;
     const foot = foes.filter((r) => r.u.domain === 'land' && !r.u.def.hero && r.u.def.radius <= 0.25).length;
     // (a Hydrolisk in its cocoon is one already on the way)
     let n = this.count('cavalry');
     for (const u of this.p.units) if (!u.dead && u.key === 'ranged' && this.g.swarm.morphing(u)) n++;
-    return n < Math.min(12, Math.max((shooters >= 0.45 ? 4 : 1) + this.core.pushes, Math.floor(foot / 2)));
+    // against shooters, half the Hydrolisks morph
+    const half = this.shooters() ? Math.ceil((n + this.count('ranged')) / 2) : 0;
+    return n < Math.min(20, Math.max((shooters >= 0.45 ? 4 : 1) + this.core.pushes, Math.floor(foot / 2), half));
+  }
+
+  /** Most foe soldiers seen these five minutes shoot from 4 tiles or more (ten seen at least). */
+  private shooters() {
+    const foes = this.seenFoes(300);
+    if (foes.length < 10) return false;
+    let n = 0;
+    for (const r of foes) if (r.u.stats.range >= 4) n++;
+    return n * 2 > foes.length;
   }
 
   /** Foe fliers seen (not their scouts): the Mute Spire goes up for them, and Mutelisks hatch. */

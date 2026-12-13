@@ -516,9 +516,10 @@ export class Army {
   }
 
 
-  private defend(gr: Group, at: Pt) {
+  /** `all`: every unit comes, however far (else those within the level's reach). */
+  private defend(gr: Group, at: Pt, all = false) {
     const react = this.ai.level.react;
-    const near = gr.units.filter((u) => dhypot(u.pos.x - at.x, u.pos.z - at.z) < react);
+    const near = all ? gr.units : gr.units.filter((u) => dhypot(u.pos.x - at.x, u.pos.z - at.z) < react);
     if (!near.length) return false;
     if (gr.job !== 'defend' || !gr.at || dhypot(gr.at.x - at.x, gr.at.z - at.z) > 8 * TILE) {
       gr.job = 'defend';
@@ -608,7 +609,11 @@ export class Army {
     if (wonder && !(threat?.seat && wonder.left > 150)) return this.razeWonder(gr, wonder.b, rally);
     // home first: a threat the guard can't hold, or any threat while the army isn't away pushing
     if (threat && (gr.job !== 'push' || (threat.seat && threat.strength > this.strength(this.guard.units) * 1.2))) {
-      if (threat.strength > this.strength(this.guard.units) * 0.8 || gr.job !== 'push') if (this.defend(gr, threat.at)) return;
+      // a seat beset by more than the guard can hold, and by a quarter of the army or more, calls the whole army home
+      // however far (at Normal only those within 40 tiles came: 63 Rimeswarm stood regrouping 80 tiles off while the
+      // Company's 12,000 razed their hall). Easy keeps its short reach; two riders don't recall a push.
+      const recall = this.ai.diff !== 'easy' && threat.seat && threat.strength > this.strength(this.guard.units) * 1.2 && threat.strength > mine * 0.25;
+      if (threat.strength > this.strength(this.guard.units) * 0.8 || gr.job !== 'push') if (this.defend(gr, threat.at, recall)) return;
     }
     if (gr.job === 'defend') this.regroup(gr, rally, 0);
     // workers stand idle waiting on a site with monsters on it: a squad goes now, push or no push
