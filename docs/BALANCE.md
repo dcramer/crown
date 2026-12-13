@@ -624,6 +624,13 @@ People numbers only, on the Vale with no homage features, each round measured by
    - Left for round 10: the Empire at 56.7%, and three cells the dive moved with neither the Night Elms nor the Council in them (e4437508 → f1d37208): crown–horn 45–35 → 60–36, crown–coin 49–31 → 56–24, horn–coin 39–57 → 34–62. The dive goes for every splash gun with a dead zone, the Gnash's Hogtillery and the Company's Powder Cart among them; ai-design kept it because the narrower dive measured weaker (SPRT −17 on Normal and Hard).
    - Income spread 22/32–33/27–30% at 5/10/20 real minutes: the Night Elms earn least again (5.7–5.8k at 10), which win shares say is fine. Pace: 3 timeouts in 1384 games, median 21.2–21.6 real minutes.
 
+19. **Round 10 continued, the Empire: its archers step up from the Castle Age, not the Feudal** (`Player.upgraded`; on 4ba0575d, pooled over both windows).
+   - Why: at 56.7% the Empire's Archers did most of the killing against the Gnash (412k of 1,060k lost in 16 games) and the Company (1,084k of 2,899k), with Longbowmen next. With +1 piercing an Age on top of the shared research they reached 11 (Longbowmen 12) where everyone else's shooters stop at 8, and every Archer has the Feudal Age, since the Archery Range waits on it: the step was a flat +1.
+   - Result: Company 48.6%, Empire 49.3%, Gnash 48.5%, Rimeswarm 52.1%, Council 51.9%, Night Elms 49.7%; distance from 50: 8 (17 at item 18). crown–horn 60–36 → 41–39, crown–coin 56–24 → 57–39, crown–rime 36–44 → 42–54.
+   - The other lever measured beside it: the Empire's Archer at 425 gold rather than 375, distance 9, with crown–rime 38–58.
+   - One cell past the line: horn–coin 34–62, which the dive moved from 39–57 (the Gnash's Hogtillery and the Company's Powder Cart both get dived; the Company's Triflemen reach them).
+   - Income spread 22/32–34/28–33% at 5/10/20 real minutes. Pace: 3 timeouts in 1384 games, median 21.2–21.6 real minutes.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.

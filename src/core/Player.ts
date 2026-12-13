@@ -162,13 +162,14 @@ export class Player {
         sight += 3;
       }
     }
-    // the Empire's lines step up with each Age past the Dim, as they rename (Militia to Long Swordsman)
+    // the Empire's lines step up with each Age past the Dim, as they rename (Militia to Long Swordsman); its archers only
+    // from the Castle Age (balance round 10: at +1 from the Feudal Age they pierced 11 to everyone else's 8, and won 57%)
     if (this.faction === 'crown') {
       const ages = ageSteps(r);
       if (def.key === 'melee' || def.key === 'cavalry') {
         basic += ages;
         armor += ages;
-      } else if (def.key === 'ranged' || def.key === 'longbow') piercing += ages;
+      } else if (def.key === 'ranged' || def.key === 'longbow') piercing += Math.max(0, ages - 1);
     }
     if (this.faction === 'crown' && def.key === 'worker' && r.has('gloom')) armor += GLOOM.armor;
     if (def.key === 'siege') basic += (r.has('siege1') ? 15 : 0) + (r.has('siege2') ? 15 : 0);
