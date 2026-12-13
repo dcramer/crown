@@ -16,11 +16,10 @@ import { SHADOW, treeStamps, woodStamps, type Stamp } from '../pixel/trees';
 
 /**
  * Where each theme's woods find their generated art (public/gen/trees/<folder>/, render/TreeSprites.ts), toned by the
- * theme as the painter tones ours: the forest's 2× trees where they read better than ours (judged in
- * docs/art/production/director/r21/tree-sprites/) and the Winterfold's 4× bare trees (docs/art/production/gen-trees/4x/);
- * elsewhere ours. The boulders are ours on every map, drawn at 4× (boulderHi, r29).
+ * theme as the painter tones ours: the Winterfold's 4× bare trees (docs/art/production/gen-trees/4x/); elsewhere ours.
+ * The boulders (boulderHi, r29) and the lone dead tree (deadTreeHi, r31) are ours on every map, drawn at 4×.
  */
-const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: '', swamp: '', winter: 'winter4' };
+const SPRITE_ART: Record<Theme, string> = { forest: '', wasteland: '', volcanic: '', autumn: '', swamp: '', winter: 'winter4' };
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
@@ -227,7 +226,7 @@ export class PixelTerrain {
    * standing in the scene (render/TreeSprites.ts), sorted with units by their foot, and the painter keeps only their
    * cast shadows and the wood's floor. `spriteKinds` are the stamps so drawn; `spriteAt` holds, by the half-tile whose
    * visit in props() placed them, each one's [kind, x, y (its foot, art px), flip, shade, wooded sides] in sixes.
-   * `spriteArt` is the folder of their 2× art under public/gen/trees/ (SPRITE_ART; '' for none), which `spriteColour`
+   * `spriteArt` is the folder of their generated art under public/gen/trees/ (SPRITE_ART; '' for none), which `spriteColour`
    * tones as the painter would ours.
    */
   spriteArt = '';
