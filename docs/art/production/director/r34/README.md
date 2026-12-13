@@ -48,3 +48,34 @@ Two passes that didn't land:
 
 - The GPU and the draws are even: the same mesh and pass, a few more instructions.
 - fps and main-thread work swing both ways with the load. Nothing on the CPU changed.
+
+## 2. The player's-seat pass: what else only fog shows
+
+I shot the same played game again with the HUD on, at its own frame loop: the base at 4:00 and 8:40 (night), the
+front at 12:40 by day and 18:20 at night, a remembered enemy base, and the 1× view. Findings, worst first:
+
+1. **The fog's edge.** *Done, above.*
+2. **Woods and tall buildings at the shroud's edge.**
+   - The overlay lies flat on the ground. So a tree or a tall building standing on explored ground loses whatever
+     of it rises over unexplored ground behind it: crowns and towers are cut off along the shroud's line.
+   - The veil on each sprite's own material is already read at its foot. The overlay is what cuts it, and fixing
+     that needs the sprites' feet in the overlay pass (a mask), not a shader constant.
+   - A candidate for the next round.
+3. **The minimap's remembered ground.**
+   - The minimap's fog is right: its layer matches the fog state tile for tile, and the sight patches are bright.
+   - Remembered ground is only a step lighter than unexplored over the Vale's dark woods, so a player's scouting
+     barely shows. It is a small tuning, worth a look with the HUD's owner.
+4. **Remembered enemy buildings.** Fine. They stand veiled and darker where they were last seen, and their units are
+   gone.
+5. **The 1× view.** Fine. The explored corridor reads clearly against the shroud.
+
+**Not fog, but found from the seat.** An Empire building under construction (the scaffold stage) is drawn at 1×
+and doubled: 6 px blocks at the opening zoom, the coarsest thing in its frame. r33 judged construction in motion but
+shot only the barracks' stages. Next round's first candidate.
+
+| | |
+|---|---|
+| Our gunner at the veil's edge at night, this build | ![](seat-night-edge.png) |
+| A remembered Gnash base, 12:40 | ![](seat-remembered.jpg) |
+| The minimap on the live loop, every 100 ms at 8:40 (night) | ![](seat-minimap.jpg) |
+| The scaffold stage of an Empire site at night, blown up 2× | ![](seat-site.png) |
