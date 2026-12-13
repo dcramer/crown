@@ -10,7 +10,7 @@
  *
  * Each group weighs its strength against the foes around it and falls back from a fight it is losing.
  */
-import { isSeat, unitDef, COUNTER, type Census, counterValue, ARMOUR_CLASSES, DAMAGE_KINDS, type UnitKey, NEUTRAL, type Team } from '../core/defs';
+import { isSeat, unitDef, COUNTER, type Census, counterValue, ARMOUR_CLASSES, DAMAGE_KINDS, type UnitKey, type Cost, NEUTRAL, type Team } from '../core/defs';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { TILE, tc } from '../world/GameMap';
@@ -1559,29 +1559,49 @@ export class Army {
       // a Maw takes another as soon as its last cocoon is on a larva
       if (b.game.swarm.isMaw(b) ? !free(b) : b.queue.length >= depth) continue;
       if (p.foodUsed >= p.foodCap) return;
+      // a plan that waits for its pick rolls from all it may train and saves for it: rolled among what was affordable
+      // that moment, a dearer unit starved behind the cheap ones (Night Elms weighing Hauntresses 6 to the Sentinels' 1
+      // trained 2 to 91). A pick that can't be had in 30 s (aether short, say) is rolled again. (Not for a swarm: the
+      // Rimeswarm's Maws waiting on a Glacialisk or a Cold Maw hatched half the army.)
+      const wait = plan.waitsForPick;
+      const held = wait ? this.picks.get(b) : undefined;
+      let k = held && this.g.time - held.t < 30 ? held.k : null;
       let total = 0;
       const opts: [UnitKey, number][] = [];
-      for (const [k, w0] of plan.mix(b)) {
-        if (!b.def.trains?.includes(k)) continue;
-        const d = unitDef(p.faction, k);
-        // (a first soldier not come by 2.5 min waits on nothing held back: behind the Empire's next Mining Camp and Mill
-        // it came at 3.4. Sooner than that it waits as before: bought whatever was held, the Monks sang two hymns in three)
-        const late = !econ.armed && this.ai.game.time > 150;
-        if (!p.meets(d.requires) || !(late ? p.canAfford(d.cost) : econ.canSpend(d.cost, first && this.member.size < 10 && !econ.supplyShort))) continue;
+      for (const [k2, w0] of plan.mix(b)) {
+        if (!b.def.trains?.includes(k2)) continue;
+        const d = unitDef(p.faction, k2);
+        if (!p.meets(d.requires) || (!wait && !this.affordable(d.cost, first))) continue;
         const v = census ? counterValue(d, census) : 1;
         const w = w0 * v * v;
-        opts.push([k, w]);
+        opts.push([k2, w]);
         total += w;
       }
       if (!total) continue;
-      let r = srand() * total;
-      const k = opts.find(([, w]) => (r -= w) <= 0)?.[0] ?? opts[opts.length - 1][0];
+      if (!k || !opts.some(([o]) => o === k)) {
+        let r = srand() * total;
+        k = opts.find(([, w]) => (r -= w) <= 0)?.[0] ?? opts[opts.length - 1][0];
+        if (wait) this.picks.set(b, { k, t: this.g.time });
+      }
+      if (!this.affordable(unitDef(p.faction, k).cost, first)) continue;
       if (b.enqueue('unit', k) === null) {
+        this.picks.delete(b);
         first = false;
         econ.armed = true;
       }
     }
   }
+  /** Can a soldier at this price be bought now (`first`: this think's first, which may dip into half the reserve)? */
+  private affordable(c: Cost, first: boolean) {
+    const p = this.p,
+      econ = this.ai.econ;
+    // (a first soldier not come by 2.5 min waits on nothing held back: behind the Empire's next Mining Camp and Mill
+    // it came at 3.4. Sooner than that it waits as before: bought whatever was held, the Monks sang two hymns in three)
+    if (!econ.armed && this.g.time > 150) return p.canAfford(c);
+    return econ.canSpend(c, first && this.member.size < 10 && !econ.supplyShort);
+  }
+  /** Each producer's next unit, and when it was picked (a plan that waits for its pick). */
+  private picks = new Map<Building, { k: UnitKey; t: number }>();
 
   /** What the foe fields, by armour and weapon, from what we've seen (null until we've seen enough). */
   private census(): Census | null {

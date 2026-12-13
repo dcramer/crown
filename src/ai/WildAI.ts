@@ -90,10 +90,14 @@ export class WildPlan extends Plan {
     return this.p.has('castle') && !this.count('priestess');
   }
 
+  // (few dear units, Hauntresses above all: one rolled waits for its gold)
+  override waitsForPick = true;
+
   override mix(b: Building): [UnitKey, number][] {
     if (b.key === 'aviary') return this.foeFlyers() >= 2 ? [['air', 2]] : [];
     return super.mix(b);
   }
+
 
   /** The Whisp walking behind the army and the one running in to Detonate stay out of the crews. */
   override errand(u: Unit) {
