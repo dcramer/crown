@@ -355,7 +355,8 @@ export class Effects {
     this.spells = new SpellFx(scene);
     this.ults = new UltimateFx(scene, this);
     const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const ringTex = this.pixelize(makeRingTexture(), 32);
+    // (at its widest, 2.6 world units, at the units' 32 texels a unit: drawn at 32 across, it was 12 a unit there)
+    const ringTex = this.pixelize(makeRingTexture(), 84);
     for (let i = 0; i < 8; i++) {
       const mat = new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
       const mesh = new THREE.Mesh(pg, mat);

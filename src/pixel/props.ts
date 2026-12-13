@@ -462,6 +462,8 @@ export interface Doodad {
   ay: number;
   /** Stands up off the ground (a fence, a post, a cairn): drawn as a sprite sorted with the units, as trees are. */
   stand?: boolean;
+  /** Its art at HI texels an art pixel, for a standing one (render/TreeSprites.ts). */
+  hi?: () => Pix;
 }
 
 /**
@@ -620,7 +622,7 @@ function fence(broken: boolean): Pix {
 
 /** Fence lengths, sound and broken. */
 export function fenceStamps(): Doodad[] {
-  return [fence(false), fence(false), fence(true)].map((pix) => ({ pix, ax: 8, ay: 14, stand: true }));
+  return [false, false, true].map((broken, i) => ({ pix: fence(broken), ax: 8, ay: 14, stand: true, hi: hiOf(new Pix(16, 16), (q) => fenceHi(q, broken, i)) }));
 }
 
 /** Village clutter: a broken cart, sacks and barrels, a signpost, a tattered standard. */
@@ -1265,5 +1267,53 @@ function logHi(q: Pix, [len, seed]: [number, number]) {
       body[Y * q.w + X] = 1;
       q.set(X, Y, d > 0.8 ? BARK_HI[2] : d < 0.18 ? FACE_HI[4] : Math.floor(d * 4) % 2 ? FACE_HI[nx + ny < 0 ? 1 : 3] : FACE_HI[nx + ny < 0 ? 0 : 2]);
     }
+  rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
+}
+
+/**
+ * A length of fence at HI: two rough-hewn posts, split rails pegged to them, grain running along each, the tops
+ * weathered pale. Broken, its far post leans and the lower rail hangs to the ground.
+ */
+function fenceHi(q: Pix, broken: boolean, seed: number) {
+  const D = HI;
+  const body = new Uint8Array(q.w * q.h);
+  const wood = (X: number, Y: number, along: number, across: number, lit: number) => {
+    // grain: runs along the timber, a step darker in streaks, a knot now and then
+    const g = hash2(Math.floor(across), Math.floor(along / 5), 530 + seed);
+    let k = lit + (g < 0.3 ? -1 : g > 0.9 ? 1 : 0);
+    if (hash2(Math.floor(along / 3), Math.floor(across), 531 + seed) < 0.04) k = 0;
+    body[Y * q.w + X] = 1;
+    q.set(X, Y, TIM[Math.max(0, Math.min(3, k))]);
+  };
+  // the posts: 7 texels wide, lit on the left, a pale weathered top
+  for (const px of [1, 13]) {
+    const lean = broken && px === 13;
+    for (let Y = 5 * D; Y < 14 * D; Y++) {
+      const off = lean ? Math.round(((9 * D - Y) / (4 * D)) * D * 0.9) : 0;
+      if (lean && Y < 5 * D + 2) continue;
+      for (let i = 0; i < 7; i++) {
+        const X = px * D + 1 + i + Math.max(0, off);
+        wood(X, Y, Y, i, Y < 5 * D + 2 ? 3 : i < 2 ? 2 : i > 5 ? 0 : 1);
+      }
+    }
+  }
+  // the rails, split boards a little uneven, their top edge catching the light
+  const rail = (y0: number, y1: number, X0: number, X1: number) => {
+    for (let X = X0; X < X1; X++) {
+      const sag = Math.round(Math.sin(((X - X0) / (X1 - X0)) * Math.PI) * 1.2);
+      for (let Y = Math.round(y0) + sag; Y < Math.round(y1) + sag; Y++) wood(X, Y, X, Y - sag, Y === Math.round(y0) + sag ? 3 : Y >= Math.round(y1) + sag - 2 ? 0 : 1);
+    }
+  };
+  rail(7 * D, 9 * D - 1, 2 * D, 14 * D);
+  if (!broken) rail(10 * D + 1, 12 * D - 1, 2 * D, 14 * D);
+  else
+    // fallen from one peg: a board from the near post's rail down to the grass by the far one
+    for (let X = 2 * D; X < 13 * D; X++) {
+      const t = (X - 2 * D) / (11 * D),
+        y = 10 * D + t * 3.2 * D;
+      for (let Y = Math.round(y); Y < Math.round(y) + 6; Y++) wood(X, Y, X, Y - y, Y === Math.round(y) ? 3 : Y > Math.round(y) + 3 ? 0 : 1);
+    }
+  // pegs where the rails meet the posts
+  for (const px of [1, 13]) for (const ry of broken ? [7] : [7, 10]) q.set(px * D + 3, ry * D + 3, TIM[0]);
   rimHi(q, (x, y) => x >= 0 && y >= 0 && x < q.w && y < q.h && body[y * q.w + x] === 1);
 }
