@@ -10,7 +10,7 @@ import { NEUTRAL, UNITS, unitDef } from '../core/defs';
 import { stuffOf } from '../core/stature';
 import { Pix, hash2, isTeam } from './Pix';
 import { explosionStrip } from './props';
-import { BUILDING_STAGES, motionOf, type Stage } from './mwBuildings';
+import { BUILDING_STAGES, fineStage, motionOf, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
 import { PPU, UPU } from '../render/Renderer';
 import { TILE } from '../world/GameMap';
@@ -347,7 +347,16 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
       ? sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined)
       : own === undefined
         ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : kept(st) ? g : (at(st, i) ?? fine(frames[i]))))], team, ax, ay, d)
-        : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') || kept(st) ? { p: g, ax: g.w / 2, ay: own } : { p: fine(frames[i]), ax: (frames[i].w * d) / 2, ay: ay * d })), team, d);
+        : ownSheet(
+            stages.map((st, i) => {
+              if (st === 'built' || st.startsWith('work') || kept(st)) return { p: g, ax: g.w / 2, ay: own };
+              // (a site and a half-built stage drawn at the finished look's grain, where they can be)
+              const at = d > 2 && (st === 'site' || st === 'frame') ? fineStage(f, k, st, g, d, own, frames[i].h - BUILDINGS[k].size * 16, links) : null;
+              return at ? { p: at.p, ax: at.p.w / 2, ay: at.ay } : { p: fine(frames[i]), ax: (frames[i].w * d) / 2, ay: ay * d };
+            }),
+            team,
+            d,
+          );
     bSheets.set(key, s);
   }
   return s;

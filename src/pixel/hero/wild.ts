@@ -104,10 +104,11 @@ function thicket(p: Pix, F: number) {
 // growing stages
 
 /** A planted seed: a turned mound with a green shoot and a ring of pale stones. */
-export function seedMound(size: number, top: number): Pix {
+export function seedMound(size: number, top: number, d = 1): Pix {
   const S = size * 16;
-  const p = new Pix(S, S + top);
+  const p = new Pix(S * d, (S + top) * d);
   const F = top;
+  if (d > 1) return seedMoundFine(p, S, F, size, d);
   layer(p, (q) => {
     q.ellipse(S / 2, F + S / 2 + 2, S / 3, S / 5, EARTH[1]);
     shade(q, EARTH, 191, 0.5);
@@ -132,15 +133,45 @@ export function seedMound(size: number, top: number): Pix {
   return p;
 }
 
-/** Half grown: the lower part of the full art, still dim, with green shoots climbing it. */
-export function halfGrown(full: Pix): Pix {
+/** The seed mound at `d` texels an art pixel: turned earth lit from the upper left, clods, a seedling, a ring of stones. */
+function seedMoundFine(p: Pix, S: number, F: number, size: number, d: number): Pix {
+  const cx = (S / 2) * d,
+    cy = (F + S / 2 + 2) * d;
+  layer(p, (q) =>
+    q.ellipse(cx, cy, (S / 3) * d, (S / 5) * d, (x, y, nx, ny) => {
+      // a low dome: lit up and left, a darker foot, clods of turned earth catching the light
+      const v = 0.55 - nx * 0.22 - ny * 0.3 - (nx * nx + ny * ny) * 0.25 + (hash2(x >> 2, y >> 2, 191) - 0.5) * 0.3;
+      if (hash2(x >> 1, y >> 1, 193) < 0.05) return EARTH[2];
+      return EARTH[v > 0.6 ? 2 : v > 0.3 ? 1 : 0];
+    }),
+  );
+  layer(p, (q) => {
+    const sx = Math.round(cx),
+      sy = Math.round(cy - d * 1.5);
+    // a seedling: a stem two texels wide and two leaves opening off its tip
+    const h = (2 + size) * d;
+    q.rect(sx, sy - h, 2, h, L[2]);
+    q.rect(sx, sy - h, 1, h, L[3]);
+    for (const s of [-1, 1])
+      q.ellipse(sx + 1 + s * (d * 1.4), sy - h - d * 0.4, d * 1.3, d * 0.7, (x, y, nx, ny) => (ny < -0.2 ? L[4] : L[3]));
+  });
+  for (let a = 0; a < 8; a++) {
+    const x = Math.round(cx + Math.cos((a / 8) * Math.PI * 2) * (S / 3 + 2) * d),
+      y = Math.round(cy + Math.sin((a / 8) * Math.PI * 2) * (S / 5 + 2) * d);
+    layer(p, (q) => q.ellipse(x, y, d * 0.9, d * 0.7, (xx, yy, nx, ny) => STONE[ny < -0.3 ? 3 : nx > 0.3 ? 1 : 2]));
+  }
+  return p;
+}
+
+/** Half grown: the lower part of the full art, still dim, with green shoots climbing it; at `d` texels an art pixel. */
+export function halfGrown(full: Pix, d = 1): Pix {
   const p = full.clone();
   const cut = Math.floor(p.h * 0.5);
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
       const i = y * p.w + x;
       if (!p.px[i]) continue;
-      if (y < cut + Math.round(Math.sin(x * 0.4) * 2)) {
+      if (y < cut + Math.round(Math.sin((x * 0.4) / d) * 2 * d)) {
         p.px[i] = 0;
         continue;
       }
@@ -152,10 +183,24 @@ export function halfGrown(full: Pix): Pix {
         b = c & 255;
       p.px[i] = 0x1000000 | (Math.round(r * 0.72) << 16) | (Math.round(g * 0.8) << 8) | Math.round(b * 0.7);
     }
-  // shoots reaching up past the cut
-  for (let x = 2; x < p.w - 2; x += 5) {
-    const h = 3 + Math.floor(hash2(x, 7, 193) * 5);
-    for (let k = 0; k < h; k++) p.set(x + (k & 1), cut - k, L[3 - (k > 2 ? 1 : 0)]);
+  // shoots reaching up past the cut (drawn fine, a stem two texels wide swaying up from where the cut leaves art, a
+  // leaf at its tip)
+  for (let x = 2; x < p.w - 2; x += 5 * d) {
+    const h = (3 + Math.floor(hash2(x, 7, 193) * 5)) * d;
+    if (d === 1) {
+      for (let k = 0; k < h; k++) p.set(x + (k & 1), cut - k, L[3 - (k > 2 ? 1 : 0)]);
+      continue;
+    }
+    let y0 = cut + Math.round(Math.sin((x * 0.4) / d) * 2 * d);
+    while (y0 < p.h && !p.px[y0 * p.w + x]) y0++;
+    if (y0 >= p.h) continue;
+    for (let k = 0; k < h; k++) {
+      const sx = x + Math.round(Math.sin(k / (2.5 * d) + x) * 1.5);
+      p.set(sx, y0 - k, L[k > h * 0.4 ? 3 : 2]);
+      p.set(sx + 1, y0 - k, L[k > h * 0.4 ? 2 : 1]);
+    }
+    const tx = x + Math.round(Math.sin(h / (2.5 * d) + x) * 1.5);
+    for (const [dx, dy, c] of [[-1, 0, 3], [-2, -1, 4], [-3, -1, 3], [2, 0, 3], [3, -1, 4], [4, -1, 3], [0, -1, 4], [1, -1, 4]] as const) p.set(tx + dx, y0 - h + dy, L[c]);
   }
   return p;
 }

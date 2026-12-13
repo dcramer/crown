@@ -19,7 +19,7 @@ import { STRIKES, isStrike, struck, type Strike } from './hero/strike';
 import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
-import { EMPIRE_TOP, empireArt, empireEmitters, empireWork } from './hero/empire';
+import { EMPIRE_TOP, empireArt, empireEmitters, empireOwnStage, empireWork } from './hero/empire';
 
 /**
  * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
@@ -177,6 +177,25 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
   // (weathered again, the Pavise's ochre went to grey-brown and mud, and then to slate under the night grade)
   if (drawnWorn(f, k)) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
+}
+
+/**
+ * A site or a half-built stage at a 4× finished look's grain: `g` that look, `d` its texels an art pixel, `ay` its
+ * footprint's middle, `top` our art's headroom. Our 1× stages beside a 4× building were quadrupled into 6px blocks at
+ * the opening zoom; these are drawn at the texel, the half-built cut from the finished look itself. Null where a
+ * building draws its stages for itself (the Gnash Yurt, the Wonder) and for walls.
+ */
+export function fineStage(f: Faction, k: BuildingKey, stage: 'site' | 'frame', g: Pix, d: number, ay: number, top: number, links = 0): { p: Pix; ay: number } | null {
+  if (k === 'wall' || (f === 'crown' && empireOwnStage(k, stage))) return null;
+  const S = BUILDINGS[k].size * 16 * d;
+  const size = BUILDINGS[k].size;
+  const site = (p: Pix) => ({ p, ay: p.h - S / 2 });
+  if (f === 'wild' && WILD_HERO[k]) return stage === 'frame' ? { p: halfGrown(g, d), ay } : site(seedMound(size, top, d));
+  if (f === 'rime' && RIME_HERO[k]) return stage === 'frame' ? { p: halfRaised(g, d), ay } : site(rimeSite(size, top, d));
+  const own = f === 'crown' ? null : heroFor(f, k, links);
+  if (own?.[stage]) return null;
+  if (stage === 'site') return site(siteSprite(f, size, top, d));
+  return { p: framed(g, size, ay - S / 2, f, d, Math.round((g.w - S) / 2)), ay };
 }
 
 const drawnWorn = (f: Faction, k: BuildingKey) => (f === 'wild' && !!WILD_HERO[k]) || (f === 'rime' && !!RIME_HERO[k]) || (f === 'coin' && (!!COIN_HERO[k] || k === 'wall'));

@@ -1382,6 +1382,9 @@ function paint(s: Spec, a: Age, v: number, stage: Stage = 'built', t = 0) {
   return p;
 }
 
+/** Whether a building draws this stage for itself (the Wonder's scaffold), not the shared site or frame. */
+export const empireOwnStage = (k: BuildingKey, stage: Stage) => !!SPECS[k]?.stages?.[stage];
+
 /** A building's art at a stage, before the team swap: its own site and frame where it has them, else the shared ones. */
 export function empireArt(k: BuildingKey, stage: Stage, age: number, v = 0): Pix | null {
   const s = SPECS[k];

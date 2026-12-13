@@ -900,12 +900,13 @@ export function rimeWall(links: number, wallTop: number): Pix {
 }
 
 /** A building site: a patch of rime, a ring of chitin nubs pushing up through it, and a pale egg mass at its heart. */
-export function rimeSite(size: number, top: number): Pix {
+export function rimeSite(size: number, top: number, d = 1): Pix {
+  // (at `d` texels an art pixel: the crust's rag and dither fall at the texel, the nubs, eggs and grub drawn to size)
   const S = size * 16;
-  const p = new Pix(S, S + top);
+  const p = new Pix(S * d, (S + top) * d);
   const cy = top + S / 2 + 2;
   const R = S / 2 - 3;
-  crust(p, S / 2, cy, R * 0.8, R * 0.7, 151 + size);
+  crust(p, (S / 2) * d, cy * d, R * 0.8 * d, R * 0.7 * d, 151 + size);
   // chitin nubs pushing up through the crust in a ring, each tipped with ice
   const n = 5 + size * 2;
   for (let a = 0; a < n; a++) {
@@ -914,8 +915,8 @@ export function rimeSite(size: number, top: number): Pix {
       y = Math.round(cy + Math.sin(ang) * R * 0.6);
     const h = 2 + Math.floor(hash2(a, size, 7) * (size + 1));
     ink(p, (l) => {
-      l.ellipse(x, y - 1, 2, 1.6, (xx, yy, nx, ny) => tone(CHITIN, 0.55 - ny * 0.3 - nx * 0.2, xx, yy));
-      blade(l, x, y - 2, x, y - 2 - h * 0.6, x + (x < S / 2 ? -1 : 1), y - 2 - h, 1, true);
+      l.ellipse(x * d, (y - 1) * d, 2 * d, 1.6 * d, (xx, yy, nx, ny) => tone(CHITIN, 0.55 - ny * 0.3 - nx * 0.2, xx, yy));
+      blade(l, x * d, (y - 2) * d, x * d, (y - 2 - h * 0.6) * d, (x + (x < S / 2 ? -1 : 1)) * d, (y - 2 - h) * d, d === 1 ? 1 : 0.6 * d, true);
     });
   }
   // the egg mass: a cluster of pale eggs veined in sinew, one lit violet from inside
@@ -923,15 +924,24 @@ export function rimeSite(size: number, top: number): Pix {
   ink(p, (l) => {
     const eggs: [number, number, number][] = [[-4, 0, 3.4], [3, -2, 3.8], [0, 3, 3.2], [-7, 4, 2.6], [7, 3, 2.8]];
     eggs.forEach(([dx, dy, r], i) =>
-      l.ellipse(S / 2 + dx * k, cy + dy * k - 2, r * k, r * k * 1.2, (x, y, nx, ny) => {
+      l.ellipse((S / 2 + dx * k) * d, (cy + dy * k - 2) * d, r * k * d, r * k * 1.2 * d, (x, y, nx, ny) => {
         if (i === 1 && nx * nx + ny * ny < 0.3) return GLOW[3];
         if (i === 1 && nx * nx + ny * ny < 0.55) return GLOW[1];
-        if ((y + Math.round(nx * nx * 2)) % 3 === 0) return SINEW[2];
+        if (d === 1 ? (y + Math.round(nx * nx * 2)) % 3 === 0 : (y + Math.round(nx * nx * 2 * d)) % (3 * d) < 2) return SINEW[2];
         return tone(PLATE, 0.65 - nx * 0.3 - ny * 0.3, x, y);
       }),
     );
   });
-  if (size >= 2) larva(p, Math.round(S / 2 - 8 * k), Math.round(cy + 7 * k));
+  if (size >= 2) {
+    const lx = Math.round(S / 2 - 8 * k),
+      ly = Math.round(cy + 7 * k);
+    if (d === 1) larva(p, lx, ly);
+    // (a grub of three lit segments and a dark sinew end, drawn to size)
+    else
+      ink(p, (l) => {
+        for (let i = 3; i >= 0; i--) l.ellipse((lx + i) * d + d / 2, ly * d, i === 3 ? 0.6 * d : 0.85 * d, 0.95 * d, (x, y, nx, ny) => (i === 3 ? SINEW[2] : tone(PLATE, 0.8 - ny * 0.4 - nx * 0.2, x, y)));
+      });
+  }
   return p;
 }
 
@@ -939,7 +949,7 @@ export function rimeSite(size: number, top: number): Pix {
  * Half grown: the lower part of the art, raw (sinew where the plates will be, the chitin a step darker), with
  * shards of new ice forming along the cut.
  */
-export function halfRaised(full: Pix): Pix {
+export function halfRaised(full: Pix, d = 1): Pix {
   const p = full.clone();
   const cut = Math.floor(p.h * 0.55);
   const plate = new Set(PLATE);
@@ -947,7 +957,7 @@ export function halfRaised(full: Pix): Pix {
     for (let x = 0; x < p.w; x++) {
       const i = y * p.w + x;
       if (!p.px[i]) continue;
-      if (y < cut + Math.round(Math.sin(x * 0.5) * 2 + Math.sin(x * 0.21) * 2)) {
+      if (y < cut + Math.round((Math.sin((x * 0.5) / d) * 2 + Math.sin((x * 0.21) / d) * 2) * d)) {
         p.px[i] = 0;
         continue;
       }
@@ -960,17 +970,38 @@ export function halfRaised(full: Pix): Pix {
       }
       const ci = CHITIN.indexOf(c);
       if (ci > 0) p.px[i] = 0x1000000 | CHITIN[ci - 1];
+      // (a 4× look keeps none of our ramps: raw and a step darker, a little toward the sinew's red)
+      else if (d > 1) p.px[i] = 0x1000000 | (Math.round(((c >> 16) & 255) * 0.8) << 16) | (Math.round(((c >> 8) & 255) * 0.72) << 8) | Math.round((c & 255) * 0.74);
     }
-  // the raw edge of the cut: wet sinew, and shards of ice forming along it
-  for (let x = 0; x < p.w; x++) {
+  // the raw edge of the cut: wet sinew, and shards of ice forming along it (drawn fine, a sinew lip two texels deep and
+  // shards three texels wide at the root, tapering)
+  // (every column's top first: a shard drawn into the next columns isn't the cut)
+  const tops = Array.from({ length: p.w }, (_, x) => {
     let y = 0;
     while (y < p.h && !p.px[y * p.w + x]) y++;
-    if (y >= p.h || y < 2) continue;
-    p.set(x, y, SINEW[(x & 1) + 2]);
-    if (hash2(x, 3, 157) < 0.18) {
-      const h = 2 + Math.floor(hash2(x, 4, 157) * 4);
-      for (let j = 1; j <= h; j++) p.set(x, y - j, j === h ? ICE[3] : ICE[2]);
-      p.set(x + 1, y - h + 1, INK);
+    return y;
+  });
+  for (let x = 0; x < p.w; x++) {
+    const y = tops[x];
+    if (y >= p.h || y < 2 * d) continue;
+    if (d === 1) {
+      p.set(x, y, SINEW[(x & 1) + 2]);
+      if (hash2(x, 3, 157) < 0.18) {
+        const h = 2 + Math.floor(hash2(x, 4, 157) * 4);
+        for (let j = 1; j <= h; j++) p.set(x, y - j, j === h ? ICE[3] : ICE[2]);
+        p.set(x + 1, y - h + 1, INK);
+      }
+      continue;
+    }
+    p.set(x, y, SINEW[((x >> 1) & 1) + 2]);
+    p.set(x, y + 1, SINEW[((x >> 1) & 1) + 1]);
+    if (x % d === 0 && hash2(x / d, 3, 157) < 0.18) {
+      const h = (2 + Math.floor(hash2(x / d, 4, 157) * 4)) * d;
+      for (let j = 1; j <= h; j++) {
+        const wd = Math.max(1, Math.round(3 * (1 - j / h) + 0.5));
+        for (let k = 0; k < wd; k++) p.set(x + k, y - j, k === 0 || j > h - 2 ? ICE[3] : ICE[2]);
+        p.set(x + wd, y - j, INK);
+      }
     }
   }
   return p;
