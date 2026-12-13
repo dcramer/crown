@@ -51,7 +51,7 @@ Two passes that didn't land:
 
 ## 2. The player's-seat pass: what else only fog shows
 
-I shot the same played game again with the HUD on, at its own frame loop: the base at 4:00 and 8:40 (night), the
+I shot the same played game again with the HUD on (the minimap on the live frame loop): the base at 4:00 and 8:40 (night), the
 front at 12:40 by day and 18:20 at night, a remembered enemy base, and the 1× view. Findings, worst first:
 
 1. **The fog's edge.** *Done, above.*
@@ -75,7 +75,7 @@ shot only the barracks' stages. Next round's first candidate.
 
 | | |
 |---|---|
-| Our gunner at the veil's edge at night, this build | ![](seat-night-edge.png) |
+| A Gnash gunner in our sight at the veil's edge at night, this build | ![](seat-night-edge.png) |
 | A remembered Gnash base, 12:40 | ![](seat-remembered.jpg) |
 | The minimap on the live loop, every 100 ms at 8:40 (night) | ![](seat-minimap.jpg) |
 | The scaffold stage of an Empire site at night, blown up 2× | ![](seat-site.png) |
