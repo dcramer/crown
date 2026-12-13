@@ -229,7 +229,7 @@ Two routes, by what each needs. Neither repaints the ground.
     at the art pixel, over the shader's fine pass.
   - It now draws only the faces and their cut corners, and leaves the ground round them to the shader.
 
-The ripple on rivers (r30) is not in this pass.
+The ripple on rivers (r30) is not in this pass (dropped until a frame shows a real problem).
 
 `tools/audit/ground-plate.mjs` has a `range` spot (the 15 by 9 tiles deepest in rock) and `--at map:name:x:z` for
 spots of your own (the doodads': `tithe:ruin:20:130`, `tithe:crater:207:189`, `wheel:wheel:256:257`,
@@ -257,3 +257,31 @@ Plates (main on the left, this build on the right, minute 8, seed 7):
 The doodads add one draw and about 0.1 ms of GPU where they are thickest. A screen of mountains costs about 0.07 ms a
 frame. Startup is unchanged: the patterns are worked a few ms a frame after the first. Gates passed: typecheck,
 determinism:ban, sim:boundary.
+
+## The cliff's rim on the fine grid (2026-12-13)
+
+The snow lip along a cliff's top stepped in 4-texel blocks beside the crisp face (r30). The rim's wander down each
+column (`rimO`) and its lip's top jumped a whole pixel from one run of columns to the next, so the 1× lip stood in
+blocks and the fine lip in `cliffTile`, reading both a column at a time, followed it.
+
+- Both are eased over three columns either side when they are made, and the fine lip reads them between columns.
+- Above the fine lip, a pixel the 1× drew as lip or face takes the plateau's ground from the nearest pixel above.
+  It used to keep the 1× lip, which showed through in steps.
+
+The lip and the turf under it now run as one wandering line on every theme, at 4× and 6×, day and night.
+
+Plates (main on the left, this build on the right, minute 8, seed 7):
+
+- `rim-6x-day.png`, `rim-6x-night.png`, `rim-4x-day.png`, `rim-4x-night.png`: the longest south-facing cliff on the
+  Ashen Hearth, the Winterfold, the Vale and the Tithefields.
+- `rim-6x-day-detail.png` (×3): the Winterfold's lip, and the Hearth's.
+
+### Checks
+
+| | main | this build |
+|---|---|---|
+| Perf, `perf-scene --scale 6 --uncapped`, the Vale, three runs alternated, load 85 to 120 | 35.8 fps, 25.2 ms main-thread work, GPU 1.62 ms | 38.6 fps, 23.5 ms, GPU 1.60 ms |
+| Game page CPU to the first frame, load about 85 | median 5.25 s | median 5.18 s |
+
+Nothing changed on the frame's path (the rim is painted once, with the cliff's tiles). The box was heavily loaded, so the
+fps difference is noise. Gates passed: typecheck, determinism:ban, sim:boundary.
