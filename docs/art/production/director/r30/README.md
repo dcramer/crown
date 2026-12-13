@@ -37,18 +37,21 @@ same moment and side by side.
    - Units hold, but the ground stops telling you anything: where a road runs, where the wood starts, whose ground is
      whose.
    - At night the same cast pushes the Vale violet.
-3. **The snowy crowns' shade is near black.** On the Winterfold the lit half of each crown is snow and the shaded half a
+3. **The snowy crowns' shade is near black.** *Done.* On the Winterfold the lit half of each crown is snow and the shaded half a
    solid dark mass with no leaves in it. Against white ground every wood reads as black voids, the heaviest thing in
    any Winterfold frame.
-4. **Trunks are still 1×.** Under every 4× crown, a trunk is a flat two-tone bar in 6 px steps, with a square foot.
+4. **Trunks are still 1×.** *Done.* Under every 4× crown, a trunk is a flat two-tone bar in 6 px steps, with a square foot.
    They're at every wood's edge, on every map. The crown's 4× art is drawn over the doubled 1× stamp, and the trunk
    is the part of that stamp left showing.
-5. **The ground is still 1× in places.** This is the painter's, so *routed to the maps session*:
+5. **The ground was still 1× in places.** This is the painter's, so it was *routed to the maps session*. *Done there, in
+   a09c8f6a* (docs/art/production/ground-4x):
    - yards and trampled pads under buildings, with 6 px stair edges and a fringe of loose 1× pixels;
    - the lips of cliffs and high ground;
    - trees' cast shadows on snow;
-   - the ripple on rivers;
    - the edges of large patches (dirt on grass, earth on snow).
+
+   The river's ripple was listed too, wrongly. At 4× its crests are cut at the frame's texel (cdf11c15). What read as
+   blocks was its broad bands of tone.
 
 **Fine as they are:**
 - team rings, which carry the sides at night and in storms as intended;
@@ -108,6 +111,62 @@ Main (left, with rain 1 already landed) and this (right):
 | This | 65.0, 68.8 | 13.9, 13.1 ms | 1.61, 1.63 ms |
 
 Even: three constants in the shader. The work swings with the load; nothing on the CPU changed.
+
+## 3. Leaves in the snowy crowns' shade
+
+`pixel/trees.ts`. Under snow, the lit half of a crown goes white, so only the ramp's darkest steps were left for the
+rest. Two changes:
+- `crownHi` lifts the leaves the snow leaves showing by one step;
+- the snowy ramp is dimmed to 0.9, not 0.72.
+
+The shaded half of a crown now has leaf clusters in it, and a wood on snow reads as trees, not holes. It is still the
+darkest mass in a Winterfold frame, as a wood should be.
+
+Main (left) and this (right):
+
+| | |
+|---|---|
+| A staged fight at a wood on the Winterfold, by day | ![](crowns-winter-day.png) |
+| The same at 2× | ![](z-crowns.png) |
+| By night (with 4's trunks) | ![](trees-winter-night.png) |
+
+## 4. Trunks at 4×
+
+`pixel/trees.ts`. The trunks had no 4× art. A broadleaf's and a pine's 4× art was drawn over the doubled 1× stamp, trunk
+included. Now the stamp is doubled from before the trunk went on, and the 4× art draws its own:
+- `trunkHi`: a column that narrows as it rises, flares at the foot into root wedges, and has wobbling edges, furrows and
+  four bark steps lit from the left;
+- `limbHi`: on the big broadleaves, two tapered limbs into the crown, lit on their upper side.
+
+The 1× stamp is unchanged.
+
+Main (left) and this (right):
+
+| | |
+|---|---|
+| A wood's edge by a village on the Vale, by day | ![](trunks-vale-day.png) |
+| The same at 2× | ![](z-trunks-vale.png) |
+| A wood on the Winterfold, by day (with 3) | ![](trees-winter-day.png) |
+| The same at 2× | ![](z-trunks-winter.png) |
+
+Each kind of tree, plain and under snow, drawn in Node:
+
+![](trunks-sheet.png)
+
+## Checks for 3 and 4
+
+The trees' 4× art changes; the atlas, its batch and its cells don't.
+- `--wood --map winter` stalled under load, with no output after 2 h 40 min.
+- So both fixes were measured together on the standard fight on the Winterfold, which has trees at its edges:
+  `--map winter --scale 6 --uncapped`, alternated, two runs each, load 35 down to 31.
+
+| | fps | Work | GPU | Sprite batches | Draws |
+|---|---|---|---|---|---|
+| Main | 78.0, 65.0 | 11.6, 14.0 ms | 1.47, 1.47 ms | 0.28, 0.34 ms | 52, 48 |
+| This | 72.3, 63.6 | 12.6, 14.4 ms | 1.47, 1.49 ms | 0.30, 0.34 ms | 51, 49 |
+
+Even on the GPU and in the batches. The work gap is in the sim step (7.05 against 6.21 ms in the first pair), which
+neither fix touches.
 
 ## The audit's frames
 

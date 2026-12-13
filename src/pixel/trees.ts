@@ -62,6 +62,75 @@ export function trunk(p: Pix, cx: number, foot: number, h: number, w: number, ba
 }
 
 /**
+ * `trunk` at HI texels an art pixel, over the same rows and columns: a column that narrows a little as it rises and
+ * flares into roots at the foot, its bark in broken furrows, lit on its left. Doubled from 1×, every trunk under a 4×
+ * crown was a flat two-tone bar in 6 px steps with a square foot (docs/art/production/director/r30).
+ */
+export function trunkHi(q: Pix, cx: number, foot: number, h: number, w: number, bark: Ramp, seed: number) {
+  const D = HI,
+    mid = (cx - Math.floor(w / 2) + cx + Math.ceil(w / 2)) / 2,
+    CX = mid * D,
+    top = (foot - h) * D,
+    base = (foot + 1) * D;
+  const half = (w * D) / 2;
+  for (let Y = top; Y < base; Y++) {
+    const t = (Y - top) / (base - top);
+    const flare = t ** 4 * D * 1.1;
+    const hw = half * (0.86 + 0.14 * t) + flare;
+    for (let X = Math.floor(CX - hw - 1); X <= Math.ceil(CX + hw + 1); X++) {
+      const wob = (hash2(Math.floor(Y / 3), X < CX ? 0 : 1, seed + 601) - 0.5) * 1.2;
+      if (Math.abs(X + 0.5 - CX) > hw + wob) continue;
+      const u = (X + 0.5 - (CX - hw)) / (2 * hw);
+      const run = hash2(Math.floor((X - CX + Math.sin(Y * 0.3 + X) * 0.8) / 2), Math.floor(Y / 5), seed + 602);
+      // four steps across the round of it, furrows a step or two down, a ridge a step up on the lit side
+      let k = u < 0.22 ? 3 : u < 0.5 ? 2 : u < 0.8 ? 1 : 0;
+      if (run < 0.28) k -= 1;
+      else if (run > 0.86 && u < 0.55) k += 1;
+      if (Y >= base - 2) k = Math.min(k, 1);
+      q.set(X, Y, bark[Math.max(0, Math.min(bark.length - 1, k))]);
+    }
+  }
+  // roots: short tapering wedges along the ground either side, lit on top
+  for (const side of [-1, 1]) {
+    const len = D * (1 + hash2(side, 3, seed + 603) * 1.2);
+    const from = CX + side * (half - 1);
+    for (let i = 0; i <= len + half * 0.3; i++) {
+      const X = Math.round(from + side * i),
+        tt = i / (len + half * 0.3),
+        rh = Math.max(1, Math.round((1 - tt) * D * 0.9));
+      for (let j = 0; j < rh; j++) {
+        const Y = base - 1 - j + Math.round(tt * 1.5);
+        if (Y < 0 || Y >= q.h || X < 0 || X >= q.w) continue;
+        q.set(X, Y, j === rh - 1 ? bark[side < 0 ? 3 : 2] : j === 0 ? bark[0] : bark[1]);
+      }
+    }
+  }
+}
+
+/** A limb at HI from art pixel (x0, y0) to (x1, y1), tapering from `w0` texels to `w1`, lit on its upper side. */
+export function limbHi(q: Pix, x0: number, y0: number, x1: number, y1: number, w0: number, w1: number, bark: Ramp) {
+  const D = HI,
+    ax = (x0 + 0.5) * D,
+    ay = (y0 + 0.5) * D,
+    bx = (x1 + 0.5) * D,
+    by = (y1 + 0.5) * D;
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      x = ax + (bx - ax) * t,
+      y = ay + (by - ay) * t,
+      r = (w0 + (w1 - w0) * t) / 2;
+    for (let Y = Math.floor(y - r); Y <= Math.ceil(y + r); Y++)
+      for (let X = Math.floor(x - r); X <= Math.ceil(x + r); X++) {
+        const dy = Y + 0.5 - y,
+          dx = X + 0.5 - x;
+        if (dx * dx + dy * dy > r * r) continue;
+        q.set(X, Y, bark[dy - dx < -r * 0.6 ? 3 : dy - dx > r * 0.6 ? 0 : 1]);
+      }
+  }
+}
+
+/**
  * A broadleaf crown: the union of round clumps gives its outline, and each clump is lit as a lump of its own, the
  * one standing highest at a pixel deciding its light, so the crown reads as heaped masses of leaves with creases
  * between them (lit as one sphere, every crown in a wood was the same lit cap in a dark ring: bubble wrap, the user's
@@ -289,6 +358,9 @@ export function crownHi(p: Pix, clumps: [number, number, number][], ramp: Ramp, 
           p.set(X, Y, !under && (base[k] > 0.62 || X < W / 2) ? SNOW_LIT : SNOW_SHADE);
           continue;
         }
+        // the leaves the snow leaves showing are a step lighter: the lit clusters all went to snow, and only the
+        // ramp's darkest steps were left, a solid near-black half to every crown against white ground
+        if (f > 0) f++;
       }
       p.set(X, Y, ramp[Math.max(0, Math.min(N, f))]);
     }
@@ -561,35 +633,56 @@ function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; 
   const p = new Pix(W, H);
   const lift = opts.lift ?? 6;
   if (opts.shadow) castShadow(p, AX + 4, AY, r * 0.85, r > 6 ? 3 : 2);
+  const under = p.clone();
+  const tw = r > 6 ? 3 : 2;
   if (opts.trunk) {
-    trunk(p, AX, AY, lift + 3, r > 6 ? 3 : 2, CANOPY.bark);
+    trunk(p, AX, AY, lift + 3, tw, CANOPY.bark);
     // a fork into the crown, so a lone tree has a silhouette under its leaves
     if (r > 6) {
       p.line(AX - 1, AY - lift - 2, AX - 3, AY - lift - 5, CANOPY.bark[1]);
       p.line(AX + 1, AY - lift - 2, AX + 3, AY - lift - 6, CANOPY.bark[0]);
     }
   }
-  const under = p.clone();
   const clumps = clumpsFor(seed, r, lift);
   const c = new Pix(W, H);
   crown(c, clumps, ramp, 40 + seed * 7);
   if (opts.snow) snowOn(c, ramp, 50 + seed);
   p.blit(c, 0, 0);
-  return { pix: p, ax: AX, ay: AY, hi: hiOf(under, (q) => crownHi(q, clumps, ramp, 40 + seed * 7, opts.snow)) };
+  return {
+    pix: p,
+    ax: AX,
+    ay: AY,
+    hi: hiOf(under, (q) => {
+      if (opts.trunk) {
+        trunkHi(q, AX, AY, lift + 3, tw, CANOPY.bark, seed);
+        if (r > 6) {
+          limbHi(q, AX - 1, AY - lift - 2, AX - 3, AY - lift - 5, HI * 1.4, HI * 0.7, CANOPY.bark);
+          limbHi(q, AX + 1, AY - lift - 2, AX + 3, AY - lift - 6, HI * 1.4, HI * 0.7, CANOPY.bark);
+        }
+      }
+      crownHi(q, clumps, ramp, 40 + seed * 7, opts.snow);
+    }),
+  };
 }
 
 /** A pine: `top` is the spire's row (0 the tallest), `halfW` its spread, `tiers` its boughs. */
 function pine(top: number, halfW: number, ramp: Ramp, seed: number, standing: boolean, snow = false, tiers = 4): Stamp {
   const p = new Pix(W, H);
   const stem = top > 14 ? 2 : 4;
-  if (standing) {
-    castShadow(p, AX + 3, AY, halfW * 0.8, 2.5);
-    trunk(p, AX, AY, stem, 2, CANOPY.bark);
-  }
+  if (standing) castShadow(p, AX + 3, AY, halfW * 0.8, 2.5);
   const under = p.clone();
+  if (standing) trunk(p, AX, AY, stem, 2, CANOPY.bark);
   const draw = (q: Pix, d: number) => conifer(q, AX, top, AY - (standing ? stem - 1 : 2), halfW, ramp, seed, tiers, snow, d);
   draw(p, 1);
-  return { pix: p, ax: AX, ay: AY, hi: hiOf(under, (q) => draw(q, HI)) };
+  return {
+    pix: p,
+    ax: AX,
+    ay: AY,
+    hi: hiOf(under, (q) => {
+      if (standing) trunkHi(q, AX, AY, stem, 2, CANOPY.bark, seed);
+      draw(q, HI);
+    }),
+  };
 }
 
 /** A stamp's `hi`: what lies under the tree (trunk, shadow) our pixels blown up, and `draw` over it at HI. */
@@ -607,11 +700,11 @@ export function hiOf(under: Pix, draw: (q: Pix) => void) {
 /**
  * The crowns' ramps. Under snow a little darker: the winter theme turns a crown's lit greens to snow, and with the
  * snow now laid on the boughs a whole pinewood went one grey; spruce under its own snow reads as a wood. (At 0.68
- * the Winterfold's woods went to ink at 1×, darker than the men walking past them.)
+ * the Winterfold's woods went to ink at 1×, darker than the men walking past them; at 0.72 the 4× crowns' leaves.)
  */
 function canopy(snow: boolean) {
   if (!snow) return CANOPY;
-  const dim = (r: Ramp) => r.map((c) => (Math.round(((c >> 16) & 255) * 0.72) << 16) | (Math.round(((c >> 8) & 255) * 0.72) << 8) | Math.round((c & 255) * 0.72));
+  const dim = (r: Ramp) => r.map((c) => (Math.round(((c >> 16) & 255) * 0.9) << 16) | (Math.round(((c >> 8) & 255) * 0.9) << 8) | Math.round((c & 255) * 0.9));
   return { ...CANOPY, broadleaf: dim(CANOPY.broadleaf), conifer: dim(CANOPY.conifer), olive: dim(CANOPY.olive), olivePine: dim(CANOPY.olivePine) };
 }
 
