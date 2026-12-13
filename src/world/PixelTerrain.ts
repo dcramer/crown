@@ -232,6 +232,10 @@ export class PixelTerrain {
   spriteArt = '';
   readonly spriteKinds: { id: string; st: Stamp; raw: boolean }[] = [];
   private spriteOf = new Map<Stamp, number>();
+  private addSprite(id: string, st: Stamp, raw: boolean) {
+    this.spriteOf.set(st, this.spriteKinds.length);
+    this.spriteKinds.push({ id, st, raw });
+  }
   readonly spriteAt = new Map<number, number[]>();
   /** Bumped whenever `spriteAt` changes. */
   spriteVersion = 0;
@@ -427,10 +431,7 @@ export class PixelTerrain {
     });
     this.logs = logStamps().map(stampOf);
     if (spriteProps) {
-      const kind = (id: string, st: Stamp, raw: boolean) => {
-        this.spriteOf.set(st, this.spriteKinds.length);
-        this.spriteKinds.push({ id, st, raw });
-      };
+      const kind = (id: string, st: Stamp, raw: boolean) => this.addSprite(id, st, raw);
       const winter = map.theme === 'winter';
       this.spriteArt = SPRITE_ART[map.theme];
       treeStamps(winter).forEach((st, i) => kind(`tree-${i}`, st, true));
@@ -439,6 +440,11 @@ export class PixelTerrain {
         W[set].forEach((st, i) => kind(`${set}-${i}`, st, true));
       this.boulders.forEach((st, i) => kind(`boulder-${i}`, st, false));
       this.fieldStones.forEach((st, i) => kind(`fieldStone-${i}`, st, false));
+      // the field's other upright props stand as sprites too: painted into the ground they stayed at 1×, in 6 px
+      // blocks beside the 4× art (docs/art/production/director/r28)
+      this.stumps.forEach((st, i) => kind(`stump-${i}`, st, false));
+      this.logs.forEach((st, i) => kind(`log-${i}`, st, false));
+      this.bushes.forEach((st, i) => kind(`bush-${i}`, st, false));
     }
     {
       const d = groundDetailStamps();
@@ -448,6 +454,7 @@ export class PixelTerrain {
         for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
         return stampOf(q);
       });
+      if (spriteProps) this.shrubs.forEach((st, i) => this.addSprite(`shrub-${i}`, st, false));
       // a tuft in flower: a head on a few of its tallest blades
       this.blooms = d.tufts.flatMap((t, j) =>
         (map.theme === 'swamp' ? [0xc4c4b4, 0xd0ccb8, 0xb4b8a4] : FLOWERS).map((fc, h) => {
@@ -541,6 +548,10 @@ export class PixelTerrain {
     this.buildSoft();
     this.buildNear();
     this.placeDecor();
+    // the doodads that stand (fences, the village's clutter, cairns …), each stamp once, as sprites
+    if (spriteProps)
+      for (const list of this.decor.values())
+        for (const e of list) for (const d of [e.d, e.dry?.d]) if (d?.stand && !this.spriteOf.has(d)) this.addSprite(`doodad-${this.spriteKinds.length}`, d, !!e.lit);
     this.spanBridges();
     this.underpaint();
     // paint in chunks, none yet: whatever the first frame shows is painted then (`update`), the rest
@@ -3417,7 +3428,7 @@ export class PixelTerrain {
       const l = (r * 0.3 + g * 0.59 + b * 0.11) * 0.68;
       p.px[i] = 0x1000000 | (Math.round(l + 10) << 16) | (Math.round(l + 5) << 8) | Math.round(l);
     }
-    return { pix: p, ax: st.ax, ay: st.ay };
+    return { pix: p, ax: st.ax, ay: st.ay, stand: true };
   }
 
   /** Each bridge's reach from its centre to the first dry tile either way (its `len` stops short where the river runs wide). */

@@ -439,6 +439,8 @@ export interface Doodad {
   pix: Pix;
   ax: number;
   ay: number;
+  /** Stands up off the ground (a fence, a post, a cairn): drawn as a sprite sorted with the units, as trees are. */
+  stand?: boolean;
 }
 
 /**
@@ -597,7 +599,7 @@ function fence(broken: boolean): Pix {
 
 /** Fence lengths, sound and broken. */
 export function fenceStamps(): Doodad[] {
-  return [fence(false), fence(false), fence(true)].map((pix) => ({ pix, ax: 8, ay: 14 }));
+  return [fence(false), fence(false), fence(true)].map((pix) => ({ pix, ax: 8, ay: 14, stand: true }));
 }
 
 /** Village clutter: a broken cart, sacks and barrels, a signpost, a tattered standard. */
@@ -674,7 +676,7 @@ export function villageStamps(): { cart: Doodad; sacks: Doodad; post: Doodad; st
         q.set(x, y, x < 6 ? RAG[2] : x > 9 ? RAG[0] : RAG[1]);
       }
   }, PROP_EDGE);
-  return { cart: { pix: cart, ax: 16, ay: 18 }, sacks: { pix: sacks, ax: 8, ay: 15 }, post: { pix: grounded(post), ax: 9, ay: 21 }, standard: { pix: standard, ax: 7, ay: 26 } };
+  return { cart: { pix: cart, ax: 16, ay: 18, stand: true }, sacks: { pix: sacks, ax: 8, ay: 15, stand: true }, post: { pix: grounded(post), ax: 9, ay: 21, stand: true }, standard: { pix: standard, ax: 7, ay: 26, stand: true } };
 }
 
 /** A milestone by a road: a short upright stone, notched, mossy at the foot. */
@@ -690,7 +692,7 @@ export function milestoneStamp(): Doodad {
   }, PROP_EDGE);
   p.set(6, 12, L3);
   p.set(7, 13, L2);
-  return { pix: p, ax: 8, ay: 14 };
+  return { pix: p, ax: 8, ay: 14, stand: true };
 }
 
 /**
@@ -819,7 +821,7 @@ export function fieldWallStamps(): { ew: Doodad[]; ns: Doodad[] } {
 export function cairnStamp(seed = 0): Doodad {
   const p = new Pix(16, 16);
   rockHeap(p, [[8, 12.5, 5, 2.6, 90 + seed], [7.5, 9.5, 3.8, 2.2, 91 + seed], [8.5, 7, 2.8, 1.8, 92 + seed], [13, 13.6, 2, 1.4, 93 + seed]], 0.06, PROP_EDGE, true);
-  return { pix: grounded(p), ax: 8, ay: 15 };
+  return { pix: grounded(p), ax: 8, ay: 15, stand: true };
 }
 
 /** A fallen column of weathered sandstone: its drums lying where they rolled, fluted and rounded, and the stump of its base. */
@@ -900,7 +902,7 @@ export function peatStackStamp(seed: number): Doodad {
     q.rect(4, 7, 3, 2, PEAT[3]);
     q.rect(4, 9, 3, 1, PEAT[2]);
   }, PROP_EDGE);
-  return { pix: grounded(p), ax: 8, ay: 15 };
+  return { pix: grounded(p), ax: 8, ay: 15, stand: true };
 }
 
 /**
@@ -939,7 +941,7 @@ export function stoneRowStamp(seed: number): Doodad {
   }
   rockHeap(p, stones, 0.06, PROP_EDGE, true);
   for (const [x, y] of stones) moss(p, Math.round(x) - 2, Math.round(y) - 1, 2);
-  return { pix: grounded(p), ax: 24, ay: 16 };
+  return { pix: grounded(p), ax: 24, ay: 16, stand: true };
 }
 
 /**
