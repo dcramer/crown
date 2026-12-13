@@ -32,6 +32,7 @@ import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
 import { HAUL, haulFrames, haulFrames2x } from './haul';
+import { withHalf } from './halfLevel';
 import { double, down, genAnchor, genBuilding, genDensity, genPaint, genSite, genSiteDrawn, genUnit, genWork, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
@@ -60,7 +61,7 @@ function makeTexture(c: HTMLCanvasElement) {
  * `paint(r, i)`, where given, names frame (r, i)'s team paint: those texels are written at alpha 254, which the
  * unit shader passes on to the screen grade so it keeps their colour whatever their hue (render/Renderer.ts).
  */
-function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?: (r: number, i: number) => Uint8Array | null): Sheet {
+function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?: (r: number, i: number) => Uint8Array | null, half = true): Sheet {
   const rows = frames.length,
     cols = frames[0].length;
   const fw = frames[0][0].w,
@@ -79,12 +80,15 @@ function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?
     }),
   );
   ctx.putImageData(id, 0, 0);
-  return { tex: makeTexture(c), canvas: c, fw, fh, cols, rows, ax, ay };
+  const tex = makeTexture(c);
+  if (half) withHalf(tex, c, id.data);
+  return { tex, canvas: c, fw, fh, cols, rows, ax, ay };
 }
 
 /** A gen sheet (genArt.ts): our geometry, read from the frames at 1× (`d` texels a pixel), wearing the fine texture. */
 function genSheet(hi: Pix[][], team: number, ax: number, ay: number, d = 2): Sheet {
-  const lo = sheetFrom(hi.map((r) => r.map((p) => down(p, d))), team, ax, ay);
+  // (the 1× read's texture is dropped for the fine one: no half level for it)
+  const lo = sheetFrom(hi.map((r) => r.map((p) => down(p, d))), team, ax, ay, undefined, false);
   return { ...lo, tex: sheetFrom(hi, team, ax * d, ay * d, team < NEUTRAL ? (r, i) => genPaint(hi[r][i]) : undefined).tex };
 }
 
@@ -414,6 +418,7 @@ function sootTexture(sheet: Sheet, stage: number, wounds?: typeof rimeWounds): T
       onOurGrid(sheet, id.data, d, (lo) => wounds(lo, sheet.fw, sheet.fh, stage));
       ctx.putImageData(id, 0, 0);
       t = makeTexture(c);
+      withHalf(t, c, id.data);
       cache.set(key, t);
       return t.clone();
     }
@@ -508,6 +513,7 @@ function sootTexture(sheet: Sheet, stage: number, wounds?: typeof rimeWounds): T
       });
     ctx.putImageData(id, 0, 0);
     t = makeTexture(c);
+    withHalf(t, c, id.data);
     cache.set(key, t);
   }
   const clone = t.clone();
