@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILDINGS, NEUTRAL, VEIN } from '../src/core/defs';
+import { BUILDINGS, NEUTRAL, VEIN, buildingDef } from '../src/core/defs';
 import { Building } from '../src/entities/Building';
 
 /** Side 0's home works, crewed by its four starting workers. */
@@ -29,7 +29,8 @@ test('a crewed works pays from its vein: what the side earns is what the vein lo
     paid0 = p.stats.gold;
   s.step(10);
   const drawn = g0 - works.gold;
-  const def = BUILDINGS.mineworks;
+  // (the Night Elms' own works: their Entangled Vein yields more than the shared one)
+  const def = buildingDef('wild', 'mineworks');
   const pace = (def.yields!.gold ?? 0) + (def.crewYield!.gold ?? 0) * def.crew!;
   assert.ok(Math.abs(drawn - pace * 10) <= pace * 1.01, `drew ${drawn} in 10 s at ${pace}/s`);
   const earned = p.stats.gold - paid0;
