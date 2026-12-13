@@ -1,4 +1,4 @@
-# The ground's cliffs and bridges at 4× (2026-12-10)
+# The ground at 4×: cliffs, bridges and the open ground (2026-12-10)
 
 From the field audit's item 5 (`director/r23/field-audit/`): the towns and the men are drawn at 32 texels a world unit,
 but the ground and everything painted into it at 8 (the shader's EPX smooths it to 16). Cliffs and bridges show it most.
@@ -114,3 +114,40 @@ That is a second or so of work at 3 ms a frame, beside the painter's 5, done wit
 `terrain.paintAll()` (captures, perf-scene) finishes it too. Tests and bans: typecheck, `npm test` 344/344,
 determinism:ban, sim:boundary. The smoke run passes everything but `startup: game` (4.7 s against the 4.5 s cap at
 load 45, which main's 4.89 s median above fails too).
+
+## The open ground: a fine layer in the shader (2026-12-13)
+
+After the cliffs, bridges, walls, trees and towns went to 4×, plain grass, soil and snow were the coarsest thing at the
+opening zoom: each art pixel a block of 4×4 frame texels, broken only into 2-texel quarters by the shader's EPX and
+grain (the pass for density 2). With no repaint and no second layer, the ground shader now draws the open ground at the
+frame's own texel where the frame has 4 texels an art pixel (`dFdx < 0.375`, scales 4 and up), all from the painted
+colours:
+
+- **Edges:** where two neighbours agree and this pixel doesn't (the EPX test), the corner is cut a texel at a time, so a
+  lane's or a yard's stepped edge reads as a 1-texel diagonal instead of a 2-texel one. The outlines are the painter's.
+- **Mottle:** where a pixel meets a like shade, its border texels take that shade now and then, so the squares go
+  ragged instead of reading as blocks.
+- **Detail, by colour, only inside an area** (a pixel like at least two of its neighbours, so stamps, props and
+  outlines stay clean), gathering in patches (value noise at 37 and 11 texels) and more on the darker shades:
+  - the sward (olive): tufts of two to four blades a texel wide, fanning, lit tips over shaded stems, on a jittered grid;
+  - soil (warm): pebbles a texel to three wide, lit over their shadow, and the odd pit;
+  - snow (pale, grey): short wind ripples, a lit crest over a blue-grey lee.
+
+Every pattern is hashed per texel (`hq`, a hash without `sin`, whose error repeats in bands at 16k texels across) on
+jittered cells, so nothing tiles. The day and night grades apply over it as before.
+
+Plates (main on the left, this build on the right; the base at minute 12, seed 7):
+
+- `ground-vale-6x-day.png`, `ground-vale-6x-night.png`, `ground-vale-4x-day.png`, `ground-vale-4x-night.png`;
+- `ground-winter-6x-day.png`, `ground-winter-6x-night.png`, `ground-winter-4x-day.png`, `ground-winter-4x-night.png`;
+- `ground-vale-meadow-6x-day.png` (open meadow), `ground-vale-6x-day-detail.png` (×3).
+
+### Checks
+
+| | main | this build |
+|---|---|---|
+| Perf, `perf-scene --scale 6 --uncapped`, three runs alternated, production builds, load 57 to 59 | 52.1 fps, 17.3 ms main-thread work, GPU 1.37 ms, up to 52 draws | 57.4 fps, 15.9 ms, GPU 1.50 ms, up to 49 draws |
+| Game page CPU to the first frame, four runs alternated, load 60 to 65 | median 5.09 s | median 5.07 s |
+
+The shader costs 0.12 ms of GPU a frame at 1080p; the frame rate and startup are within the noise, with no draw added.
+The painter's output is untouched (it's the shader alone). typecheck, determinism:ban, sim:boundary.

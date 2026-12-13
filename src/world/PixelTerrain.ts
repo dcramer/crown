@@ -572,6 +572,11 @@ export class PixelTerrain {
       fragmentShader: /* glsl */ `
         uniform sampler2D map; uniform float uTime; uniform vec3 uSea; varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        // (a texel's hash without sin: at 16k texels across, sin's error repeats in visible bands)
+        float hq(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        // value noise on hq, for where the ground's detail gathers and thins
+        float vn(vec2 p){ vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+          return mix(mix(hq(i), hq(i + vec2(1.0, 0.0)), u.x), mix(hq(i + vec2(0.0, 1.0)), hq(i + vec2(1.0, 1.0)), u.x), u.y); }
         void main() {
           vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
           vec4 c = texture2D(map, uv);
@@ -598,6 +603,82 @@ export class PixelTerrain {
             float len = 4.0 * (1.0 - abs(ph - 0.94) * 12.0);
             float on = step(0.88, ph) * step(ly, 0.5) * step(lx, len) * step(0.5, h(cell + 7.0));
             c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
+          } else if (dFdx(uv.x) * ${SIZE.toFixed(1)} < 0.375) {
+            // the frame draws 4 texels a ground pixel (Renderer.density 4, the towns' and men's pixel): the ground
+            // gets that pixel from its own colours, no repaint. A stepped edge cuts its corners a texel at a time;
+            // inside an area (a pixel like three of its neighbours) the ground breaks into texel grain, and by its
+            // colour grows blades (the sward), pebbles (soil) or glints (snow)
+            vec2 t = uv * ${SIZE.toFixed(1)};
+            vec2 p = floor(t);
+            vec2 f = (floor(fract(t) * 4.0) + 0.5) / 4.0;
+            vec2 s = sign(f - 0.5);
+            vec3 X = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 Y = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 Xo = texture2D(map, (p - vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 Yo = texture2D(map, (p - vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 dxy = X - Y, dxe = X - c.rgb, dyx = Y - Xo, dxy2 = X - Yo;
+            const float near = 0.0025;
+            vec2 T = floor(t * 4.0);
+            if (dot(dxy, dxy) < near && dot(dxe, dxe) > near * 1.5 && dot(dyx, dyx) > near && dot(dxy2, dxy2) > near) {
+              if (abs(f.x - 0.5) + abs(f.y - 0.5) > 0.49) c.rgb = X;
+            } else {
+              vec3 dX = X - c.rgb, dY = Y - c.rgb, dXo = Xo - c.rgb, dYo = Yo - c.rgb;
+              const float like = 0.004;
+              float n = step(dot(dX, dX), like) + step(dot(dY, dY), like) + step(dot(dXo, dXo), like) + step(dot(dYo, dYo), like);
+              // a pixel's square goes ragged where it meets a like neighbour of another shade (the mottle): its
+              // border texels take the neighbour's shade now and then
+              float ex = step(0.3, abs(f.x - 0.5)), ey = step(0.3, abs(f.y - 0.5));
+              float rr = hq(T + 0.7);
+              vec3 nb = ex > 0.5 && (ey < 0.5 || rr < 0.5) ? X : Y;
+              vec3 dn = nb - c.rgb;
+              if (ex + ey > 0.5 && rr < 0.4 && dot(dn, dn) < 0.012) c.rgb = nb;
+              if (n > 1.5) {
+                float warm = c.r - c.g, olive = c.g - c.b, hi = max(c.r, max(c.g, c.b)), sat = hi - min(c.r, min(c.g, c.b));
+                // where detail gathers: in patches, and more on a pixel darker than its neighbours (the sward's
+                // shade, the soil's ruts) than on a lighter one
+                float lum = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+                float shade = clamp((dot(X + Y + Xo + Yo, vec3(0.075, 0.1475, 0.0275)) - lum) * 12.0, -0.3, 0.3);
+                float gather = smoothstep(0.3, 0.8, vn(T / 37.0) * 0.7 + vn(T / 11.0 + 40.0) * 0.3 + shade);
+                if (warm < 0.04 && olive > 0.05) {
+                  // the sward: tufts of two to four blades a texel wide fanning out, the middle tallest, lit tips
+                  // over shaded stems, on a jittered grid
+                  vec2 cell = floor(T / vec2(6.0, 5.0));
+                  vec2 o = cell * vec2(6.0, 5.0) + floor(vec2(hq(cell + 1.3) * 4.0, hq(cell + 4.1) * 3.0)) + vec2(1.0, 3.0);
+                  vec2 l = T - o;
+                  if (hq(cell + 8.8) < gather * 0.75) {
+                    float up = -l.y;
+                    float mid = 3.0 + step(0.6, hq(cell + 2.9));
+                    float lh = 2.0 + step(0.4, hq(cell + 5.5)) - step(0.8, hq(cell + 6.6)) * 2.0;
+                    float rh = 2.0 + step(0.5, hq(cell + 7.4)) - step(0.85, hq(cell + 3.8)) * 2.0;
+                    // a side blade leans out a texel above its second row
+                    float x = l.x;
+                    float hgt = x == 0.0 ? mid : (x == -1.0 && up < 2.0) || (x == -2.0 && up >= 2.0) ? lh : (x == 1.0 && up < 2.0) || (x == 2.0 && up >= 2.0) ? rh : 0.0;
+                    if (hgt > 0.0 && up >= 0.0 && up < hgt) c.rgb = up >= hgt - 1.0 ? c.rgb * 1.08 + 0.012 : up == 0.0 ? c.rgb * 0.8 : c.rgb * 0.9;
+                  }
+                } else if (warm > 0.05) {
+                  // soil: a pebble here and there, one to three texels lit over their shadow, and dark pits
+                  vec2 cell = floor(T / 7.0);
+                  vec2 o = cell * 7.0 + floor(vec2(hq(cell + 2.2), hq(cell + 5.7)) * 5.0);
+                  vec2 l = T - o;
+                  float w = floor(hq(cell + 3.3) * 3.0);
+                  float pick = hq(cell + 9.1);
+                  if (pick < gather * 0.45 && l.x >= 0.0 && l.x <= w) {
+                    if (l.y == 0.0) c.rgb = c.rgb * 1.16 + 0.02;
+                    else if (l.y == 1.0) c.rgb *= 0.8;
+                  } else if (pick > 1.0 - gather * 0.3 && l == vec2(1.0, 1.0)) c.rgb *= 0.74;
+                } else if (sat < 0.08 && hi > 0.55) {
+                  // snow: short wind ripples, a lit crest over a blue-grey lee
+                  vec2 cell = floor(T / vec2(10.0, 5.0));
+                  vec2 o = cell * vec2(10.0, 5.0) + floor(vec2(hq(cell + 2.2) * 5.0, hq(cell + 5.7) * 3.0));
+                  vec2 l = T - o;
+                  float len = 3.0 + floor(hq(cell + 7.7) * 3.0);
+                  if (hq(cell + 9.1) < 0.45 && l.x >= 0.0 && l.x < len) {
+                    if (l.y == 0.0) c.rgb = min(vec3(1.0), c.rgb * 1.04 + 0.015);
+                    else if (l.y == 1.0 && l.x > 0.0) c.rgb *= vec3(0.93, 0.95, 0.98);
+                  }
+                }
+              }
+            }
           } else if (dFdx(uv.x) * ${SIZE.toFixed(1)} < 0.75) {
             // the frame draws 2 texels a ground pixel (Renderer.density 2, beside the 2× sprites): give the ground
             // that detail from its own colours, no repaint. Each quarter of a pixel looks at the neighbours on its
