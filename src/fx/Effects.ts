@@ -135,7 +135,13 @@ const DEN = 4;
  * heart, a scorched ring, a rim and blast rays, a lip of thrown earth, a few embers still glowing. Drawn at the units'
  * density, in art pixels (32 across) as the field measures them; the rim breaks in clumps of two texels.
  */
-function scorchTexture(n: number) {
+/** The char's steps, heart outward: heart, heart fleck, ring, ring fleck, rim, the lip's two, the embers' glow. */
+const CHAR = [0x2e261e, 0x3a2f24, 0x3c3024, 0x2e261e, 0x4c3e2e, 0x7a6850, 0x66563f, 0x6a2a12];
+/** In snow: wet earth at the heart, grey slush, and a lip of thrown snow a step brighter than the snow round it, so a
+ * blast reads as a crater blown in the snow, not a brown-grey smudge laid on it (director r32). */
+const CHAR_SNOW = [0x2c2a28, 0x3a3632, 0x5a5652, 0x46423e, 0x7c7a7a, 0xd2d6dc, 0xb4b8c0, 0x4a3022];
+
+function scorchTexture(n: number, C = CHAR) {
   const p = new Pix(n, n);
   const h = (v: number) => {
     const w = Math.sin(v * 127.1 + 311.7) * 43758.5453;
@@ -152,12 +158,12 @@ function scorchTexture(n: number) {
       const u = Math.hypot(dx, dy) / r;
       const cx = x >> 1,
         cy = y >> 1;
-      if (u < 0.45) p.set(x, y, h(cx * 31 + cy * 1.3) < 0.15 ? 0x3a2f24 : 0x2e261e);
-      else if (u < 0.75) p.set(x, y, h(cx + cy * 17) < 0.2 ? 0x2e261e : 0x3c3024);
+      if (u < 0.45) p.set(x, y, h(cx * 31 + cy * 1.3) < 0.15 ? C[1] : C[0]);
+      else if (u < 0.75) p.set(x, y, h(cx + cy * 17) < 0.2 ? C[3] : C[2]);
       // the rim ragged in clumps, not a one-texel checker (screen-door noise under every fight)
       else if (u < 1) {
-        if (h(cx * 7 + cy * 13) < 0.7 - (u - 0.75) * 0.8) p.set(x, y, 0x4c3e2e);
-      } else if (u < 1.3 && h(cx * 11 + cy * 5) < 0.55 - (u - 1) * 1.2) p.set(x, y, h(cx * 3 + cy * 29) < 0.5 ? 0x7a6850 : 0x66563f);
+        if (h(cx * 7 + cy * 13) < 0.7 - (u - 0.75) * 0.8) p.set(x, y, C[4]);
+      } else if (u < 1.3 && h(cx * 11 + cy * 5) < 0.55 - (u - 1) * 1.2) p.set(x, y, h(cx * 3 + cy * 29) < 0.5 ? C[5] : C[6]);
     }
   // blast rays thrown out past the rim, an art pixel wide and thinning
   for (let i = 0; i < 7; i++) {
@@ -167,14 +173,14 @@ function scorchTexture(n: number) {
       const w = Math.max(1, Math.round(k * (1 - (d / k - 9) / 6)));
       const px = Math.round(n / 2 + Math.cos(a) * d - w / 2),
         py = Math.round(n / 2 + Math.sin(a) * d * 0.87 - w / 2);
-      for (let j = 0; j < w * w; j++) p.set(px + (j % w), py + Math.floor(j / w), d < 12 * k ? 0x3c3024 : 0x4c3e2e);
+      for (let j = 0; j < w * w; j++) p.set(px + (j % w), py + Math.floor(j / w), d < 12 * k ? C[2] : C[4]);
     }
   }
   // embers: a hot texel in a duller one
   for (let i = 0; i < 5; i++) {
     const ex = Math.round((12 + h(i + 40) * 8) * k),
       ey = Math.round((12 + h(i + 50) * 8) * k);
-    for (let j = 0; j < 4; j++) p.set(ex + (j & 1), ey + (j >> 1), 0x6a2a12);
+    for (let j = 0; j < 4; j++) p.set(ex + (j & 1), ey + (j >> 1), C[7]);
     p.set(ex, ey, i & 1 ? 0xa04a1c : 0x8a3a18);
   }
   const t = new THREE.CanvasTexture(p.toCanvas());
@@ -267,6 +273,8 @@ export class Effects {
   private scorchTex = scorchTexture(32 * DEN);
   /** Under a fallen building: twice the size, drawn at it rather than doubled. */
   private scorchBig = scorchTexture(64 * DEN);
+  /** The same in snow (the Winterfold's snow and ice), made when first needed. */
+  private scorchSnow: THREE.Texture[] = [];
   private starBurnTex = starBurnTexture();
   /** The remains on the ground (bones, a wrought's oil and wreck) at the men's own pixel, 16 to the world unit (were 8). */
   private bonesTex = [1, 2, 3, 4].map((s) => stamp(bonesStamp(s)));
@@ -409,7 +417,7 @@ export class Effects {
     // bones into pale shards): soft canvas decals are re-drawn as pixel art at DEN texels per art pixel, the stamps
     // (scorch, bones) are pixel art already, at whatever density they were drawn
     const px = Math.max(4, Math.round(size * 8));
-    if (tex !== this.scorchTex && tex !== this.scorchBig && !this.bonesTex.includes(tex) && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
+    if (tex !== this.scorchTex && tex !== this.scorchBig && !this.scorchSnow.includes(tex) && !this.bonesTex.includes(tex) && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px * DEN);
     const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
@@ -419,7 +427,10 @@ export class Effects {
   scorch(pos: XYZ, size: number) {
     // a blast mark that stays half a minute and lets the ground through, so a body or a soldier on it still reads
     // 4 world units of char, or 8 under a fallen building
-    this.decal(size > 5 ? this.scorchBig : this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
+    const big = size > 5;
+    let tex: THREE.Texture = big ? this.scorchBig : this.scorchTex;
+    if (this.earth(pos.x, pos.z) === SNOW_SPRAY) tex = this.scorchSnow[+big] ??= scorchTexture((big ? 64 : 32) * DEN, CHAR_SNOW);
+    this.decal(tex, pos.x, pos.z, big ? 8 : 4, 30, 0.62);
   }
 
   private ground = (x: number, z: number) => Math.max(-0.05, this.map.heightAt(x, z));
