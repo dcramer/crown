@@ -581,7 +581,8 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // The Gnash: quick to raise, heavier boars, frailer bodies (docs/factions/tuskborn.md); the Rocket Shoulder breaks
   // armour, a slow heavy shot from further out (about the shared damage a second, all of it through armour)
   horn: {
-    melee: { hp: 66, armor: 1, time: 18 * T, armourClass: 'light', cost: C(360) },
+    // the Conscript at 330, not 360 (balance round 10: the Company's Triflemen out-shot a 360 line, horn–coin 34–62)
+    melee: { hp: 66, armor: 1, time: 18 * T, armourClass: 'light', cost: C(330) },
     ranged: { hp: 45, range: 5, piercing: 10, cooldown: 1.8 },
     cavalry: { hp: 100, armor: 3 },
     siege: { range: 7, splash: 1.6 },

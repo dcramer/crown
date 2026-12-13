@@ -157,7 +157,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | Key | Name | Role |
 |---|---|---|
 | `worker` | Drudge | Seeds blossoms, repairs, staffs Spirit Wells, captures broken foe buildings. Raises nothing else. |
-| `melee` | Conscript | Armour 1, Light (frail: blades and arrows bite ×1.15), trains 10% faster. |
+| `melee` | Conscript | Armour 1, Light (frail: blades and arrows bite ×1.15), trains 10% faster, 330 gold (the shared 450; 360 until balance round 10, when the Company's Triflemen out-shot the line). |
 | `ranged` | Rocket Shoulder → Rocket Spotter | The armour-breaker: 45 hp, range 5, a slow heavy shot (piercing 10 every 2 s) that ignores armour; hits fliers. The Spotter Training upgrade adds the usual +1 range and +3 sight. |
 | `cavalry` | Tusk Rider → Stealth Boar | 100 hp, armour 3; unseen until it strikes once sworn. |
 | `siege` | Hogtillery | Range 7, splash 1.6: shells a line from behind the Conscripts. |

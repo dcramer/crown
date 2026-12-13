@@ -631,6 +631,12 @@ People numbers only, on the Vale with no homage features, each round measured by
    - One cell past the line: horn–coin 34–62, which the dive moved from 39–57 (the Gnash's Hogtillery and the Company's Powder Cart both get dived; the Company's Triflemen reach them).
    - Income spread 22/32–34/28–33% at 5/10/20 real minutes. Pace: 3 timeouts in 1384 games, median 21.2–21.6 real minutes.
 
+20. **Round 10 continued, the Gnash: the Conscript costs 330 gold, not 360** (on 9f3692b8, whose sim is 1fafc1fd's; pooled over both windows).
+   - Why: horn–coin 34–62 was the one cell past the line. At 10 real minutes the Company fielded about 43 units to the Gnash's 14 fighters on even income and even losses: the Triflemen's pierce bites the Gnash's light Conscripts and Rocket Shoulders ×1.15, and the Gnash's answer, the plate Tusk Rider, waits on the Keep and the Stables and comes at about minute 19. The Gnash AI already counter-picks Riders (ai-design); they arrive too late. So the lever is the cheap masses the Gnash are built on.
+   - Result: Company 47.3%, Empire 48.9%, Gnash 51.7%, Rimeswarm 51.6%, Council 51.5%, Night Elms 49.0%; distance from 50: 10 (8 at item 19). horn–coin 34–62 → 36–52 (16–32 and 20–20 in the two windows), crown–horn 41–39 → 47–49, horn–rime 53–43 → 55–41. No cell past the line: the Vale meets the bar.
+   - The other lever measured beside it: the Conscript at 72 hp, not 66, at 360 gold. horn–coin fell to 4–28 (2–14 in each window, stopped early): tougher Conscripts made the Gnash worse against the Company, not better.
+   - Income spread 21–22/32–35/27–32% at 5/10/20 real minutes; the Night Elms earn least, which win shares say is fine. Pace: 4 timeouts in 1376 games, median 21.1–21.6 real minutes.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
