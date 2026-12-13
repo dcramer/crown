@@ -615,6 +615,7 @@ People numbers only, on the Vale with no homage features, each round measured by
    - Pooled (σ about 2.3): Company 45.6%, Empire 49.8%, Gnash 48.4%, Rimeswarm 53.1%, Council 53.9%, Night Elms 49.2%. Every people inside 45–55; distance from 50: 14 (17 at item 16).
    - Rime–coin 17–31 → 51–45 and horn–rime 59–35 → 51–44: both were the Rimeswarm AI's.
    - One pairing past the line: wild–well 28–60, with ai-design. Three rules probes left it where it was: the Lobber's splash (item 13), the Night Elms' vein at 10.5 (34–62, and crown–wild 6–34), the Mech Mason in mail rather than plate (36–60). The Night Elms die in the field to Lobbers (411k of 973k in 16 games) with an archer-heavy army and no answer to artillery, and lose 141k at the Council's base (61k at the Empire's).
+   - A Company stake at 11 (item 15's next step) measured on it: Company 45.6 → 53.2%, but horn–coin 39–57 → 34–62 and rime–coin 51–45 → 38–58; distance 16. Not landed: the stake stays 10.5, the Company inside the band at its edge.
    - Income spread 21/25/28–31% at 5/10/20 real minutes; the Night Elms earn least (6.2k, 6.8–7.0k). Pace: 6 timeouts in 1360 games, median 21.1–21.7 real minutes.
 
 ## AI changes that shift every pairing
