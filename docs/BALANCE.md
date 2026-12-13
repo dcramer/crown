@@ -637,6 +637,14 @@ People numbers only, on the Vale with no homage features, each round measured by
    - The other lever measured beside it: the Conscript at 72 hp, not 66, at 360 gold. horn–coin fell to 4–28 (2–14 in each window, stopped early): tougher Conscripts made the Gnash worse against the Company, not better.
    - Income spread 21–22/32–35/27–32% at 5/10/20 real minutes; the Night Elms earn least, which win shares say is fine. Pace: 4 timeouts in 1376 games, median 21.1–21.6 real minutes.
 
+21. **The other 1v1 maps, as made** (on 1fafc1fd, before item 20's Conscript; pooled over both windows, about 1,300 games a map; band 42–58% per people; ✗ = the 95% interval outside it).
+   - The Winterfold: Night Elms 66.4% ✗, Council 29.4% ✗, Rimeswarm 59.7%, Empire 54.3, Company 44.9, Gnash 43.0; distance from 50: 63. Twelve cells past the line.
+   - The Drowned March: Council 67.1% ✗, Empire 58.5%, Rimeswarm 41.3%, Night Elms 37.9%, Gnash 50.1, Company 44.2; distance 52. wild–well 2–30.
+   - The Cinderwaste: Company 59.8%, Council 39.2%, Rimeswarm 57.4, Gnash 51.3, Empire 50.4, Night Elms 42.2; distance 37.
+   - Hollowcrown: Gnash 62.8% ✗, Company 41.6%, Council 38.5%, Night Elms 54.9, Rimeswarm 51.1, Empire 50.0; distance 39.
+   - `mapcheck` finds no seat lean on any of the four, so the misses are between peoples. The Council swings most by map: 29% on the Winterfold, 67% on the March. Pace is fine on all four: median 20.0–23.5 real minutes, 2–9 timeouts a window.
+   - Next (§4): each map with every feature off beside the map as made, on the same seeds, to split the features' lean from the shape's.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
