@@ -231,7 +231,35 @@ export class Army {
     this.runBurn(hall);
     this.sappers();
     if (this.ai.level.focus) this.focusFire();
+    if (this.ai.diff !== 'easy') this.dive();
     this.strikeRaiders();
+  }
+
+  /**
+   * Soldiers that fight up close go for the foe's guns that lob over its line (splash, and a reach they can't fire
+   * inside) when one is within 8 tiles, rather than the shield wall in front: the Council's Lobbers did most of the
+   * Night Elms' dying, standing behind Mech Masons the Druids were busy with.
+   */
+  private dive() {
+    const g = this.g;
+    for (const u of this.member.keys()) {
+      if (u.dead || u.hidden || u.domain !== 'land' || u.def.range > 3 || !(u.def.basic + u.def.piercing)) continue;
+      if (u.order.type !== 'attack' && u.order.type !== 'attackMove') continue;
+      const cur = u.order.type === 'attack' ? u.order.target : null;
+      if (cur instanceof Unit && !cur.dead && cur.def.minRange && cur.def.splash) continue;
+      let best: Unit | null = null,
+        bestD = 8 * TILE;
+      for (const e of g.spatial.near(u.pos.x, u.pos.z, bestD)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || !e.def.minRange || !e.def.splash || g.allied(e.team, u.team) || e.team === NEUTRAL) continue;
+        if (!g.canHit(u, e)) continue;
+        const d = e.distTo(u.pos.x, u.pos.z);
+        if (d < bestD) {
+          bestD = d;
+          best = e;
+        }
+      }
+      if (best) u.command({ type: 'attack', target: best });
+    }
   }
 
 
