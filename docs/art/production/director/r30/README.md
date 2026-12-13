@@ -31,7 +31,7 @@ same moment and side by side.
    - On the dark Vale they were the brightest marks on screen, brighter than team colour.
    - Rain is now cut at the frame's own texel. It keeps the same count, slant, length on screen and speed, so a streak
      is a 1.5 px line.
-2. **The storm's cast drains the land to one value.** *Next.*
+2. **The storm's cast drained the land to one value.** *Done.*
    - By day the Vale goes a dark grey-green, with roads, grass and woods all within a step of each other.
    - On the Winterfold the snow goes lavender.
    - Units hold, but the ground stops telling you anything: where a road runs, where the wood starts, whose ground is
@@ -79,6 +79,35 @@ Main (left) and this (right), a staged fight by a village (the right shot caught
 | This | 67.1, 71.5 | 13.4, 12.6 ms | 1.63, 1.63 ms | 43–45 |
 
 Even on the GPU. The same hash per pixel, on a finer grid. The fps gap is the load falling through the run.
+
+## 2. An overcast, not a filter
+
+`Renderer.ts`, the storm's cast:
+- **Before:** the land lost 38% of its colour, then was multiplied by (0.74, 0.70, 0.90) by day and (0.88, 0.82, 1.12)
+  by night.
+- **Now:** it loses a quarter, then is multiplied by (0.86, 0.86, 0.91) by day and (0.92, 0.92, 1.04) by night.
+
+The storm still reads as a storm: the rain, the lightning, and a dimmer, cooler, flatter land. But the Vale keeps its
+greens and browns, snow stays snow, and a night storm is the night's own cool rather than violet. Team colour and
+glows hold whole, as before.
+
+Main (left, with rain 1 already landed) and this (right):
+
+| | |
+|---|---|
+| The Vale, a storm by day | ![](cast-vale-day.png) |
+| The Vale, a storm by night | ![](cast-vale-night.png) |
+| The Winterfold, a storm by day | ![](cast-winter-day.png) |
+| The Winterfold, a storm by night | ![](cast-winter-night.png) |
+
+**Perf** (`--storm --scale 6 --uncapped`, alternated, two runs each, load 42 down to 34):
+
+| | fps | Work | GPU |
+|---|---|---|---|
+| Main | 68.6, 72.8 | 13.2, 12.4 ms | 1.63, 1.64 ms |
+| This | 65.0, 68.8 | 13.9, 13.1 ms | 1.61, 1.63 ms |
+
+Even: three constants in the shader. The work swings with the load; nothing on the CPU changed.
 
 ## The audit's frames
 

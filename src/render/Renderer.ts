@@ -393,7 +393,9 @@ export class GameRenderer {
           // (a violet shift more than a darkening, at night above all: at 0.66 of its value a night storm went black)
           // (a cold, dark cast with only a breath of violet, which belongs to the sky, the rain and the flash: tinted
           // red over blue, roads went pink and the whole land one mauve, a colour filter rather than weather)
-          vec3 stormC = mix(vec3(sl), c, 0.62) * mix(vec3(0.74, 0.7, 0.9), vec3(0.88, 0.82, 1.12), uNight);
+          // (an overcast, not a filter: drained by 0.38 and dimmed to 0.7, the Vale went one dark grey with road, grass and
+          // wood a step apart, and snow went lavender; it keeps the land's hues and most of its light, a little cooler)
+          vec3 stormC = mix(vec3(sl), c, 0.75) * mix(vec3(0.86, 0.86, 0.91), vec3(0.92, 0.92, 1.04), uNight);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
           stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
           c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
