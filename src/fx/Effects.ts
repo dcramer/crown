@@ -7,7 +7,7 @@ import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture } from '../render/textures';
 import type { PixelCamera } from '../render/Renderer';
-import type { GameMap } from '../world/GameMap';
+import { Ground, TILE, type GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
 import type { Faction, Make, ProjectileKind, SpellKey } from '../core/defs';
 
@@ -48,6 +48,11 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
+/** What a hoof, a fall or a blast throws up: dry earth, or on the Winterfold snow off the snow and slush off its roads
+ * (one earth brown on every map churned a brown stain over clean snow under a winter fight: director r31). */
+const EARTH = { r: 0.6, g: 0.5, b: 0.36 },
+  SNOW_SPRAY = { r: 0.8, g: 0.81, b: 0.85 },
+  SLUSH = { r: 0.56, g: 0.53, b: 0.5 };
 /**
  * The most short-lived effect sprites (puffs, flames, blasts, chunks, strips) alive at once. Each is a mesh and a draw
  * of its own, the one pool not batched, so this is its share of the frame's 400-draw budget (AGENTS.md); past it a new
@@ -601,7 +606,7 @@ export class Effects {
       for (const row of SPRAY[stuff]) this.fsprites.spawn(row, IMPACT_FRAMES, pos.x, pos.y - 0.1, pos.z + 0.04, 0.35, 0, m);
     } else if (this.keep(MINOR)) {
       const y = this.ground(pos.x, pos.z);
-      this.dirt.spawn({ x: pos.x, y: y + 0.1, z: pos.z, vx: rand(-0.3, 0.3), vy: rand(0.2, 0.4), vz: rand(-0.2, 0.2), life: rand(0.35, 0.5), size: 0.3, sizeEnd: 0.6, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2 });
+      this.dirt.spawn({ x: pos.x, y: y + 0.1, z: pos.z, vx: rand(-0.3, 0.3), vy: rand(0.2, 0.4), vz: rand(-0.2, 0.2), life: rand(0.35, 0.5), size: 0.3, sizeEnd: 0.6, ...this.earth(pos.x, pos.z), a: 1.1, drag: 2 });
     }
   }
 
@@ -835,7 +840,7 @@ export class Effects {
       this.smoke.spawn({ x: pos.x + rand(-0.2, 0.2), y: y + 0.2, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 6), vz: rand(-2.5, 2.5), life: rand(0.4, 0.75), size: rand(0.14, 0.24), r: stone ? 0.55 : 0.42, g: stone ? 0.52 : 0.33, b: stone ? 0.48 : 0.22, a: 1, gravity: 16 });
     }
     // a burst of dry earth, low and wide, and a dent in the ground
-    for (let i = 0; i < 6; i++) this.dirt.spawn({ x: pos.x + rand(-0.3, 0.3), y: y + 0.15, z: pos.z + rand(-0.3, 0.3), vx: rand(-2.2, 2.2), vy: rand(0.6, 1.8), vz: rand(-1.4, 1.4), life: rand(0.7, 1.2), size: 0.6, sizeEnd: 1.8, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.4 });
+    for (let i = 0; i < 6; i++) this.dirt.spawn({ x: pos.x + rand(-0.3, 0.3), y: y + 0.15, z: pos.z + rand(-0.3, 0.3), vx: rand(-2.2, 2.2), vy: rand(0.6, 1.8), vz: rand(-1.4, 1.4), life: rand(0.7, 1.2), size: 0.6, sizeEnd: 1.8, ...this.earth(pos.x, pos.z), a: 1.1, drag: 2.4 });
     this.shock(pos, f, 1.6);
     if (pos.y > -0.3) this.scorch(pos, 1.4);
     else this.splash(pos, 1);
@@ -887,10 +892,17 @@ export class Effects {
 
   // --- ambient ------------------------------------------------------------
 
+  /** The colour of what the ground at (x, z) throws up. */
+  private earth(x: number, z: number) {
+    if (this.map.theme !== 'winter') return EARTH;
+    const g = this.map.groundAt(Math.floor(x / TILE), Math.floor(z / TILE));
+    return g === Ground.Grass || g === Ground.Ice ? SNOW_SPRAY : g === Ground.Dirt || g === Ground.Marsh ? SLUSH : EARTH;
+  }
+
   dust(pos: XYZ, amount = 1) {
     // dry earth that rolls out low and wide. At a third of full strength the smoke dither kept one
     // pixel in four, so hooves and charges kicked up nothing a still could see
-    this.dirt.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.1, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.8, 0.8), vy: rand(0.15, 0.5), vz: rand(-0.6, 0.6), life: rand(0.6, 1.1), size: 0.55 * amount, sizeEnd: 1.5 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2 });
+    this.dirt.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.1, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.8, 0.8), vy: rand(0.15, 0.5), vz: rand(-0.6, 0.6), life: rand(0.6, 1.1), size: 0.55 * amount, sizeEnd: 1.5 * amount, ...this.earth(pos.x, pos.z), a: 1.1, drag: 2 });
   }
 
   /** Hooves, wheels or a charge's feet throwing dirt back from a runner: two low puffs behind it. */
@@ -899,7 +911,7 @@ export class Effects {
     const bx = -Math.sin(heading),
       bz = -Math.cos(heading);
     for (let i = 0; i < 2; i++)
-      this.dirt.spawn({ x: pos.x + bx * 0.85 + rand(-0.25, 0.25), y: pos.y + 0.05, z: pos.z + bz * 0.85 + rand(-0.2, 0.2), vx: bx * 0.6 + rand(-0.4, 0.4), vy: rand(0.2, 0.5), vz: bz * 0.6 + rand(-0.3, 0.3), life: rand(0.5, 0.8), size: 0.5 * amount, sizeEnd: 1.4 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.5 });
+      this.dirt.spawn({ x: pos.x + bx * 0.85 + rand(-0.25, 0.25), y: pos.y + 0.05, z: pos.z + bz * 0.85 + rand(-0.2, 0.2), vx: bx * 0.6 + rand(-0.4, 0.4), vy: rand(0.2, 0.5), vz: bz * 0.6 + rand(-0.3, 0.3), life: rand(0.5, 0.8), size: 0.5 * amount, sizeEnd: 1.4 * amount, ...this.earth(pos.x, pos.z), a: 1.1, drag: 2.5 });
   }
 
   steam(pos: XYZ) {
