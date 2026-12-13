@@ -33,7 +33,7 @@ readability.
      throughout, and the loudest thing in either base.
    - The Empire (29%), Rimeswarm (11%) and Company (11%) spread theirs over the ramp, and their cloth folds.
    - The pipeline already has the fix: process.mjs's `shade` re-steps a building's team field as hung cloth.
-3. **Fights on snow kick up brown earth.** *This round, 1.*
+3. **Fights on snow kick up brown earth.** *This round, 1. Done.*
    - Dust (hooves, charges, a fall, a blast) is one fixed earth brown on every map.
    - On the Winterfold a big fight churns a brown stain over clean snow, the dirtiest mark in any winter frame.
 4. **The village is drawn at half grain.** *Routed to the PixelLab session.*
@@ -61,6 +61,34 @@ Crops of each:
 | 3, dust on snow: a fight on the Winterfold | ![](z-dust-snow.png) |
 | 4, the village in a fight | ![](z-village.png) |
 | 5, a flash over the Empire's base | ![](z-flash.png) |
+
+## 1. Snow kicks up snow
+
+`fx/Effects.ts`: what a hoof, a charge, a fall, an arrow in the ground or a blast throws up takes the colour of the
+ground under it:
+- on the Winterfold, snow spray off the snow and ice, grey slush off its roads and yards;
+- everywhere else, the same dry earth as before.
+
+The spray is set at the snow's own value, so its lit side lifts a little and its shaded rim carries the form. Whiter
+than that, it read as cotton balls.
+
+Main (left) and this (right), a staged fight in a clearing on the Winterfold:
+
+| | |
+|---|---|
+| Empire vs Gnash, by day | ![](dust-winter-day.png) |
+| The same at 2× | ![](z-dust.png) |
+| Rimeswarm vs Company, by day | ![](dust-winter-day2.png) |
+| Empire vs Gnash, by night | ![](dust-winter-night.png) |
+
+**Perf** (`--map winter --scale 6 --uncapped`, alternated, two runs each, load 45 down to 36):
+
+| | fps | Work | GPU | Draws |
+|---|---|---|---|---|
+| Main | 52.0, 51.6 | 17.6, 17.6 ms | 1.57, 1.57 ms | 50, 49 |
+| This | 50.4, 44.6 | 17.9, 20.3 ms | 1.58, 1.57 ms | 45, 49 |
+
+Even on the GPU and in draws. It adds one tile lookup per dust spawn; the second run's work came with the load.
 
 ## The audit's frames
 
