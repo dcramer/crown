@@ -21,7 +21,9 @@ import { BRONZE, LEY as LEY_RAMP, LIME, SLOT, VERD } from '../pixel/councilKit';
  * crowd. None is a cross or a reticle: those read as the interface's marks, not as something struck.
  */
 const C = 24,
-  COLS = 6;
+  COLS = 6,
+  /** Atlas texels to a cell's art pixel: the cells are drawn at 2× and doubled, the Elms' at the units' 4× grain. */
+  FINE = 2;
 const PEOPLES: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 /** Each people's blow, row by row. */
 export const IMPACT_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 3, rime: 4, coin: 5 };
@@ -130,34 +132,22 @@ const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
       for (const [dx, dy, c] of [[-6, 2, FIRE.mid], [5, 3, FIRE.hi], [-2, 6, FIRE.lo], [7, -1, FIRE.mid], [1, -6, FIRE.rim]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
     },
   ],
+  // (drawn at the units' grain, FINE: cell coordinates are doubled, the heart at 24, 24)
   wild: [
     (p, ox, oy) => {
-      barbs(p, ox, oy, 4, 0);
-      sporeDot(p, ox + 11, oy + 11);
+      barbs(p, ox, oy, 8, 0);
+      mote(p, ox + 23, oy + 23, 2);
+      mote(p, ox + 27, oy + 20, 0);
     },
     (p, ox, oy) => {
-      barbs(p, ox, oy, 7, 0);
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + 0.8;
-        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 4.5), oy + 11 + Math.round(Math.sin(a) * 3.8));
-      }
+      barbs(p, ox, oy, 14, 0);
+      drift(p, ox + 24, oy + 23, 9, 7, 2, 31);
     },
     (p, ox, oy) => {
-      barbs(p, ox, oy, 8, 5);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3;
-        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 6.2), oy + 10 + Math.round(Math.sin(a) * 5));
-      }
+      barbs(p, ox, oy, 16, 9);
+      drift(p, ox + 24, oy + 20, 13, 8, 2, 37);
     },
-    (p, ox, oy) => {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.7;
-        const x = ox + 12 + Math.round(Math.cos(a) * 7),
-          y = oy + 8 + Math.round(Math.sin(a) * 5);
-        if (i & 1) sporeDot(p, x, y);
-        else p.set(x, y, WILD.hi);
-      }
-    },
+    (p, ox, oy) => drift(p, ox + 24, oy + 16, 15, 6, 1, 43),
   ],
   // a slot of ley, then a square of it (a diamond, straight-sided) spreading from the blow
   well: [
@@ -295,28 +285,44 @@ const sprays: Record<Spray, ((p: Pix) => void)[]> = {
   ],
 };
 
-/** Curved thorn barbs bursting from the heart: dark green shafts with a lit edge, `from` px out. */
+/** Curved thorn barbs bursting from the heart, one fine texel thick: dark green shafts lit at the tip, `from` out. */
 function barbs(p: Pix, ox: number, oy: number, len: number, from: number) {
   for (let i = 0; i < 3; i++) {
     const a0 = (i / 3) * Math.PI * 2 - 0.9 + hash(i + 5) * 0.4;
     for (let k = from; k <= len; k++) {
-      const a = a0 + k * 0.16; // the barb hooks as it grows
-      const x = ox + 12 + Math.round(Math.cos(a) * k),
-        y = oy + 12 + Math.round(Math.sin(a) * k * 0.85);
-      p.set(x, y, k === len ? WILD.thornHi : WILD.thorn);
-      if (k < len - 1) p.set(x, y + 1, WILD.rim);
+      const a = a0 + k * 0.08; // the barb hooks as it grows
+      const x = ox + 24 + Math.round(Math.cos(a) * k),
+        y = oy + 24 + Math.round(Math.sin(a) * k * 0.85);
+      p.set(x, y, k >= len - 1 ? WILD.thornHi : WILD.thorn);
+      // lit along its upper edge past the root, so a barb reads green on green ground, not as a crack
+      if (k > from + 2 && k < len - 1 && !p.has(x, y - 1)) p.set(x, y - 1, WILD.thornHi);
+      if (k < len - 2 && !p.has(x, y + 1)) p.set(x, y + 1, WILD.rim);
     }
   }
 }
 
-/** A 2×2 spore: lit corner, green body, dark underside. */
-function sporeDot(p: Pix, x: number, y: number) {
-  p.set(x, y, WILD.glint);
-  p.set(x + 1, y, WILD.hi);
-  p.set(x, y + 1, WILD.hi);
-  p.set(x + 1, y + 1, WILD.mid);
+/**
+ * A spore at the units' grain, `lit` 2 (a glint at its heart), 1 (lit) or 0 (a single dull mote). It was a 2×2 of
+ * the cells' art with a rim under it, and a puff of them in a ring read as lime confetti over every fight the Elms
+ * died in (director r33).
+ */
+function mote(p: Pix, x: number, y: number, lit: number) {
+  if (lit === 0) return p.set(x, y, WILD.mid);
+  p.set(x, y, lit === 2 ? WILD.glint : WILD.hi);
+  p.set(x + 1, y, WILD.mid);
+  p.set(x, y + 1, WILD.mid);
+  p.set(x + 1, y + 1, WILD.lo);
   if (!p.has(x, y + 2)) p.set(x, y + 2, WILD.rim);
-  if (!p.has(x + 1, y + 2)) p.set(x + 1, y + 2, WILD.rim);
+}
+
+/** `n` spores drifting about (cx, cy), scattered through an ellipse `r` across rather than set on a ring; the first
+ *  `lit` of them lit, one with a glint. */
+function drift(p: Pix, cx: number, cy: number, r: number, n: number, lit: number, seed: number) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + hash(seed + i) * 1.2,
+      d = r * (0.35 + 0.65 * hash(seed + i * 7 + 3));
+    mote(p, cx + Math.round(Math.cos(a) * d), cy + Math.round(Math.sin(a) * d * 0.55), i === 0 && lit ? 2 : i < lit * 3 ? 1 : 0);
+  }
 }
 
 /**
@@ -381,44 +387,33 @@ const deaths: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
     (p, ox, oy) => embers(p, ox, oy, 11, 7, 2),
     (p, ox, oy) => embers(p, ox, oy, 14, 4, 1),
   ],
+  // (at the units' grain, FINE: the ground at 40) thorns push up round the fallen, and the body goes up in seed
   wild: [
-    (p, ox, oy) => groundThorns(p, ox, oy, 2),
+    (p, ox, oy) => groundThorns(p, ox, oy, 4),
     (p, ox, oy) => {
-      groundThorns(p, ox, oy, 4);
-      sporePuff(p, ox, oy, 15, 3, false);
+      groundThorns(p, ox, oy, 8);
+      drift(p, ox + 23, oy + 31, 7, 7, 2, 61);
     },
     (p, ox, oy) => {
-      groundThorns(p, ox, oy, 3);
-      sporePuff(p, ox, oy, 12, 5, false);
+      groundThorns(p, ox, oy, 6);
+      drift(p, ox + 23, oy + 25, 11, 9, 2, 67);
     },
-    (p, ox, oy) => sporePuff(p, ox, oy, 9, 6, false),
-    (p, ox, oy) => sporePuff(p, ox, oy, 6, 6, true),
-    (p, ox, oy) => sporePuff(p, ox, oy, 3, 5, true),
+    (p, ox, oy) => drift(p, ox + 23, oy + 19, 13, 9, 2, 71),
+    (p, ox, oy) => drift(p, ox + 23, oy + 13, 13, 7, 1, 73),
+    (p, ox, oy) => drift(p, ox + 23, oy + 7, 11, 4, 0, 79),
   ],
 };
 
-/** A ring of thorns pushing up out of the ground around the fallen, `h` px tall. */
+/** A ring of thorns pushing up out of the ground around the fallen, `h` fine texels tall, one thick, lit at the tip. */
 function groundThorns(p: Pix, ox: number, oy: number, h: number) {
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + 0.2;
-    const x = ox + 12 + Math.round(Math.cos(a) * 5),
-      y = oy + 20 + Math.round(Math.sin(a) * 2);
-    const hh = h - (i % 2);
-    for (let k = 0; k < hh; k++) p.set(x, y - k, k === hh - 1 ? WILD.thornHi : WILD.thorn);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.2;
+    const x = ox + 24 + Math.round(Math.cos(a) * 10),
+      y = oy + 40 + Math.round(Math.sin(a) * 4);
+    const hh = h - (i % 3);
+    for (let k = 0; k < hh; k++) p.set(x + (k > hh / 2 && i & 1 ? 1 : 0), y - k, k >= hh - 1 ? WILD.thornHi : WILD.thorn);
     p.set(x + 1, y, WILD.rim);
   }
-}
-
-/** A puff of spores centred at row `cy`, `r` px across-ish, dithered out when `thin`. */
-function sporePuff(p: Pix, ox: number, oy: number, cy: number, r: number, thin: boolean) {
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + cy * 0.3;
-    const x = ox + 11 + Math.round(Math.cos(a) * r * 0.9),
-      y = oy + cy + Math.round(Math.sin(a) * r * 0.45);
-    if (thin && i & 1) p.set(x, y, WILD.mid);
-    else sporeDot(p, x, y);
-  }
-  if (!thin) sporeDot(p, ox + 11, oy + cy);
 }
 
 /** Rising embers that cool to ash as they climb (`rise` px), `n` per column. */
@@ -467,8 +462,8 @@ let atlasTex: THREE.Texture | null = null;
 function atlas() {
   if (atlasTex) return atlasTex;
   const out = new Pix(C * COLS, C * ROWS);
-  for (const f of PEOPLES) impacts[f].forEach((draw, i) => draw(out, i * C, IMPACT_ROW[f] * C));
-  for (const f of ['crown', 'horn', 'wild'] as Drawn[]) deaths[f].forEach((draw, i) => draw(out, i * C, DEATH_ROW[f] * C));
+  for (const f of PEOPLES) if (f !== 'wild') impacts[f].forEach((draw, i) => draw(out, i * C, IMPACT_ROW[f] * C));
+  for (const f of ['crown', 'horn'] as Drawn[]) deaths[f].forEach((draw, i) => draw(out, i * C, DEATH_ROW[f] * C));
   // the salute: forearm and flat hand over the soldier's head, rising to the brow, then sagging
   [-80, -55, -28, -38, -58, -82].forEach((deg, i) => salute(out, i * C, SALUTE_ROW * C, deg, i === 2 ? 2 : i === 3 ? 1 : 0));
   for (const k of SPRAYS)
@@ -477,7 +472,12 @@ function atlas() {
       draw(cell);
       out.blit(cell, i * C, SPRAY_ROW(k) * C);
     });
-  atlasTex = atlasTexture(out.toCanvas());
+  // doubled to the units' grain, and the Elms' drawn there
+  const fine = new Pix(out.w * FINE, out.h * FINE);
+  for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) if (out.has(x, y)) fine.rect(x * FINE, y * FINE, FINE, FINE, out.col(x, y));
+  impacts.wild.forEach((draw, i) => draw(fine, i * C * FINE, IMPACT_ROW.wild * C * FINE));
+  deaths.wild.forEach((draw, i) => draw(fine, i * C * FINE, DEATH_ROW.wild * C * FINE));
+  atlasTex = atlasTexture(fine.toCanvas());
   return atlasTex;
 }
 
