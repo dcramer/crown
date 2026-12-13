@@ -199,10 +199,10 @@ export class RimePlan extends Plan {
   }
 
   /**
-   * Lurchers wanted and not yet had: one and one a push, four if their shooters are many, and one for every four foot
-   * seen: buried in their path a Lurcher's spines cut down a line of foot (at equal gold, seven Lurchers kept three
-   * quarters of themselves against any Company mix, where the usual Hydrolisks and Rimelings fell to the last man;
-   * with one or two, the Company's squads won 14 games in 16 on the neutral Vale).
+   * Lurchers wanted and not yet had: one and one a push, four if their shooters are many, and one for every two foot
+   * seen, up to twelve: buried in their path a Lurcher's spines cut down a line of foot (at equal gold, seven Lurchers
+   * kept three quarters of themselves against any Company mix, where the usual Hydrolisks and Rimelings mostly fell;
+   * with one or two, the Company won 40 games in 48 on the neutral Vale).
    */
   private lurchersShort() {
     const foes = this.seenFoes();
