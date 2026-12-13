@@ -7,7 +7,7 @@
  * after differ only in how it is drawn.
  *
  *   node tools/audit/ground-plate.mjs out/ --urls http://localhost:5292,http://localhost:5291 [--labels before,after]
- *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore,range]
+ *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore,range,wood]
  *        [--at map:name:x:z,...] (spots of your own, in world units, on the named map)
  *   python3 tools/audit/compare.py out/before out/after out/compare
  */
@@ -129,7 +129,20 @@ for (const [ui, url] of urls.entries()) {
             for (let z = 0; z < 9; z++) for (let x = 0; x < 15; x++) n += Math.min(3, rd[(tz + z) * N + tx + x]);
             if (n > 60 && (!rg || n > rg.n)) rg = { n, x: (tx + 7.5) * 2, z: (tz + 4.5) * 2 };
           }
-      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh, range: rg };
+      // a wood's south edge (trees with open ground below them, where their shadows fall), nearest the middle
+      let wd = null;
+      for (let tz = 6; tz < N - 10; tz++)
+        for (let tx = 8; tx < N - 8; tx++) {
+          let n = 0;
+          for (let x = -6; x <= 6; x++) {
+            const i = tz * N + tx + x;
+            if (m.trees[i] && !m.trees[i + N] && !m.trees[i + 2 * N] && m.ground[i + N] === 0 && m.ground[i + 2 * N] === 0) n++;
+          }
+          if (n < 6) continue;
+          const sc = -n * 6 + Math.hypot(tx - N / 2, tz - N / 2);
+          if (!wd || sc < wd.sc) wd = { sc, x: tx * 2 + 1, z: tz * 2 + 3 };
+        }
+      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh, range: rg, wood: wd };
     }, minutes);
     // the painter fills the map a chunk at a time in the frames' spare time, and a fast-forward leaves most of it on its
     // underpaint (the woods a bare floor, no trees): let it finish, paused (the view paints on), as a player's minute would

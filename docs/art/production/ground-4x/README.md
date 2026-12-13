@@ -285,3 +285,35 @@ Plates (main on the left, this build on the right, minute 8, seed 7):
 
 Nothing changed on the frame's path (the rim is painted once, with the cliff's tiles). The box was heavily loaded, so the
 fps difference is noise. Gates passed: typecheck, determinism:ban, sim:boundary.
+
+## Trees' cast shadows on the fine grid (2026-12-13)
+
+A tree's cast shadow on grass or soil stood in 1× blocks, with stair edges and a dithered rim, under the new 4× trunks
+(r30, `director/r30/z-trunks-vale.png`). On snow, the contour rule had smoothed it. On mottled grass, the nearest-tone
+rule had nothing even to work on.
+
+- `stamp()` flags a shadow pixel on land in the painting's alpha (253; water is now below 0.99, rock 254).
+- On the fine grid, the shader takes the shadow off the ground (`lit()`) before drawing the ground's own edges and grain.
+- It then lays the shadow back at the texel: solid where more than 0.6 of the pixels within a pixel and a half are in it,
+  and half shade between 0.4 and 0.6. The 1× stamp's dithered rim becomes a smooth oval with a texel or two of
+  penumbra.
+- Zoomed out, the ground is drawn as before.
+
+`tools/audit/ground-plate.mjs` has a `wood` spot: a wood's south edge, where shadows fall on open ground.
+
+Plates (main on the left, this build on the right, minute 8, seed 7):
+
+- `shadow-6x-day.png`, `shadow-6x-night.png`, `shadow-4x-day.png`, `shadow-4x-night.png`: a wood's edge on the Vale,
+  the Tithefields, the Cinderwaste and the Winterfold.
+- `shadow-6x-day-detail.png` (×3): dead trees on the Vale, and a lone tree on the Tithefields.
+
+### Checks
+
+| | main | this build |
+|---|---|---|
+| Perf, `perf-scene --scale 6 --uncapped`, the Vale, three runs alternated, load 34 to 41 | 56.0 fps, 16.4 ms main-thread work, GPU 1.59 ms | 62.0 fps, 14.6 ms, GPU 1.62 ms |
+| The camera on the Tithefields' wood edge at 6×, paused, uncapped, three runs alternated, load 42 to 46 | 775 to 815 fps, median 811 | 761 to 896 fps, median 891 |
+| Game page CPU to the first frame | median 5.11 s | median 5.08 s |
+
+The extra taps run only by a shadow: about 0.03 ms of GPU in the fight, and none measurable at a wood's edge. Gates
+passed: typecheck, determinism:ban, sim:boundary.
