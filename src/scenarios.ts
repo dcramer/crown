@@ -244,7 +244,9 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null, null, null],
     alliances: [0, 0, 1, 1],
     map: 'moot',
-    quick: { games: 6, max: 20 },
+    // (eighteen: the Moot's feature counters are judged on these games alone, and over six fire.through swung from 18
+    // to 113 on one build against its floor of 20)
+    quick: { games: 18, max: 20 },
     outcome: null,
   },
   { name: '3v3', about: 'three AIs against three on the Mirefields', seats: [null, null, null, null, null, null], alliances: [0, 0, 0, 1, 1, 1], map: 'mire', outcome: null },
