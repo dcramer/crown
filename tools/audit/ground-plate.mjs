@@ -7,7 +7,7 @@
  * after differ only in how it is drawn.
  *
  *   node tools/audit/ground-plate.mjs out/ --urls http://localhost:5292,http://localhost:5291 [--labels before,after]
- *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore,range,wood]
+ *        [--maps vale,tithe,wheel,waste,hearth,winter] [--scales 4,6] [--minutes 12] [--seed 7] [--spots base,gnash,meadow,crystal,bridge,cliff,shore,range,wood,village]
  *        [--at map:name:x:z,...] (spots of your own, in world units, on the named map)
  *   python3 tools/audit/compare.py out/before out/after out/compare
  */
@@ -142,7 +142,9 @@ for (const [ui, url] of urls.entries()) {
           const sc = -n * 6 + Math.hypot(tx - N / 2, tz - N / 2);
           if (!wd || sc < wd.sc) wd = { sc, x: tx * 2 + 1, z: tz * 2 + 3 };
         }
-      return { base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh, range: rg, wood: wd };
+      // the first village
+      const vl = m.villages[0] ? { x: (m.villages[0].tx + 1.5) * 2, z: (m.villages[0].tz + 2) * 2 } : null;
+      return { village: vl, base: at(hall(0)), gnash: at(hall(1)), meadow: best, crystal: cr, bridge: br ? { x: br.x * 2, z: br.z * 2 } : null, cliff: cl, shore: sh, range: rg, wood: wd };
     }, minutes);
     // the painter fills the map a chunk at a time in the frames' spare time, and a fast-forward leaves most of it on its
     // underpaint (the woods a bare floor, no trees): let it finish, paused (the view paints on), as a player's minute would

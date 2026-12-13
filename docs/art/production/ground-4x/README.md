@@ -317,3 +317,45 @@ Plates (main on the left, this build on the right, minute 8, seed 7):
 
 The extra taps run only by a shadow: about 0.03 ms of GPU in the fight, and none measurable at a wood's edge. Gates
 passed: typecheck, determinism:ban, sim:boundary.
+
+## Bases on quiet ground (r31 1, 2026-12-13)
+
+Every base stood on camouflage (art director's r31, item 1). There were three causes:
+- each start's meadow patches (clover, straw, a damp hollow);
+- the broad lighter, darker and dry swards;
+- the yards: earth mottled dark and pale, ringed in olive and scuffs.
+
+Together they made two or three flat tones with stepped edges, the largest area of any frame at the opening zoom.
+AoE2's town ground is one tone with soft wear.
+
+What changed:
+- Round a start, the swards calm to one tone: their fields lose four fifths of their swing within 18 tiles, and fade
+  back out over the next ten.
+- The start's meadow patches are gone.
+- A yard or lane wears out of the sward in bands. The grass is trodden a quarter, a half and three quarters of the way
+  to the earth, and is bare earth of one tone only where it's trodden most. There's no mottle, olive ring, scuff or cut
+  bank. Roads keep their own look.
+- The bands are mixed after the grade and a theme's tone, so on snow they read as packed snow. Mixed before, they read
+  as lilac.
+- A village's yard fits its new 4× art (44019c8b), which is squatter and sits in the top left of its footing. The yard
+  is trodden there and a step before the long house's door. Before, it covered the whole footing and ran two tiles
+  south, leaving bare earth to the lower right.
+
+`tools/audit/ground-plate.mjs` has a `village` spot (the map's first village).
+
+Plates (main on the left, this build on the right, minute 12, seed 7):
+
+- `yards-6x-day.png`, `yards-6x-night.png`, `yards-4x-day.png`, `yards-4x-night.png`: the Empire's hall and the Gnash
+  base on the Vale and the Winterfold, and the hall on the Tithefields.
+- `yards-4x-day-wide.png`: whole frames of the Vale's hall, the Winterfold's Gnash base and the Cinderwaste's hall.
+- `village-yard-6x-day.png`: the village on the Vale and the Winterfold.
+
+### Checks
+
+| | main | this build |
+|---|---|---|
+| Perf, `perf-scene --scale 6 --uncapped`, the Vale, three runs alternated, load 37 to 53 | 56.7 fps, 15.9 ms main-thread work, GPU 1.62 ms | 57.9 fps, 15.6 ms, GPU 1.62 ms |
+| Game page CPU to the first frame | median 4.97 s | median 4.99 s |
+
+Only the painter changed, and only on worn pixels (one more graded colour for each). The frame is unchanged. Gates
+passed: typecheck, determinism:ban, sim:boundary.
