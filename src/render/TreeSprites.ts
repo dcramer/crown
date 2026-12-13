@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { QuadBatch } from './QuadBatch';
+import { FOW_FOOT, FOW_VEIL, fogMasked, fowUniforms } from './FogView';
 import { PPU } from './Renderer';
 import { SHADOW } from '../pixel/trees';
 import { halfLevel } from '../pixel/halfLevel';
@@ -40,8 +41,11 @@ uniform vec2 uAtlas;
 varying vec2 vUv;
 varying float vShade;
 varying float vSides;
+varying float vFow;
+${FOW_FOOT}
 void main() {
   float lx = uv.x * aB.z, r = (1.0 - uv.y) * aB.w;
+  vFow = fowFoot(vec2(aA.x, aA.y + 1.0) / ${PPU.toFixed(1)});
   // the painter's geometry: a stamp's pixel (x, y) lands at (foot − anchor + (x, y)), its row y standing (ay + 1 − y)
   // art px over a foot one row deep, so on screen it covers what the baked one did
   vec3 wp = vec3((aA.x - aC.x + lx) / ${PPU.toFixed(1)}, (aC.y + 1.0 - r) / ${PPU.toFixed(1)}, (aA.y + 1.0) / ${PPU.toFixed(1)});
@@ -58,13 +62,15 @@ uniform vec3 uSeam;
 varying vec2 vUv;
 varying float vShade;
 varying float vSides;
+varying float vFow;
+${FOW_VEIL}
 // ink and leaf as the painter's softenCanopy tells them, read from the atlas alpha (texel() below)
 bool ink(vec4 c) { return abs(c.a * 255.0 - 254.0) < 0.5; }
 // (past the stamp's edge, the crown or sward beside it)
 float leafy(vec4 c) { return c.a < 0.5 || c.a > 254.5 / 255.0 ? 1.0 : 0.0; }
 void main() {
   vec4 c = texture2D(map, vUv);
-  if (c.a < 0.5) discard;
+  if (c.a < 0.5 || vFow < 0.25) discard;
   ${
     mark
       ? `gl_FragColor = vec4(0.0, 0.0, 0.0, ${XRAY.toFixed(6)});`
@@ -77,7 +83,7 @@ void main() {
       + leafy(texture2D(map, vUv - vec2(0.0, t.y))) + leafy(texture2D(map, vUv + vec2(0.0, t.y)));
     if (n >= 3.0 || (vSides > 14.5 && n >= 2.0)) c.rgb = uSeam;
   }
-  gl_FragColor = vec4(min(c.rgb * vec3(vShade, vShade, min(1.0, vShade * 1.05)), 1.0), 1.0);`
+  gl_FragColor = vec4(fowVeil(min(c.rgb * vec3(vShade, vShade, min(1.0, vShade * 1.05)), 1.0), vFow), 1.0);`
   }
 }`;
 
@@ -161,7 +167,7 @@ export class TreeSprites {
     this.atlas.needsUpdate = true;
     // (the painter's seam is graded, then toned as a crown)
     const seam = terrain.spriteColour(0x1c361b, false, true).map((v) => v / 255);
-    const uniforms = { map: { value: this.atlas }, uAtlas: { value: new THREE.Vector2(ATLAS_W, H) }, uSeam: { value: new THREE.Vector3(...seam) } };
+    const uniforms = { map: { value: this.atlas }, uAtlas: { value: new THREE.Vector2(ATLAS_W, H) }, uSeam: { value: new THREE.Vector3(...seam) }, uFowTex: fowUniforms.uFowTex };
     const mat = (mark: boolean) =>
       new THREE.ShaderMaterial({
         uniforms,
@@ -178,7 +184,7 @@ export class TreeSprites {
         blendDst: mark ? THREE.OneFactor : THREE.OneMinusDstAlphaFactor,
         blendSrcAlpha: mark ? THREE.OneMinusDstAlphaFactor : THREE.ZeroFactor,
         blendDstAlpha: THREE.OneFactor,
-        ...(mark && { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }),
+        ...(mark ? { stencilWrite: true, stencilRef: 1, stencilWriteMask: 1, stencilFuncMask: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp } : fogMasked),
       });
     this.batch = new QuadBatch(scene, mat(false), [
       ['aA', 4],

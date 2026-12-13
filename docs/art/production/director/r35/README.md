@@ -71,3 +71,58 @@ kinds' models in the page, alternating builds twice:
 | Run 2 | 302 ms | 371 ms |
 
 Nothing changes per frame: the sheet keeps its size and its draws.
+
+## 2. Trees and buildings whole at the shroud's edge
+
+### What was wrong
+
+The fog overlay lies flat on the ground and darkens each pixel by the ground under it on screen. A tree or a tower
+stands up the screen from its foot. So a crown or a roof rising over unexplored ground behind it was cut off along the
+shroud's line, and one rising over remembered ground was veiled down its middle.
+
+r34 said each sprite already veiled itself at its foot. That was wrong: the per-material fog patch is switched off
+(`uFowOn` 0), and the overlay did all of it.
+
+### What changed
+
+It is view only (`render/FogView.ts FOW_FOOT`).
+
+- **Trees and building bodies veil themselves by their foot.** Each reads the fog once, at its foot (a vertex texture
+  read), at the overlay's own steps:
+  - a foot never seen is not drawn, so the shroud's edge stays a line on the ground;
+  - a remembered foot is veiled with half the overlay's colour, and with its alpha as the overlay's blend left it, so
+    the night grade reads it the same;
+  - a foot in sight is drawn as it is.
+- **The overlay leaves their pixels alone.** They set a stencil bit (`FOG_MASK`), and the overlay skips those pixels.
+  - The woods' x-ray mark keeps its own bit.
+  - A building's lamps take its veil.
+- **Each sprite takes one state, at the units' grain,** rather than being cut across by the edge.
+
+### Plates
+
+From the player's seat: the same played game as r34, main on the left.
+
+| | |
+|---|---|
+| Night, the wood at the shroud's edge: on main the crowns are cut to stubs; here they stand whole, veiled | ![](shroud-night.png) |
+| The same frame whole | ![](shroud-night-front.jpg) |
+| The same at 3× | ![](shroud-night-s3.png) |
+| By day, remembered woods at the veil's edge: each tree takes its foot's veil | ![](shroud-day-veil.png) |
+| The same frame whole | ![](shroud-day-front.jpg) |
+
+### Perf
+
+`tools/perf-scene.mjs --scale 6 --uncapped`, production builds alternated, load 30–32.
+
+| | fps, main | fps, this | GPU, main | GPU, this | Draws, main | Draws, this |
+|---|---|---|---|---|---|---|
+| Day, 2 runs each | 79.0, 63.5 | 70.3, 69.5 | 1.64, 1.63 ms | 1.63, 1.64 ms | 52, 51 | 54, 49 |
+| Night, 2 runs each | 80.0, 79.6 | 78.6, 65.8 | 1.77, 1.76 ms | 1.77, 1.79 ms | 51, 47 | 50, 51 |
+| In a wood (`--wood`), 3 runs each | 21.5, 19.6, 19.9 | 22.0, 19.0, 20.1 | 2.04, 2.10, 2.06 ms | 2.11, 2.13, 2.12 ms | 61, 52, 51 | 54, 55, 58 |
+
+- **GPU and draws.** Even by day and at night. In a wood, the woods' extra read is about 0.05 ms of GPU.
+- **fps.** It swings both ways with the load. The scene in the wood is bound by the sim, at about 20 fps under this
+  load.
+- **No CPU work was added.**
+- **A caveat on the scene.** perf-scene reveals the map, but the fog read, the veil and the stencil test cost the same
+  whatever the fog holds.

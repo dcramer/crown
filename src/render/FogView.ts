@@ -7,11 +7,13 @@ import * as THREE from 'three';
 import { N, WORLD } from '../world/GameMap';
 import type { FogOfWar } from '../world/FogOfWar';
 
-const blank = new Uint8Array(N * N);
+// (all seen until a game's fog takes over: a sprite veiled by its foot drawn outside a fogged game shows)
+const blank = new THREE.DataTexture(new Uint8Array(N * N).fill(255), N, N, THREE.RedFormat);
+blank.needsUpdate = true;
 
 /** Shared uniforms so any material can be patched without a Game reference. */
 export const fowUniforms = {
-  uFowTex: { value: new THREE.DataTexture(blank, N, N, THREE.RedFormat) as THREE.DataTexture },
+  uFowTex: { value: blank as THREE.DataTexture },
   uFowOn: { value: 1 },
 };
 
@@ -46,6 +48,24 @@ export function patchFog<T extends THREE.Material>(mat: T, extra?: (shader: THRE
   mat.customProgramCacheKey = () => 'fow' + key;
   return mat;
 }
+
+/**
+ * A standing sprite's veil, read once at its foot (`fowFoot(xz)`): 0 where its foot was never seen (not drawn), 0.5
+ * remembered, 1 in sight, at the overlay's own steps. The overlay lies on the ground, so it veiled a tree or a tower by
+ * the ground behind it on screen: crowns and roofs on explored ground were cut off where they rose over the shroud.
+ * Sprites that veil themselves so set FOG_MASK in the stencil, and the overlay leaves their pixels alone.
+ */
+export const FOW_FOOT = /* glsl */ `
+uniform sampler2D uFowTex;
+float fowFoot(vec2 xz) { float f = texture2D(uFowTex, xz / ${WORLD.toFixed(1)}).r; return f < 0.18 ? 0.0 : f < 0.62 ? 0.5 : 1.0; }
+`;
+/** The veil itself, in the fragment shader: half the overlay's fog colour where the foot is remembered. */
+export const FOW_VEIL = /* glsl */ `
+vec3 fowVeil(vec3 c, float v) { return v < 0.75 ? mix(c, vec3(0.155, 0.135, 0.115), 0.5) : c; }
+`;
+/** The stencil bit a self-veiled sprite sets (bit 0 is the woods' x-ray mark, TreeSprites.ts). */
+export const FOG_MASK = 2;
+export const fogMasked = { stencilWrite: true, stencilRef: FOG_MASK, stencilWriteMask: FOG_MASK, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp } as const;
 
 /** The blurred fog texture, rebuilt from sight in the frame whenever sight has changed. */
 export class FogTexture {
@@ -98,6 +118,12 @@ export function fogOverlay(fog: FogTexture) {
     transparent: true,
     depthTest: false,
     depthWrite: false,
+    // (not over a sprite that veiled itself by its foot: FOW_FOOT)
+    stencilWrite: true,
+    stencilWriteMask: 0,
+    stencilRef: FOG_MASK,
+    stencilFuncMask: FOG_MASK,
+    stencilFunc: THREE.NotEqualStencilFunc,
     uniforms: { uFow: { value: fog.texture } },
     vertexShader: /* glsl */ `
       varying vec2 vXZ;

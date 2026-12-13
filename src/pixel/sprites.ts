@@ -13,6 +13,7 @@ import { explosionStrip } from './props';
 import { BUILDING_STAGES, fineStage, motionOf, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
 import { PPU, UPU } from '../render/Renderer';
+import { FOW_FOOT, FOW_VEIL, fogMasked, fowUniforms } from '../render/FogView';
 import { TILE } from '../world/GameMap';
 import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
 
@@ -657,16 +658,20 @@ function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial, rise: { value:
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uRise = rise;
     sh.uniforms.uRiseTexel = texel;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQuad;').replace('#include <uv_vertex>', '#include <uv_vertex>\n  vQuad = uv;');
+    sh.uniforms.uFowTex = fowUniforms.uFowTex;
+    // (its veil read at its foot, the middle of its south row: the quad's origin is the footprint's south edge)
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vQuad;\nvarying float vFow;\n' + FOW_FOOT)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vQuad = uv;\n  vFow = fowFoot((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz - vec2(0.0, 1.0));');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uRise;\nuniform vec2 uRiseTexel;\nvarying vec2 vQuad;')
+      .replace('#include <common>', '#include <common>\nuniform vec4 uRise;\nuniform vec2 uRiseTexel;\nvarying vec2 vQuad;\nvarying float vFow;\n' + FOW_VEIL)
       // a Council work rising (setRise): finished up to the weld, a ley-white line where the beams lay it, and above
       // it the plan: the finished art's outline and ink lines, in ley (tagged as paint, so the night keeps its light)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
   // a building coming down (setSink): what has sunk below its foot row is under the ground
-  if (floor(vQuad.y * uRise.y) < uRise.w) discard;
+  if (floor(vQuad.y * uRise.y) < uRise.w || vFow < 0.25) discard;
   float plan = 0.0;
   if (uRise.x < 1.0) {
     float row = floor(vQuad.y * uRise.y), cut = floor(uRise.x * uRise.y);
@@ -691,8 +696,13 @@ function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial, rise: { value:
     }
   }`,
       )
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = plan > 0.5 || (sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999) ? 0.047 : 0.875;');
+      // (veiled as the overlay veiled it: half the fog's colour, and its alpha as the overlay's blend left it)
+      .replace(
+        '#include <dithering_fragment>',
+        '#include <dithering_fragment>\n  gl_FragColor.a = plan > 0.5 || (sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999) ? 0.047 : 0.875;\n  if (vFow < 0.75) { gl_FragColor.rgb = fowVeil(gl_FragColor.rgb, vFow); gl_FragColor.a = 0.5 + 0.5 * gl_FragColor.a; }',
+      );
   };
+  Object.assign(mat, fogMasked);
   mat.customProgramCacheKey = () => 'tagPaint';
 }
 

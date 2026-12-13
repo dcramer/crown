@@ -25,6 +25,7 @@ import { HEARTH_DARK } from './hero/horn';
 import { AETHER, FLAME } from './hero/gags';
 import { bayer } from './palette';
 import { PPU } from '../render/Renderer';
+import { FOW_FOOT, fowUniforms } from '../render/FogView';
 import { genBuilding } from './genArt';
 
 /** 0 by day … 1 at night: one uniform shared by every building's glow layer. */
@@ -312,13 +313,15 @@ export function buildingGlow(f: Faction, k: BuildingKey, links: number, body: TH
   let t = glowTex.get(lit.glow);
   if (!t) glowTex.set(lit.glow, (t = texOf(lit.glow.toCanvas())));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: t }, uGlow: GLOW },
+    uniforms: { map: { value: t }, uGlow: GLOW, uFowTex: fowUniforms.uFowTex },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; uniform float uGlow; varying vec2 vUv;
-      void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.5 || uGlow <= 0.0) discard; gl_FragColor = vec4(c.rgb * uGlow, 1.0); }`,
+    // (veiled with its building, by its foot: the overlay leaves a self-veiled body's pixels alone)
+    vertexShader: `varying vec2 vUv; varying float vFow; ${FOW_FOOT}
+      void main(){ vUv = uv; vFow = fowFoot((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz - vec2(0.0, 1.0)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform float uGlow; varying vec2 vUv; varying float vFow;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.5 || uGlow <= 0.0 || vFow < 0.25) discard; gl_FragColor = vec4(c.rgb * uGlow * (vFow < 0.75 ? 0.5 : 1.0), 1.0); }`,
   });
   const m = new THREE.Mesh(quad, mat);
   m.scale.copy(body.scale);
