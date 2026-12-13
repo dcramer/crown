@@ -1289,8 +1289,11 @@ export class Army {
   private runKeeper(hall: Building) {
     const g = this.g,
       gr = this.keeper,
-      stones = g.sites.stones?.stones;
-    if (!stones?.length) return;
+      sites = g.sites,
+      shrines = sites.shrines;
+    // a Watching Stone, or a Relic Shrine while its relic rests on it (a lifted one gives its holder nothing)
+    const posts = [...(sites.stones?.stones ?? []), ...(shrines?.shrines.filter((b) => shrines.full(b)) ?? [])];
+    const holder = (b: Building) => (b.key === 'shrine' ? shrines!.holder(b) : sites.stones!.holder(b));
     const u = gr.units[0];
     if (!u && gr.target) {
       // (killed at its post)
@@ -1300,17 +1303,20 @@ export class Army {
     if (u) {
       const b = gr.target!;
       const { ours, theirs } = this.local(b.cx, b.cz);
-      if (theirs > ours) {
+      if (!posts.includes(b)) {
+        this.rejoin([u], this.army.at ?? this.centre(this.army.units));
+        gr.target = null;
+      } else if (theirs > ours) {
         this.rejoin([u], this.army.at ?? this.centre(this.army.units));
         gr.target = null;
         this.keeperT = g.time + 90;
       } else if (u.order.type === 'idle' && b.distTo(u.pos.x, u.pos.z) > 1.5 * TILE) u.command({ type: 'attackMove', x: b.cx, z: b.cz });
       return;
     }
-    if (g.time < this.keeperT || this.army.job === 'defend' || this.army.units.length < 5 || this.ai.diff === 'easy') return;
+    if (!posts.length || g.time < this.keeperT || this.army.job === 'defend' || this.army.units.length < 5 || this.ai.diff === 'easy') return;
     let b: Building | null = null;
-    for (const s of stones) if (!b || s.distTo(hall.cx, hall.cz) < b.distTo(hall.cx, hall.cz)) b = s;
-    const held = b && g.sites.stones!.holder(b);
+    for (const s of posts) if (!b || s.distTo(hall.cx, hall.cz) < b.distTo(hall.cx, hall.cz)) b = s;
+    const held = b && holder(b);
     if (!b || (held !== null && g.allied(held, this.p.team))) return;
     const cost = (x: Unit) => x.def.cost.gold + x.def.cost.oil;
     // (a cheap one: the Company's line is its squads, which its plan keeps, and a Ribauldequin is no lookout)
@@ -1589,8 +1595,9 @@ export class Army {
       if (p.foodUsed >= p.foodCap) return;
       // a plan that waits for its pick rolls from all it may train and saves for it: rolled among what was affordable
       // that moment, a dearer unit starved behind the cheap ones (Night Elms weighing Hauntresses 6 to the Sentinels' 1
-      // trained 2 to 91). A pick that can't be had in 30 s (aether short, say) is rolled again. (Not for a swarm: the
-      // Rimeswarm's Maws waiting on a Glacialisk or a Cold Maw hatched half the army.)
+      // trained 2 to 91). It waits for gold only: one whose aether isn't in the store isn't rolled (rerolled into the
+      // next aether unit every 30 s, a Night Elm side on the Moot banked 5,047 gold with 44 aether). (Not for a swarm:
+      // the Rimeswarm's Maws waiting on a Glacialisk or a Cold Maw hatched half the army.)
       const wait = plan.waitsForPick;
       const held = wait ? this.picks.get(b) : undefined;
       let k = held && this.g.time - held.t < 30 ? held.k : null;
@@ -1599,7 +1606,7 @@ export class Army {
       for (const [k2, w0] of plan.mix(b)) {
         if (!b.def.trains?.includes(k2)) continue;
         const d = unitDef(p.faction, k2);
-        if (!p.meets(d.requires) || (!wait && !this.affordable(d.cost, first))) continue;
+        if (!p.meets(d.requires) || (wait ? d.cost.oil > p.oil : !this.affordable(d.cost, first))) continue;
         const v = census ? counterValue(d, census) : 1;
         const w = w0 * v * v;
         opts.push([k2, w]);

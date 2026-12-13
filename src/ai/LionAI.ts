@@ -198,6 +198,15 @@ export class LionPlan extends Plan {
             relic = e as Building;
           }
         }
+        // (and a Relic Shrine's, lifted from its plinth: Shrines.tick hands it to a Monk beside it)
+        const shrines = g.sites.shrines;
+        for (const b of shrines?.shrines ?? []) {
+          const d = b.distTo(seeker.pos.x, seeker.pos.z);
+          if (shrines!.full(b) && d < rd) {
+            rd = d;
+            relic = b;
+          }
+        }
         // none left: he goes back to the army
         if (!relic) this.seeker = null;
         else if (seeker.order.type !== 'move' || dhypot(seeker.order.x - relic.cx, seeker.order.z - relic.cz) > 1) seeker.command({ type: 'move', x: relic.cx, z: relic.cz });

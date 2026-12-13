@@ -20,7 +20,7 @@ import { count, defineUsage } from './usage';
 /** Gold a trip pays for each tile between the markets, tiles from a market a cart must come, and seconds to replace a lost one. */
 export const MARKET = { rate: 5, reach: 3, again: 30 };
 
-const PAID = defineUsage({ id: 'market.gold', about: 'gold a side took from Market Road trips', maps: ['moot'], feature: 'market', after: 12, min: 200, scenario: 'market' });
+const PAID = defineUsage({ id: 'market.gold', about: 'gold a side took from Market Road trips', maps: ['moot'], feature: 'market', after: 12, min: 200, scenario: 'moot' });
 
 interface Road {
   cart: Unit | null;
