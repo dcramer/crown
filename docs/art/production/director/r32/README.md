@@ -41,7 +41,8 @@ Yes. Crossing from 4× to 3.75× changes two things at once:
    - On the Winterfold a gun fight leaves a field of them, like ash smudged across the snow. At scale 2 or 3 that is
      the loudest thing in the frame after the armies.
    - It is not the wide zoom's alone: the stains are there at 4× too.
-3. **The ground's density-2 edges.** *For the maps session.*
+3. **The ground's density-2 edges.** *For the maps session. Done there, in 374d9197* (../../ground-4x: "Edges at
+   the wide zooms (r32 3)"; the yards' band edges are soft at 2× too, and their tones need no retune).
    - Patch edges, yards and cliff lips step in 2-texel stairs.
    - On the Winterfold the ridges' lips are rows of dark dashes across the snow.
 4. **The yards' camouflage (r31's item 1).** *With the maps session. Done there, in 701abf17* (../../ground-4x:
