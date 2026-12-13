@@ -618,6 +618,12 @@ People numbers only, on the Vale with no homage features, each round measured by
    - A Company stake at 11 (item 15's next step) measured on it: Company 45.6 → 53.2%, but horn–coin 39–57 → 34–62 and rime–coin 51–45 → 38–58; distance 16. Not landed: the stake stays 10.5, the Company inside the band at its edge.
    - Income spread 21/25/28–31% at 5/10/20 real minutes; the Night Elms earn least (6.2k, 6.8–7.0k). Pace: 6 timeouts in 1360 games, median 21.1–21.7 real minutes.
 
+18. **Round 10, the Night Elms: the Entangled Vein yields 8 gold, not 10** (on 6b90c54b: ai-design's 9ad3aabb, the Night Elms save for the unit they pick; f1d37208, soldiers dive splash guns; 36f62892, a pick waits for gold only; pooled over both windows).
+   - The saving fix let the Night Elms build Hauntresses (27–44 a game, from 1–10) and Mountain Gaunts at last: on f1d37208 they won 69.0% (crown–wild 19–69, wild–rime 63–24, wild–coin 56–16) and the Gnash fell to 42.8%. Round 9's vein 10 had been making up for an AI that couldn't spend.
+   - Vein 8: Night Elms 48.2%, Council 50.5%, Rimeswarm 51.7%, Company 47.1%, Gnash 46.2%, Empire 56.7%; distance from 50: 17. Every Night Elms cell inside the line (wild–well 41–55, wild–coin 56–39). Vein 8.5: Night Elms 55.8%, Gnash 44.3%, distance 20. Vein 9 (on 9ad3aabb): 59.6%. The Gaunt's splash at 0.8 (on 563b0671): 64.2%, too little to land.
+   - Left for round 10: the Empire at 56.7%, and three cells the dive moved with neither the Night Elms nor the Council in them (e4437508 → f1d37208): crown–horn 45–35 → 60–36, crown–coin 49–31 → 56–24, horn–coin 39–57 → 34–62. The dive goes for every splash gun with a dead zone, the Gnash's Hogtillery and the Company's Powder Cart among them; ai-design kept it because the narrower dive measured weaker (SPRT −17 on Normal and Hard).
+   - Income spread 22/32–33/27–30% at 5/10/20 real minutes: the Night Elms earn least again (5.7–5.8k at 10), which win shares say is fine. Pace: 3 timeouts in 1384 games, median 21.2–21.6 real minutes.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
