@@ -204,3 +204,10 @@ by day and at night. Plates are in `themes/rejected-*`.
   forest, wasteland and volcanic maps draw all nine in 2× art now, and the field stones derive from them.
 
 So winter, autumn and swamp keep our stamps, doubled (`SPRITE_ART` ''). Their folders stay on the branch, not on main.
+
+**Retired 2026-12-13:** the forest folder is gone from main.
+- The boulders left it first, when r29 (7d332987) drew them at 4× in code.
+- By then it held only the lone dead tree, tree-6, which r31 (025ae148) draws at 4× in code on every map.
+
+Neither loaded once drawn in code, so the forest, wasteland and volcanic themes now point at no folder
+(`SPRITE_ART` ''). The calls stay recorded in `tools/gen-art/trees/pilot/`.

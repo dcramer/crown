@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { QuadBatch } from './QuadBatch';
 import { PPU } from './Renderer';
 import { SHADOW } from '../pixel/trees';
+import { halfLevel } from '../pixel/halfLevel';
 import type { PixelTerrain } from '../world/PixelTerrain';
 
 const ATLAS_W = 1024;
@@ -150,7 +151,10 @@ export class TreeSprites {
         }
     });
     this.atlas = new THREE.DataTexture(data, ATLAS_W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
-    this.atlas.magFilter = this.atlas.minFilter = THREE.NearestFilter;
+    this.atlas.magFilter = THREE.NearestFilter;
+    // (the half level for the wide zooms, drawn 2:1, as the units' sheets have: pixel/halfLevel.ts)
+    this.atlas.minFilter = THREE.NearestMipmapNearestFilter;
+    this.atlas.mipmaps = [{ data, width: ATLAS_W, height: H }, { data: new Uint8Array(halfLevel(data, ATLAS_W, H).buffer), width: ATLAS_W >> 1, height: H >> 1 }];
     this.atlas.generateMipmaps = false;
     this.atlas.flipY = false;
     this.atlas.colorSpace = THREE.NoColorSpace;
@@ -229,7 +233,7 @@ export class TreeSprites {
         }
       any = true;
     }
-    if (any) this.atlas.needsUpdate = true;
+    if (any) this.changed();
   }
 
   /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled, or drawn at this density). The images decode off the
@@ -296,6 +300,13 @@ export class TreeSprites {
           data[o + 3] = on ? texel(v) : 0;
         }
     }
+    this.changed();
+  }
+
+  /** Art folded into the atlas: its half level again, and both uploaded. */
+  private changed() {
+    const img = this.atlas.image as { data: Uint8Array; width: number; height: number };
+    (this.atlas.mipmaps[1] as { data: Uint8Array }).data.set(halfLevel(img.data, img.width, img.height));
     this.atlas.needsUpdate = true;
   }
 

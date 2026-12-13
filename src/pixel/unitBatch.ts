@@ -255,6 +255,10 @@ varying float vDead;
 varying float vTint;
 varying float vK;
 void main() {
+  // a texel of the level the GPU samples: the sheet's own, or its half level's where it is drawn 2:1 (the wide zooms,
+  // pixel/halfLevel.ts), so a probe one texel out lands on the next texel, not back on this one
+  vec2 sz = vec2(textureSize(map, 0)), dd = max(abs(dFdx(vMapUv * sz)), abs(dFdy(vMapUv * sz)));
+  vec2 tz = (max(dd.x, dd.y) > 1.414 ? 2.0 : 1.0) / sz;
   vec4 texel = texture2D(map, vMapUv);
   int kind = vDead == 0.0 ? int(vTint + 0.5) : 0;
   // team paint is baked at alpha 254 (sprites.ts teamPaint)
@@ -263,7 +267,7 @@ void main() {
   // a shimmer of its own rather than a fade alone, dimmer and greener than anything that marks a selection
   if (vOpacity > 0.7 && vOpacity < 0.79 && vDead == 0.0) {
     if (texel.a < 0.5) {
-      vec2 t = 1.0 / vec2(textureSize(map, 0));
+      vec2 t = tz;
       float a = max(max(texture2D(map, vMapUv + vec2(t.x, 0.0)).a, texture2D(map, vMapUv - vec2(t.x, 0.0)).a), max(texture2D(map, vMapUv + vec2(0.0, t.y)).a, texture2D(map, vMapUv - vec2(0.0, t.y)).a));
       if (a < 0.5) discard;
       gl_FragColor = vec4(0.6, 0.68, 0.6, 1.0);
@@ -278,7 +282,7 @@ void main() {
   // light, the Gnash's own shimmer rather than the Elms' lavender
   if (vOpacity > 0.6 && vOpacity < 0.7 && vDead == 0.0) {
     if (texel.a < 0.5) {
-      vec2 t = 1.0 / vec2(textureSize(map, 0));
+      vec2 t = tz;
       float a = max(max(texture2D(map, vMapUv + vec2(t.x, 0.0)).a, texture2D(map, vMapUv - vec2(t.x, 0.0)).a), max(texture2D(map, vMapUv + vec2(0.0, t.y)).a, texture2D(map, vMapUv - vec2(0.0, t.y)).a));
       if (a < 0.5) discard;
       gl_FragColor = vec4(0.62, 0.9, 0.36, 0.4 + (vOpacity - 0.6) * 6.0);
@@ -289,7 +293,7 @@ void main() {
   // Warded (Well.ts ward): a dotted ley-green skin just outside the silhouette, brighter the more it holds; a boon,
   // so quieter than a disable's look
   if (kind == 5 && texel.a < 0.5) {
-    vec2 t = 1.0 / vec2(textureSize(map, 0));
+    vec2 t = tz;
     float a = max(max(texture2D(map, vMapUv + vec2(t.x, 0.0)).a, texture2D(map, vMapUv - vec2(t.x, 0.0)).a), max(texture2D(map, vMapUv + vec2(0.0, t.y)).a, texture2D(map, vMapUv - vec2(0.0, t.y)).a));
     vec2 c = floor(vMapUv / t);
     if (a > 0.5 && mod(c.x + c.y, 2.0) < 1.0) {
@@ -302,7 +306,7 @@ void main() {
   // Drawn by the flyer's own quad, so a flyer in front rings itself off the one behind it too (in a pass under
   // every flyer, two overlapping flyers fused under one outline)
   if (uAir > 0.5 && vDead == 0.0 && texel.a < 0.5) {
-    vec2 t = 1.0 / vec2(textureSize(map, 0));
+    vec2 t = tz;
     float a = 0.0;
     for (int i = -2; i <= 2; i++)
       for (int j = -2; j <= 2; j++)
@@ -402,7 +406,7 @@ void main() {
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
-  vec2 ts = 1.0 / vec2(textureSize(map, 0));
+  vec2 ts = tz;
   vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
   // Overcharge: the wrought's outline crackles with ley, pulsing with the storm (render/Sky.ts drives uFlare)
   if (uLey > 0.5 && uFlare > 0.0 && vDead == 0.0) {
