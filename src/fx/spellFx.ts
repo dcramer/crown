@@ -490,7 +490,9 @@ varying vec4 vRing;
 varying float vR;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
-  vec2 p = floor(vP) + 0.5;
+  // drawn at the units' own grain, half a texel of the 2× art, with a band half as wide: at 2× a ring was a band three
+  // texels and a rim, 12 px thick at the opening zoom, breaking up in 6 px clumps over the men (director r33)
+  vec2 p = (floor(vP * 2.0) + 0.5) / 2.0;
   float t = vRing.x;
   int style = int(vRing.y + 0.5);
   float seed = vRing.w;
@@ -511,36 +513,36 @@ void main() {
     d -= (lobe - 0.5) * 6.0;
   }
   float dr = d - R;
-  if (dr >= -1.5 && dr < 1.5) ring = dr < -0.5 ? 3.0 : dr < 0.5 ? 2.0 : 1.0;
+  if (dr >= -0.75 && dr < 0.75) ring = dr < -0.25 ? 3.0 : dr < 0.25 ? 2.0 : 1.0;
   // the Gnash's teeth two pixels thick, each tooth apart from the next (a solid three-pixel zigzag in blood with its rim
   // read at 1x as a range circle laid over the melee, louder than the fighters in it)
-  if (style == 1 && (dr < -1.0 || dr >= 1.0 || abs(tooth - 0.5) < 0.14)) ring = 0.0;
+  if (style == 1 && (dr < -0.5 || dr >= 0.5 || abs(tooth - 0.5) < 0.14)) ring = 0.0;
   if (style == 1 && ring > 0.0) ring = dr < 0.0 ? 3.0 : 2.0;
   float seg = fract(a / 6.2832 * n);
   if (style == 2 && ring > 0.0 && seg > 0.3) ring = 0.0; // the Elms' points
-  if (style == 2 && ring > 0.0) ring = 3.0 + step(dr, -0.5);
+  if (style == 2 && ring > 0.0) ring = 3.0 + step(dr, -0.25);
   if (style == 5 && ring > 0.0 && seg > 0.6) ring = 0.0; // the Zeroes' ledger dashes
   if (style == 4 && ring > 0.0 && h21(vec2(floor(a / 6.2832 * 18.0), seed + 3.0)) < 0.18) ring = 0.0;
   // the Empire's sun: rays out from the ring at the four quarters and shorter ones between
   if (style == 0) {
     float q = abs(fract(a / 1.5708 + 0.5) - 0.5) * 1.5708 * d;
     float e = abs(fract(a / 1.5708) - 0.5) * 1.5708 * d;
-    if (q < 0.75 && dr >= 1.5 && dr < 6.0) ring = dr < 4.0 ? 2.0 : 1.0;
-    if (e < 0.75 && dr >= 1.5 && dr < 3.5) ring = 1.0;
-    if (ring == 0.0 && abs(d - R * 0.72) < 0.5 && seg < 0.5) ring = 1.0;
+    if (q < 0.375 && dr >= 0.75 && dr < 6.0) ring = dr < 4.0 ? 2.0 : 1.0;
+    if (e < 0.375 && dr >= 0.75 && dr < 3.5) ring = 1.0;
+    if (ring == 0.0 && abs(d - R * 0.72) < 0.25 && seg < 0.5) ring = 1.0;
   }
   // the Council: a second octagon inside, dashed
-  if (style == 3 && ring == 0.0 && abs(d - R * 0.7) < 0.5 && fract(a / 6.2832 * n * 0.5) < 0.5) ring = 1.0;
+  if (style == 3 && ring == 0.0 && abs(d - R * 0.7) < 0.25 && fract(a / 6.2832 * n * 0.5) < 0.5) ring = 1.0;
   // a mend's: the band's middle pixel, one step off the dark end, broken every other stretch
-  if (style == 6) ring = dr >= -0.5 && dr < 0.5 && seg < 0.7 ? 1.0 : 0.0;
+  if (style == 6) ring = dr >= -0.25 && dr < 0.25 && seg < 0.7 ? 1.0 : 0.0;
   // a dark rim outside the band, so the ring reads on bright grass as well as dark
-  bool rim = ring == 0.0 && dr >= 1.5 && dr < 2.5 && style != 0 && style != 2 && style != 5 && style != 6 && (style != 1 || t < 0.25);
+  bool rim = ring == 0.0 && dr >= 0.75 && dr < 1.25 && style != 0 && style != 2 && style != 5 && style != 6 && (style != 1 || t < 0.25);
   if (ring == 0.0 && !rim) discard;
   // the first instant it is bright through; it dims a step later on, then breaks up in pixel clumps
   if (t < 0.12 && style != 6) ring = min(4.0, ring + 1.0);
   if (t > 0.55) ring = max(1.0, ring - 1.0);
   float brk = style == 1 ? 0.35 : 0.5;
-  if (t > brk && h21(floor(p / 2.0) + seed) < (t - brk) / (1.0 - brk)) discard;
+  if (t > brk && h21(floor(p) + seed) < (t - brk) / (1.0 - brk)) discard;
   if (rim) ring = 0.0;
   vec3 c = uRamp[int(vRing.z + 0.5) * 5 + int(ring)];
   gl_FragColor = vec4(c, ring >= 2.0 ? 12.0 / 255.0 : 1.0);
