@@ -64,9 +64,10 @@ export interface DuelSpec {
    * The halls on the south-west half, each with its home vein's top-left tile and its home ley stone (in every
    * layout): one for a duel, more for a team map. Sides are numbered these first, then their mirrors in order.
    * `village`, where given, is a home village in every layout too: the third link of a Company stake chain
-   * (docs/MAP-HOMAGES.md §2c), within 24 tiles of the home vein or ley stone.
+   * (docs/MAP-HOMAGES.md §2c), within 24 tiles of the home vein or ley stone. `outpost`, where given, is a second
+   * village in every layout, a short walk out: for a map whose water leaves the hall few villages within reach.
    */
-  seats: { start: P; vein: P; ley: P; village?: P }[];
+  seats: { start: P; vein: P; ley: P; village?: P; outpost?: P }[];
   /** High ground: centre, radii, ramps up. */
   plateaus: { c: P; rx: number; rz: number; ramps: P[] }[];
   /** The classic layout (0): veins [x, z, gold, clearing], villages, contested ley stones, lairs. */
@@ -537,14 +538,14 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   if (layout) {
     // a drawn layout: the home ley stone stays; the rest come from their zones, each somewhere inside it
     for (const { ley } of spec.seats) place(ley, 2, map.leys);
-    for (const { village } of spec.seats) if (village) place(village, 3, map.villages);
+    for (const { village, outpost } of spec.seats) for (const v of [village, outpost]) if (v) place(v, 3, map.villages);
     let n = 0;
     for (const z of shuffled(spec.zones.villages)) if (n < P.villages && place(jitter(z, 5), 3, map.villages)) n++;
     n = 0;
     for (const z of shuffled(spec.zones.leys)) if (n < P.leys && place(jitter(z, 5), 2, map.leys)) n++;
     for (const l of lairZones) place(jitter(l.lair, 3), 3, map.lairs);
   } else {
-    for (const { village } of spec.seats) if (village) place(village, 3, map.villages);
+    for (const { village, outpost } of spec.seats) for (const v of [village, outpost]) if (v) place(v, 3, map.villages);
     for (const v of spec.classic.villages) place(v, 3, map.villages);
     for (const l of [...spec.seats.map((s) => s.ley), ...spec.classic.leys]) place(l, 2, map.leys);
     for (const l of spec.classic.lairs) place(l, 3, map.lairs);

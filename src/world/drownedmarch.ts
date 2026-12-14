@@ -48,7 +48,9 @@ const DROWNED_MARCH: DuelSpec = {
     [40, 92, 4],
     [166, 214, 5],
   ],
-  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196] }],
+  // the outpost, up by the moat bridge: the moat and the fords left the hall a village and a half within reach, where
+  // the Vale has three and more (the Company's stakes starved)
+  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outpost: [40, 168] }],
   plateaus: [],
   classic: {
     mines: [
@@ -115,7 +117,7 @@ const DROWNED_MARCH: DuelSpec = {
 export function generateDrownedMarch(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, DROWNED_MARCH);
   // the Warcraft II homage (docs/MAP-HOMAGES.md, the oil patches): Black Seeps, ley sites in the shallows that any
-  // people raise its own ley well on; one in the home moat, one on the crease, each with its half-turned twin
+  // people raise its own ley well on; one on the crease, with its half-turned twin
   for (const mark of SEEPS) {
     const at = seepAt(map, mark);
     if (!at) continue;
@@ -128,11 +130,9 @@ export function generateDrownedMarch(map: GameMap, seed: number, layout = 0) {
   }
 }
 
-/** Where the south-west half wants its seeps: the home moat's inner bank, and the crease short of the middle. */
-const SEEPS: P[] = [
-  [80, 166],
-  [56, 60],
-];
+/** Where the south-west half wants its seep: the crease short of the middle (a second in the home moat put the March's
+ * wells too near home). */
+const SEEPS: P[] = [[56, 60]];
 
 /** The 2×2 spot nearest `mark` all in water at the bank, with walkable land beside it to raise a well from,
  * clear of the crossings and every site, whose half-turned twin is too. */
