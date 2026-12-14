@@ -20,6 +20,10 @@
  * and test commits count, and their seeds are not played again (`--test` must name a ref; a working tree has no commit
  * to match). `--out` may be one of the files resumed: it is appended to. `--map` plays every pair on that map (the
  * Vale when not given); resumed pairs count only on the same map.
+ *
+ * A pair the change never touched (both games the same game: the same winning side at the same length) says nothing
+ * about it and is left out of the ratio and the Elo; the verdict prints how many there were. Counted in, a change
+ * that fired in 2 pairs of 40 passed on the 38 split pairs alone (½ each, no spread, the ratio climbing ~0.1 a pair).
  */
 import '../fastsim/newest-node.mjs';
 import { availableParallelism } from 'node:os';
@@ -73,15 +77,27 @@ export function resumed(files, d, tags, map = 'vale') {
       if (r.sprt !== d || r.test !== tags.test || r.base !== tags.base || (r.map ?? 'vale') !== map) continue;
       const seat = r.sides.findIndex((s) => s.ai === r.test);
       const w = r.winAlliance ?? r.leader;
-      const p = by.get(r.seed) ?? { n: 0, pts: 0 };
+      const p = by.get(r.seed) ?? { n: 0, pts: 0, games: [] };
       p.n++;
       p.pts += w == null ? 0.5 : w === r.sides[seat].alliance ? 1 : 0;
+      p.games.push(r);
       by.set(r.seed, p);
     }
   const penta = [0, 0, 0, 0, 0],
     seeds = new Set();
-  for (const [seed, p] of by) if (p.n === 2) penta[Math.round(p.pts * 2)]++, seeds.add(seed);
-  return { penta, seeds };
+  let same = 0;
+  for (const [seed, p] of by) {
+    if (p.n !== 2) continue;
+    seeds.add(seed);
+    if (samePair(p.games[0], p.games[1])) same++;
+    else penta[Math.round(p.pts * 2)]++;
+  }
+  return { penta, seeds, same };
+}
+
+/** Both games of a pair the same game: the change never fired (the same side won, or none, at the same minute). */
+export function samePair(a, b) {
+  return (a.winAlliance ?? a.leader ?? null) === (b.winAlliance ?? b.leader ?? null) && a.minutes === b.minutes;
 }
 
 export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo1, alpha, beta, out = null, say = log, prior = null, map = null }) {
@@ -90,8 +106,9 @@ export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo
   const fs = sim.ALL_FACTIONS;
   const pairings = fs.flatMap((a, i) => fs.slice(i).map((b) => [a, b]));
   const penta = prior ? [...prior.penta] : [0, 0, 0, 0, 0];
-  let pairs = penta.reduce((a, b) => a + b, 0),
-    started = pairs,
+  let same = prior?.same ?? 0,
+    pairs = penta.reduce((a, b) => a + b, 0),
+    started = pairs + same,
     next = 0,
     verdict = null,
     errors = 0;
@@ -111,8 +128,9 @@ export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo
     const seed = (seed0 + k) >>> 0;
     const spec = (testSeat) => ({ index: k, seed, sides: [a, b], difficulties: [d, d], maxMin: max, aiFrom: testSeat === 0 ? [tags.test, tags.base] : [tags.base, tags.test], ...(map ? { map } : {}) });
     const [g0, g1] = await Promise.all([pool.run(spec(0)), pool.run(spec(1))]);
-    for (const [g, s] of [[g0, spec(0)], [g1, spec(1)]]) out?.write(JSON.stringify(recordLine(s, g, { sprt: d, test: tags.test ?? 'tree', base: tags.base })) + '\n');
-    return points(g0, 0) + points(g1, 1);
+    const lines = [[g0, spec(0)], [g1, spec(1)]].map(([g, s]) => recordLine(s, g, { sprt: d, test: tags.test ?? 'tree', base: tags.base }));
+    for (const l of lines) out?.write(JSON.stringify(l) + '\n');
+    return samePair(lines[0], lines[1]) ? null : points(g0, 0) + points(g1, 1);
   };
   // keep the pool full; stop handing out pairs once decided, and let those in flight finish
   const workers = Array.from({ length: Math.max(1, Math.floor(pool.jobs / 2)) }, async () => {
@@ -129,19 +147,23 @@ export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo
         if (errors > 3) verdict = 'error';
         continue;
       }
+      if (p === null) {
+        same++;
+        continue;
+      }
       penta[Math.round(p * 2)]++;
       pairs++;
       const L = llr(penta, elo0, elo1);
       if (pairs % 20 === 0) {
         const e = eloOfPenta(penta);
-        say(`  ${d}: ${pairs} pairs · penta ${penta.join('/')} · elo ${e.elo} [${e.lo}, ${e.hi}] · LLR ${r2(L)} (${r2(lower)}, ${r2(upper)})`);
+        say(`  ${d}: ${pairs} pairs (+${same} unchanged) · penta ${penta.join('/')} · elo ${e.elo} [${e.lo}, ${e.hi}] · LLR ${r2(L)} (${r2(lower)}, ${r2(upper)})`);
       }
       decide(L);
     }
   });
   await Promise.all(workers);
   const L = llr(penta, elo0, elo1);
-  return { d, pairs, games: 2 * pairs, penta, llr: r2(L), bounds: [r2(lower), r2(upper)], elo0, elo1, ...eloOfPenta(penta), verdict: verdict ?? 'inconclusive' };
+  return { d, pairs, same, games: 2 * (pairs + same), penta, llr: r2(L), bounds: [r2(lower), r2(upper)], elo0, elo1, ...eloOfPenta(penta), verdict: verdict ?? 'inconclusive' };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -165,7 +187,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     log(`sprt ${d}: test ${test ?? 'this tree'} against base ${base} (${tags.base}) · H0 ${S.elo0} / H1 ${S.elo1} Elo · α ${S.alpha} β ${S.beta}${prior ? ` · resuming ${prior.seeds.size} pairs` : ''}`);
     const r = await sprt({ pool, sim, tags, d, max: Number(flag('--max', Math.round(60 * sim.TEMPO))), maxPairs: Number(flag('--max-pairs', 1500)), seed0: Number(flag('--seed0', 1000)), ...S, out, prior, map: flag('--map', null) });
     results.push(r);
-    log(`${r.verdict === 'H1' ? 'PASS' : r.verdict === 'H0' ? 'FAIL' : 'OPEN'} ${d}: ${r.verdict === 'H1' ? 'no regression' : r.verdict === 'H0' ? 'a regression' : r.verdict} after ${r.pairs} pairs (${r.games} games) · penta ${r.penta.join('/')} · elo ${r.elo} [${r.lo}, ${r.hi}] · LLR ${r.llr} in (${r.bounds.join(', ')})`);
+    log(`${r.verdict === 'H1' ? 'PASS' : r.verdict === 'H0' ? 'FAIL' : 'OPEN'} ${d}: ${r.verdict === 'H1' ? 'no regression' : r.verdict === 'H0' ? 'a regression' : r.verdict} after ${r.pairs} pairs (${r.games} games, ${r.same} pairs unchanged and not counted) · penta ${r.penta.join('/')} · elo ${r.elo} [${r.lo}, ${r.hi}] · LLR ${r.llr} in (${r.bounds.join(', ')})`);
   }
   await pool.close();
   out?.end();
