@@ -19,7 +19,7 @@ export const DOOR = { wait: 3, reach: 2.5 };
 /** The burst a unit goes in and comes out with (HDR, as the ley's). */
 const FOLD: [number, number, number] = [1.6, 1.2, 3.4];
 
-const THROUGH = defineUsage({ id: 'doors.through', about: 'units a side sent through the Fold Doors', maps: ['vale'], feature: 'doors', after: 12, min: 1, scenario: 'doors' });
+const THROUGH = defineUsage({ id: 'doors.through', about: 'units a side sent through the Fold Doors', maps: ['vale'], feature: 'doors', after: 12, min: 1, scenario: 'duel' });
 
 interface Doors {
   arches: Building[];

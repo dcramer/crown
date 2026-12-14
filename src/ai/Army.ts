@@ -27,6 +27,7 @@ import { GNASH } from '../core/Gnash';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
 import { HIRE, hire, hireAgainAt, hireRefusal } from '../core/Hirelings';
+import { DOOR } from '../core/Doors';
 
 /** Two decimals, for the decision trace. */
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -106,6 +107,16 @@ export class Army {
   /** Strength of the army when it last set out: a push that has bled away comes home. */
   private pushStrength = 0;
   private raidT = 0;
+  /** The Fold Doors (the Vale): the arches, nearer home first, and the raid's way through them and who has come out. */
+  private arches: Building[] | null = null;
+  private raidDoor = false;
+  private raidThru = new Set<Unit>();
+  private pushDoor = false;
+  /** When the push's leg to the doors gives up waiting: the walk there at its slowest soldier's pace, and more. */
+  private pushDoorT = 0;
+  private pushThru = new Set<Unit>();
+  /** Who set out by the doors: the leg waits for them, not for recruits who joined on the way. */
+  private pushLeg = new Set<Unit>();
   private scoutT = 0;
   /** The scout's places to look at (the foe's hall and home vein), and its present walk: where to, when it's overdue, and when to try it again if it stopped short. */
   private looks: Pt[] = [];
@@ -165,8 +176,8 @@ export class Army {
     if (gr === this.army) {
       // (in a defence, those beyond reach of the threat keep their posts)
       if (gr.job === 'defend') return !gr.at || dhypot(u.pos.x - gr.at.x, u.pos.z - gr.at.z) > this.ai.level.react;
-      // (and a push at a target none can strike, a village it takes by standing in it, or ahead of its column, waiting for it)
-      if (gr.job === 'push') return this.waiting.has(u) || (!!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE);
+      // (and a push at a target none can strike, a village it takes by standing in it, ahead of its column or out of a fold door, waiting for it)
+      if (gr.job === 'push') return this.waiting.has(u) || (this.pushDoor && this.pushThru.has(u)) || (!!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE);
       return gr.job === 'hold' || gr.job === 'regroup';
     }
     if (gr === this.fresh || gr === this.keeper || gr === this.post || gr === this.burners) return true;
@@ -905,7 +916,13 @@ export class Army {
     const burst = (u: Unit) => !!u.def.explodes && !!gr.target && this.g.canHit(u, gr.target);
     const sappers = gr.units.filter(burst);
     const rest = gr.units.filter((u) => !burst(u));
-    this.g.issueMove(rest, at.x, at.z, 'attackMove');
+    const way = gr.target && rest.length ? this.doorFor(this.centre(rest), gr.target) : null;
+    const door = way?.arch;
+    this.pushDoor = !!door;
+    if (way) this.pushDoorT = this.g.time + 30 + (1.5 * way.walk) / Math.max(0.5, Math.min(...rest.map((u) => u.def.speed)));
+    this.pushThru.clear();
+    this.pushLeg = new Set(door ? rest : []);
+    this.g.issueMove(rest, door?.cx ?? at.x, door?.cz ?? at.z, 'attackMove');
     for (const s of sappers) if (gr.target) s.command({ type: 'attack', target: gr.target });
   }
 
@@ -991,6 +1008,7 @@ export class Army {
     // a target whose side is no longer a foe (beaten, yielded) isn't one: on to the next foe at once
     if (gr.target && gr.target.key !== 'rocks' && !this.g.foes(this.p.team).includes(gr.target.team as Team)) gr.target = null;
     if (!gr.target || intel.razed(gr.target)) {
+      this.pushDoor = false;
       gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
       let at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
@@ -1011,6 +1029,7 @@ export class Army {
       this.send(idle, at);
       return;
     }
+    if (this.pushDoor && this.doorLeg(gr)) return;
     // soldiers standing at the target strike it; stragglers are sent on together, every few seconds at most
     // (a group move plans a flow field, the dearest thing the AI asks of the engine)
     const at = gr.at!;
@@ -1261,6 +1280,7 @@ export class Army {
         this.raidT = g.time + 45;
         return;
       }
+      if (this.raidDoor) return this.raidThrough(gr);
       for (const u of gr.units) if (u.order.type === 'idle') u.command({ type: 'attack', target: gr.target });
       return;
     }
@@ -1288,13 +1308,99 @@ export class Army {
       return;
     }
     const band = quick.slice(0, Math.min(most, quick.length));
+    const door = this.doorFor(c, prey)?.arch;
+    this.raidDoor = !!door;
+    this.raidThru.clear();
     for (const u of band) {
       this.move(u, gr);
-      u.command({ type: 'attack', target: prey });
+      if (door) u.command({ type: 'move', x: door.cx, z: door.cz });
+      else u.command({ type: 'attack', target: prey });
     }
     gr.job = 'raid';
     gr.target = prey;
     gr.since = g.time;
+  }
+
+  /**
+   * The arch nearer home when the Fold Doors (src/core/Doors.ts) make the walk from `from` to `to` a fifth shorter
+   * (paths, not the crow's line: the Vale's lanes bend), else null. On the Vale a push from home comes out of the
+   * twin about 200 tiles from the foe's hall by the doors, against some 300 overland.
+   */
+  private doorFor(from: Pt, to: Building): { arch: Building; walk: number } | null {
+    const g = this.g,
+      hall = this.ai.hall();
+    if (g.map.doors.length < 2 || !hall) return null;
+    this.arches ??= g.entities.filter((e): e is Building => e instanceof Building && e.key === 'door').sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
+    const [near, far] = this.arches;
+    if (!near || !far) return null;
+    const walk = this.walkLen(from, near.cx, near.cz);
+    return walk + this.walkLen({ x: far.cx, z: far.cz }, to.cx, to.cz) < this.walkLen(from, to.cx, to.cz) * 0.8 ? { arch: near, walk } : null;
+  }
+  /** How far a soldier walks from `a` to (x, z): the land path's length. */
+  private walkLen(a: Pt, x: number, z: number) {
+    const path = this.g.pathfinder('land').find(a.x, a.z, x, z);
+    let d = 0,
+      px = a.x,
+      pz = a.z;
+    for (const q of path) {
+      d += dhypot(q.x - px, q.z - pz);
+      px = q.x;
+      pz = q.z;
+    }
+    return d;
+  }
+
+  /** A raid going by the Fold Doors: to the arch, stand there till it folds, and from the twin on to the prey. */
+  private raidThrough(gr: Group) {
+    const [near, far] = this.arches!;
+    for (const u of gr.units) {
+      if (!this.raidThru.has(u) && far.distTo(u.pos.x, u.pos.z) <= (DOOR.reach + 1) * TILE) this.raidThru.add(u);
+      if (u.order.type !== 'idle') continue;
+      if (this.raidThru.has(u)) u.command({ type: 'attack', target: gr.target! });
+      // (standing at the arch is how one goes through: leave it be)
+      else if (near.distTo(u.pos.x, u.pos.z) > DOOR.reach * TILE) u.command({ type: 'move', x: near.cx, z: near.cz });
+    }
+  }
+
+  /**
+   * A push going by the Fold Doors: the column walks to the arch and stands there till each folds through; those
+   * out of the twin gather six tiles past it, toward the target. True while that lasts: until all who set out are
+   * through, or the walk there has taken half again its time (the rest then walk), when the push goes on from the far
+   * side as any push does.
+   */
+  private doorLeg(gr: Group): boolean {
+    const g = this.g,
+      [near, far] = this.arches!,
+      t = gr.target!;
+    const dx = t.cx - far.cx,
+      dz = t.cz - far.cz,
+      d = dhypot(dx, dz) || 1;
+    const out = { x: far.cx + (dx / d) * 6 * TILE, z: far.cz + (dz / d) * 6 * TILE };
+    let left = 0;
+    const go: Unit[] = [];
+    for (const u of gr.units) {
+      if (!this.pushThru.has(u) && far.distTo(u.pos.x, u.pos.z) <= (DOOR.reach + 1) * TILE) {
+        this.pushThru.add(u);
+        u.command({ type: 'attackMove', x: out.x, z: out.z });
+      }
+      if (this.pushThru.has(u)) continue;
+      if (this.pushLeg.has(u)) left++;
+      const at = near.distTo(u.pos.x, u.pos.z) <= DOOR.reach * TILE;
+      // standing at the arch is how one goes through (one walking on into the arch, its goal, never stood still)
+      if (at && u.order.type !== 'idle' && !u.target) u.command({ type: 'idle' });
+      else if (!at && u.order.type === 'idle') go.push(u);
+    }
+    if (!left || g.time > this.pushDoorT) {
+      this.pushDoor = false;
+      this.pushThru.clear();
+      this.pushLeg.clear();
+      return false;
+    }
+    if (go.length && g.time >= this.lateT) {
+      this.lateT = g.time + 6;
+      g.issueMove(go, near.cx, near.cz, 'attackMove');
+    }
+    return true;
   }
 
   /**

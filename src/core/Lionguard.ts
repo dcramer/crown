@@ -16,7 +16,8 @@ import { count, defineUsage } from './usage';
 const USE = {
   ages: defineUsage({ id: 'ages.reached', about: 'Ages reached past the Dim (Feudal, Castle, Imperious)', people: 'crown', min: 1, after: 12 }),
   bell: defineUsage({ id: 'bell.rung', about: 'times the Town Sentry rang its Villeins inside', people: 'crown', min: 0.25, after: 20 }),
-  hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.1, after: 20 }),
+  // (alive, not how often: about 0.35 a side-game over six seed sets, so a floor of 0.1 failed one set in thirty by chance)
+  hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.05, after: 20 }),
   longbow: defineUsage({ id: 'longbows.trained', about: 'Longbowmen trained at a Castle', people: 'crown', min: 1, after: 25 }),
   isolde: defineUsage({ id: 'isolde.raised', about: 'times Dame Isolde was trained at the Town Sentry', people: 'crown', min: 0.5, after: 20, unit: 'lionknight' }),
   castle: defineUsage({ id: 'ages.castle', about: 'Empires that reached the Castle Age', people: 'crown', min: 0.5, after: 20 }),

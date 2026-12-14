@@ -84,11 +84,12 @@ const EXPLOIT_ABOUT: Record<ExploitKind, string> = {
 export const SCENARIOS: Scenario[] = [
   {
     name: 'duel',
-    about: 'AI against AI on the Vale: its Mending Springs are judged here (spring.mended, soldiers walking back to mend)',
+    about: 'AI against AI on the Vale: its Mending Springs and Fold Doors are judged here (spring.mended, soldiers walking back to mend; doors.through, pushes and raids going by the arches)',
     seats: [null, null],
-    // (eight of 16 minutes: spring.mended read 39 to 55 a side-game over three seed sets against its floor of 30; two
-    // of 12 minutes sat on the floor)
-    quick: { games: 8, max: 16 },
+    // (eight of 22 minutes: over three seed sets spring.mended read 67 to 109 a side-game against its floor of 30 and
+    // doors.through 5.5 to 11.4 against 1. At 16 minutes, pushes going by the doors made fewer trips home past the
+    // springs, and spring.mended read 27 on one set)
+    quick: { games: 8, max: 22 },
     outcome: null,
   },
   {
