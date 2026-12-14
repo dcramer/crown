@@ -240,7 +240,7 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: 'moot',
-    about: "two AIs against two on the Moot for 20 minutes: a Relic Shrine held while its relic rests there lets its holder's units see farther, and an Empire's Monk lifts the relic for its gold, so the AI must stand by one (shrines.held, judged here; flocks.paid and market.gold too. Its Boar Wallows sit at their floor, 0.5 a side-game, with no AI use of their own yet)",
+    about: "two AIs against two on the Moot for 20 minutes: a Relic Shrine held while its relic rests there lets its holder's units see farther, and an Empire's Monk lifts the relic for its gold, so the AI must stand by one (shrines.held, judged here; flocks.paid, market.gold and boars.slain too: the army clears a Boar Wallow in reach as it does a guarded vein)",
     seats: [null, null, null, null],
     alliances: [0, 0, 1, 1],
     map: 'moot',

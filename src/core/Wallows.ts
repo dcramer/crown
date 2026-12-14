@@ -14,7 +14,7 @@ import { count, defineUsage } from './usage';
 /** Gold a boar pays its killer, boars to a wallow, the tiles a boar chases from its mud, and how long it stays angry. */
 export const WALLOW = { gold: 150, boars: 2, leash: 8, angry: 10 };
 
-const SLAIN = defineUsage({ id: 'boars.slain', about: 'wild boars a side slew at the Boar Wallows', maps: ['moot'], feature: 'boars', after: 12, min: 0.5, scenario: 'wallows' });
+const SLAIN = defineUsage({ id: 'boars.slain', about: 'wild boars a side slew at the Boar Wallows', maps: ['moot'], feature: 'boars', after: 12, min: 0.5, scenario: 'moot' });
 
 /** Each wallow's pit, and its boars beside it (the far one's turned half round with it). */
 export function raiseWallows(g: Game) {

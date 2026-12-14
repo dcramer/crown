@@ -1104,7 +1104,7 @@ export class Army {
 
   private objList: Building[] = [];
   private objT = -1e9;
-  /** Places worth a squad that the army can walk to (villages, ruins, veins, stones, lairs, altars), found every 15 s. */
+  /** Places worth a squad that the army can walk to (villages, ruins, veins, stones, lairs, altars, wallows), found every 15 s. */
   private objectives(hall: Building) {
     const g = this.g;
     if (g.time - this.objT < 15) return this.objList;
@@ -1112,7 +1112,7 @@ export class Army {
     this.objList = [];
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead) continue;
-      if (e.key !== 'village' && !e.def.capturable && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair' && e.key !== 'altar') continue;
+      if (e.key !== 'village' && !e.def.capturable && e.key !== 'goldmine' && e.key !== 'leystone' && e.key !== 'lair' && e.key !== 'altar' && e.key !== 'wallow') continue;
       if (e.key === 'goldmine' && e.gold <= 0) continue;
       if (g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), e.tx, e.tz, e.size)) this.objList.push(e);
     }
@@ -1142,7 +1142,8 @@ export class Army {
       } else if (e.def.capturable && e.key !== 'village' && !g.allied(e.team, p.team)) {
         kind = 'ruin';
         need = 3 + this.foesNear(e);
-      } else if (((e.key === 'goldmine' && e.gold > 0) || e.key === 'leystone') && e.team === NEUTRAL) {
+      } else if (((e.key === 'goldmine' && e.gold > 0) || e.key === 'leystone' || e.key === 'wallow') && e.team === NEUTRAL) {
+        // (a Boar Wallow's boars pay their killer: Wallows.ts)
         const m = monstersNear(g, e.cx, e.cz, 18);
         if (!m) continue;
         kind = 'guarded';
