@@ -82,7 +82,15 @@ const EXPLOIT_ABOUT: Record<ExploitKind, string> = {
 };
 
 export const SCENARIOS: Scenario[] = [
-  { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
+  {
+    name: 'duel',
+    about: 'AI against AI on the Vale: its Mending Springs are judged here (spring.mended, soldiers walking back to mend)',
+    seats: [null, null],
+    // (eight of 16 minutes: spring.mended read 39 to 55 a side-game over three seed sets against its floor of 30; two
+    // of 12 minutes sat on the floor)
+    quick: { games: 8, max: 16 },
+    outcome: null,
+  },
   {
     name: 'long',
     about: 'every people played 30 minutes against another AI, twice (six duels, each people once on either seat): a bank (gold or aether), a cap or idling that only shows late fails here (late counters are judged in each people\'s home scenario, not here)',
@@ -107,8 +115,10 @@ export const SCENARIOS: Scenario[] = [
     about: 'the Gnash press a turtle behind six towers: a Drudge must walk into one the army has broken (drudge.captured; a capture needs a push that breaks a building, about one game in two by minute 18; its games also count toward the Gnash\'s late counters)',
     seats: ['wall', null],
     peoples: (_i, seat) => (seat === 0 ? 'crown' : 'horn'),
-    // (twelve: at eight, runes.laid and boar.struck fell under their floors in about one window in a hundred)
-    quick: { games: 12, max: 22 },
+    // (sixteen: the late counters are judged only in games that reach minute 20. At eight, runes.laid and boar.struck
+    // fell under their floors in about one window in a hundred. At twelve, once soldiers mended at the springs and the
+    // Gnash broke the turtle sooner, only four reached it at seed0 100: runes.laid 0.3, against 2.5 and 4.0 at 200 and 300)
+    quick: { games: 16, max: 22 },
     home: { people: 'horn', after: 20 },
     outcome: null,
   },

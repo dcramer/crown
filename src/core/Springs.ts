@@ -19,7 +19,7 @@ export const SPRING = { reach: 4, hp: 3, mana: 3 };
 
 // (judged in a `springs` scenario, once the AI-design session teaches the AI the springs and adds one, as the Winterfold's
 // counters waited for `winter`: no AI walks to them yet, and the duel plays the Vale)
-const MENDED = defineUsage({ id: 'spring.mended', about: 'unit-seconds a side mended at a Mending Spring', maps: ['vale', 'mire'], feature: 'spring', after: 12, min: 30, scenario: 'springs' });
+const MENDED = defineUsage({ id: 'spring.mended', about: 'unit-seconds a side mended at a Mending Spring', maps: ['vale', 'mire'], feature: 'spring', after: 12, min: 30, scenario: 'duel' });
 
 const DRUNK = defineUsage({ id: 'pool.drunk', about: 'caster-seconds a side regained aether at a Still Pool', maps: ['mire'], feature: 'pool', after: 12, min: 10, scenario: 'springs' });
 

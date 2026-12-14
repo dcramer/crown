@@ -453,7 +453,7 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **What:** a round stone basin of pale water on each half's hill, east of the road over it. Every side's units within 4 tiles heal 3 health a second, foes included. Nobody holds it and it can't be attacked.
 - **Where:** `mapgen.ts`, at [106, 160] and its half turn [148, 94]. It stays on open ground off the road, clear of every site, on layouts 0–11 (`tests/vale-lean.test.ts`).
 - **mapcheck** (layouts 100–109, no flags): `springNear` 95.6 and `springFar` 208.3 for both seats; every other metric matches main's.
-- **Usage counter:** `spring.mended`, unit-seconds a side mends at a spring (`after: 12`, floor 30 until the first AI runs set it).
+- **Usage counter:** `spring.mended`, unit-seconds a side mends at a spring (`after: 12`, floor 30). The AI walks hurt soldiers to a spring (ai-design, docs/AI.md "It plays the Vale's homage"): about 69 a side-game, judged in `duel`.
 - **Test:** `tests/vale-lean.test.ts` (placement and the switch; ours and the foe's mend beside it, and nobody beyond its reach).
 - **Determinism:** the map homages stage on the Vale also sends hurt soldiers of both sides to fight at each spring.
 - **Every people:** any unit mends there: the Council's wrought (the only field mending they get), the Rimeswarm on top of their regeneration, and the Company's men.
@@ -482,7 +482,7 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **What:** the Vale's Mending Spring (`Springs.ts`), and its twin the Still Pool: a basin of violet water where anyone's casters within 4 tiles regain 3 aether a second (on top of their own 0.9), foes included.
 - **Where:** the plan said "on the Rush Bridge island", but there is none: the channel runs the crease between the sides, crossed by two Rush Bridges (half-turned twins). So by the near bridge a spring on the south-west bank and a pool on the north-east, each beside the bridge's foot, upstream; the far bridge has their twins. Each side has a spring at one bridge and a pool at the other, on its own bank. `mirefields.ts` snaps each to the nearest 2×2 of open land off the road, clear of sites, whose twin is too.
 - **mapcheck** (6 seats, layouts 100–109, no flags), by seat: `springNear` 126.7/96.5/114.9, `springFar` 148.5/148.2/132, `poolNear` 128.3/119.2/92.7, `poolFar` 146.9/134.7/145.3, the same for the far team rank by rank. Within a team the west hall is nearer the spring and the south hall nearer the pool. `chokeFoe` 3.2–3.3 → 3.1–3.2 (a basin narrows a bank a little); every other metric as main's.
-- **Usage counters:** `spring.mended` now on the Mirefields too; `pool.drunk` (caster-seconds, floor 10). Both wait for a `springs` scenario, as the Vale's does.
+- **Usage counters:** `spring.mended` now on the Mirefields too (judged in the Vale's `duel`); `pool.drunk` (caster-seconds, floor 10) waits for a `springs` scenario: the AI doesn't take its casters to a pool yet.
 - **Test:** `tests/mire-lean.test.ts` (twins on open land over seeds and layouts, a spring on one bank and the pool across, the switches; a pool fills both sides' casters, not one out of reach; a spring mends).
 - **Determinism:** the Mirefields' bog-lights stage also brings hurt soldiers and spent casters of both sides to every spring and pool.
 

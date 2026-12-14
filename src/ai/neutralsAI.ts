@@ -1,5 +1,5 @@
 /**
- * The AI and the map's neutral homages (the Pedlar's Wagon, the eel, the Wayside Altars' Favour): small,
+ * The AI and the map's neutral homages (the Pedlar's Wagon, the eel, the Wayside Altars' Favour, the Mending Springs): small,
  * self-contained habits called once per think from AI.ts. The pedlar habit is the AI core's; the eel the
  * map-homages work's. (Army.ts sends the squad that holds an altar.)
  */
@@ -14,6 +14,7 @@ import type { Unit } from '../entities/Unit';
 import { ALTAR, callFavour, favourOf } from '../core/Altars';
 import type { Intel } from './Intel';
 import { Army } from './Army';
+import { SPRING } from '../core/Springs';
 
 /** (The Wellwright ruins are army objectives: Army.ts sends a squad to take them.) */
 /** What the habits need of the AI core. */
@@ -21,12 +22,63 @@ export interface NeutralsHost {
   readonly econ: { readonly reserve: Cost };
   readonly intel: Intel;
   enemyBase(): { x: number; z: number };
+  /** In a task, a raid or a push: out of the army's hold. */
+  committed(u: Unit): boolean;
 }
 
 export function useNeutrals(g: Game, p: Player, ai: NeutralsHost) {
   pedlar(g, p, ai);
   eel(g, p);
   favour(g, p, ai);
+  springs(g, p, ai);
+}
+
+/** Each game's Mending Springs, found once (they never fall; none on most maps). */
+const springsOf = new WeakMap<Game, Building[]>();
+/** Hurt soldiers on their way to a spring, per side: when each set out, and to which. */
+const sipping = new WeakMap<Player, Map<Unit, { t: number; at: Building }>>();
+
+/**
+ * The Mending Springs (Springs.ts): a soldier badly hurt and out of the fight walks to a spring no foe was seen by
+ * and stands there to mend, as the Night Elms' hurt walk to a Moonwell; so does one of a push near death. Mended,
+ * it goes back to the army. (Main's AI mended there 0.15 unit-seconds a game, by passing.)
+ */
+function springs(g: Game, p: Player, ai: NeutralsHost) {
+  let list = springsOf.get(g);
+  if (!list) springsOf.set(g, (list = g.entities.filter((e): e is Building => e instanceof Building && e.key === 'spring')));
+  if (!list.length) return;
+  let trips = sipping.get(p);
+  if (!trips) sipping.set(p, (trips = new Map()));
+  for (const [u, trip] of trips) {
+    if (u.dead || u.hp >= u.maxHp * 0.9 || g.time - trip.t > 75) {
+      trips.delete(u);
+      if (!u.dead && u.order.type === 'standGround') u.command({ type: 'idle' });
+    } else if (u.order.type === 'move' && trip.at.distTo(u.pos.x, u.pos.z) < (SPRING.reach - 1) * TILE) u.command({ type: 'standGround' });
+  }
+  if (trips.size >= 6) return;
+  const safe = list.filter((b) => {
+    for (const t of g.foes(p.team)) for (const r of ai.intel.armyOf(t)) if (b.distTo(r.x, r.z) < 14 * TILE) return false;
+    return true;
+  });
+  if (!safe.length) return;
+  for (const u of p.units) {
+    if (trips.size >= 6) break;
+    if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || u.key === 'ancient' || trips.has(u)) continue;
+    const pulled = ai.committed(u);
+    if (pulled ? u.hp >= u.maxHp * 0.3 || u.order.type === 'move' : u.hp >= u.maxHp * 0.6 || u.target || u.moving || (u.order.type !== 'idle' && u.order.type !== 'attackMove')) continue;
+    let best: Building | null = null,
+      bd = (pulled ? 60 : 40) * TILE;
+    for (const b of safe) {
+      const d = b.distTo(u.pos.x, u.pos.z);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    if (!best || bd < (SPRING.reach - 1) * TILE) continue;
+    u.command({ type: 'move', x: best.cx, z: best.cz + (best.size / 2 + 1.5) * TILE });
+    trips.set(u, { t: g.time, at: best });
+  }
 }
 
 /** The worth a Favour must buy before it's called: about three soldiers slain, or ten mended by half. */
