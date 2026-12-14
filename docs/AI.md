@@ -304,6 +304,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
   - the Green Warden (900 gold saved for her, again four minutes after she falls) wakes the wood where it's thickest, around her or around the foe;
   - the Priestess of the Gloam's 2,000 gold is put by once the Tree of Grudges stands; she brings Starfell down on five or more foes in reach (three once her aether is full), holding it a few seconds for a Warden on her way, and the Warden keeps by her while her stars are ready and wakes the wood beside the fall.
 - **Counters:** `shademeld.struck`, `ancients.uprooted`, `whisps.detonated`, `bears.shifted`, `wood.woken`, `starfell.called`, `starfell.warden`, `ai.nightWaves`, `ai.moonwellTrips`, `ai.priestessRaised` (docs/factions/thornwild.md has what each measured).
+- **Villages:** they never claim one, by design (docs/factions/thornwild.md: they free villages, they don't take them; `Sites.ts` holds them to it). Their squads go only to a village a foe holds, to free it, and pass the neutral ones by. So a village that pays every other people pays them nothing: on a map with a guaranteed one that is a balance question for the map or the numbers, not an AI gap. A Wellwright ruin they take like anyone.
 - **Fears:** detectors, open ground, a fight by day, and fire on a walking ancient. A wood fight is chosen over an open one.
 
 ### Rimeswarm: the creeping winter
