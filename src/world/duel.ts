@@ -64,9 +64,11 @@ export interface DuelSpec {
    * The halls on the south-west half, each with its home vein's top-left tile and its home ley stone (in every
    * layout): one for a duel, more for a team map. Sides are numbered these first, then their mirrors in order.
    * `village`, where given, is a home village in every layout too: the third link of a Company stake chain
-   * (docs/MAP-HOMAGES.md §2c), within 24 tiles of the home vein or ley stone.
+   * (docs/MAP-HOMAGES.md §2c), within 24 tiles of the home vein or ley stone. `watchfire`, where given, is an Old
+   * Watchfire ruin in every layout besides the half's three, a short walk out: one more stake site for the Company,
+   * and the ruin that does least else (it only sees), so it tips no other people.
    */
-  seats: { start: P; vein: P; ley: P; village?: P }[];
+  seats: { start: P; vein: P; ley: P; village?: P; watchfire?: P }[];
   /** High ground: centre, radii, ramps up. */
   plateaus: { c: P; rx: number; rz: number; ramps: P[] }[];
   /** The classic layout (0): veins [x, z, gold, clearing], villages, contested ley stones, lairs. */
@@ -581,6 +583,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
         }
     return false;
   };
+  for (const { watchfire } of spec.seats) if (watchfire) ruin(watchfire, 1);
   if (layout) {
     const kinds = shuffled([0, 1, 2] as const);
     let n = 0;

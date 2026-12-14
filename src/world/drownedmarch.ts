@@ -48,7 +48,9 @@ const DROWNED_MARCH: DuelSpec = {
     [40, 92, 4],
     [166, 214, 5],
   ],
-  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196] }],
+  // a Watchfire up by the moat bridge: the moat and the fords left the hall few stake sites within reach (villages<80
+  // 1.7 a seat against the Vale's 3.4), and a village there was free tribute for all but the Night Elms
+  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], watchfire: [40, 168] }],
   plateaus: [],
   classic: {
     mines: [
