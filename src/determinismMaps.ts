@@ -68,10 +68,10 @@ function spots(g: Game, kind: ShiftKind) {
   });
 }
 
-/** On the Drowned March, each side's worker raises a ley well on its moat's Black Seep, from the bank. */
+/** On the Drowned March, each side's worker raises a ley well on its nearer Black Seep, from the bank. */
 function raiseOnSeeps(g: Game) {
   for (const t of [0, 1] as Team[]) {
-    // the moat seeps are the first two, one each side's: take the nearer
+    // a seep and its twin, one each side's: take the nearer
     const st = g.map.starts[t];
     const s = g.map.seeps.slice(0, 2).sort((a, b) => dhypot(a.tx - st.tx, a.tz - st.tz) - dhypot(b.tx - st.tx, b.tz - st.tz))[0];
     const w = s && g.players[t].units.find((u) => u.isWorker && !u.dead);

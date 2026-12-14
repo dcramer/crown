@@ -563,7 +563,10 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Art note:** the ley stone has generated 2× art, so a seep skips it (`genArt.ts`). `sprites.ts` `FEATURE_LOOKS` now passes links for `leystone` and `village`. Without that, a market held by anyone but the Crown lost its stalls.
 - **Usage counter:** none of its own. The ley wells' yield counts as it already does.
 - **Test:** `tests/march-lean.test.ts`: placement on every seed and layout tested, the twins, the switch, and a Crown, Wellwrought and Thornwild worker each raising a well on a seep (a Gnash worker raises none on any ley site in the scenario, seep or not: not this feature's).
-- **Determinism:** the tide stage has each side raise a well on its moat seep.
+- **Determinism:** the tide stage has each side raise a well on its nearer seep.
+- **2026-12-13, one a side:** the home moat's pair is gone; each side keeps the crease's. Two wells so near home tipped
+  the March to the Council (balance tooling's matrix, pooled over two windows: Council 65 to 54, Rimeswarm 41 to 48;
+  distance from 50 down from 55 to 38). leys<140 goes from 5 to 4 a seat. mapcheck: no flags.
 
 ### The Tithefields' Bocage and Craters (`tithe:-bocage`, 2026-12-09)
 
