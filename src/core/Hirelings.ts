@@ -16,7 +16,7 @@ import { count, defineUsage } from './usage';
 /** What a band costs, who is in it, seconds before a side may hire again, and the tiles a soldier must stand within. */
 export const HIRE: { cost: Cost; band: readonly ('troll' | 'warg')[]; again: number; reach: number } = { cost: { gold: 500, oil: 0 }, band: ['troll', 'warg', 'warg'], again: 150, reach: 4 };
 
-const HIRED = defineUsage({ id: 'posts.hired', about: 'bands a side hired at the Hireling Posts', maps: ['crown'], feature: 'posts', after: 12, min: 1, scenario: 'posts' });
+const HIRED = defineUsage({ id: 'posts.hired', about: 'bands a side hired at the Hireling Posts', maps: ['crown'], feature: 'posts', after: 12, min: 1, scenario: 'hollowcrown' });
 
 interface Posts {
   posts: Building[];

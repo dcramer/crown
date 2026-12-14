@@ -26,6 +26,7 @@ import { ALTAR, favourOf } from '../core/Altars';
 import { GNASH } from '../core/Gnash';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
+import { HIRE, hire, hireAgainAt, hireRefusal } from '../core/Hirelings';
 
 /** Two decimals, for the decision trace. */
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -229,6 +230,7 @@ export class Army {
     this.runKeeper(hall);
     this.runPost(hall);
     this.runBurn(hall);
+    this.hireOnTheWay();
     this.sappers();
     if (this.ai.level.focus) this.focusFire();
     if (this.ai.diff !== 'easy') this.dive();
@@ -1100,6 +1102,20 @@ export class Army {
     else this.g.issueMove(sq, t.at!.x, t.at!.z, 'attackMove');
     if (pick.kind === 'escort') this.escortAt = null;
     return true;
+  }
+
+  private hirePosts: Building[] | null = null;
+  /**
+   * The Hireling Posts (Hirelings.ts): a soldier of ours beside one, the wait over and 500 gold to spare above the
+   * reserve, hires a troll and two wargs on its way. No squad goes there for it: sending one, and holding the gold
+   * while it walked, cost 22 Elo on Hollowcrown (the Company and the Council lost the most).
+   */
+  private hireOnTheWay() {
+    const g = this.g,
+      p = this.p;
+    if (!g.map.posts.length || g.time < hireAgainAt(g, p.team) || p.gold - this.ai.econ.reserve.gold < HIRE.cost.gold) return;
+    this.hirePosts ??= g.entities.filter((e): e is Building => e instanceof Building && e.key === 'post');
+    for (const b of this.hirePosts) if (!b.dead && !hireRefusal(g, p.team, b)) return void hire(g, p.team, b.id);
   }
 
   private objList: Building[] = [];

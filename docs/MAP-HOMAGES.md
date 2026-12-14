@@ -609,7 +609,7 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Look:** a short palisade of sharpened stakes, a round shield quartered red and ochre hung on its rail, a bench with a jug before it. Drawn in code (`neutral.ts hirelingPost`).
 - **Where:** `hollowcrown.ts postAt`: the nearest 2×2 to a mark 9 tiles out from the hill's foot, on level ground off the road and clear of every site, with its half-turned twin; the trees round it are cut. Every layout tested gets all four.
 - **mapcheck:** postNear 90.6, postFar 184.4, alike for both seats; no flags.
-- **Usage counter:** `posts.hired`, judged in a `posts` scenario when ai-design adds one (the AI doesn't hire yet).
+- **Usage counter:** `posts.hired` (floor 1), judged in `hollowcrown`, the AI's scenario on the map. The AI hires when one of its soldiers passes a post with the wait over and 500 gold to spare (docs/AI.md, "It plays Hollowcrown's homage"): about 2.2 bands a side-game.
 - **Test:** `tests/hollow-lean.test.ts`: four posts on every seed and layout tested, twinned, at the hill's foot, and the switch; a hire refused without a soldier, then the band and the price, the wait at the other post, and a hire again after it.
 - **Determinism:** the warg stage stands a soldier of each side by its nearer post and hires at two seconds.
 

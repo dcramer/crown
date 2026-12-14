@@ -11,7 +11,7 @@
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
- * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), commander (Ashlar falls), company and elms (staged homes for their late counters), besieged (a warband storms the Night Elms' hall: their uproots), winter (the Winterfold's map counters: the only scenario on the map), moot (the Moot's: shrines, flocks, the market), hivemaw, council and imperious (the Rimeswarm's, the Council's and the Empire's late starts) and empire (the Empire 30 minutes against each people, twice), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
+ * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), commander (Ashlar falls), company and elms (staged homes for their late counters), besieged (a warband storms the Night Elms' hall: their uproots), winter (the Winterfold's map counters: the only scenario on the map), moot (the Moot's: shrines, flocks, the market), hollowcrown (Hollowcrown's: the Hireling Posts), hivemaw, council and imperious (the Rimeswarm's, the Council's and the Empire's late starts) and empire (the Empire 30 minutes against each people, twice), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
  *
  * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
@@ -30,7 +30,7 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,long,wonder,capture,commander,hivemaw,council,imperious,empire,company,elms,besieged,winter,moot,turtle,rush,2v2,ffa' : 'all');
+const want = flag('--scenario', quick ? 'duel,long,wonder,capture,commander,hivemaw,council,imperious,empire,company,elms,besieged,winter,moot,hollowcrown,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
 // the quick gate plays each scenario's own count and length (`Scenario.quick`), else two of 12 minutes
 const gamesFor = (sc) => Number(flag('--games', quick ? (sc.quick?.games ?? 2) : 6));

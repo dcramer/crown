@@ -232,6 +232,16 @@ export const SCENARIOS: Scenario[] = [
   { name: '2v2', about: 'two against two, the AI with a human-like (scripted) ally', seats: [null, 'script', null, null], alliances: [0, 0, 1, 1], outcome: null },
   { name: 'ffa', about: 'four AIs, each for itself, on the Crowned Ring', seats: [null, null, null, null], map: 'ring', outcome: null },
   {
+    name: 'hollowcrown',
+    about: 'AI against AI on Hollowcrown: its Hireling Posts are judged here (posts.hired, a band hired by a soldier passing a post), the only scenario that plays the map',
+    seats: [null, null],
+    map: 'crown',
+    // (eight of 22 minutes: a band every 150 s at most, and 500 gold spare first: posts.hired read 1.5 to 2.3 a
+    // side-game over three seed sets against its floor of 1, and 0.8 to 1.3 at 16 minutes)
+    quick: { games: 8, max: 22 },
+    outcome: null,
+  },
+  {
     name: 'muster',
     about: 'four AIs against four on the Tithefields: from the harvest (minute 7) an alliance holding fewer Muster Stones bleeds Resolve and is beaten at none, so the AI must take and hold them (muster.held, judged here)',
     seats: [null, null, null, null, null, null, null, null],
