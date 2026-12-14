@@ -488,6 +488,14 @@ A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by
 - The strategy and personality layer (rush, timing push, fast expansion, tech and harass strategies drawn per match; tactics that scale with difficulty) is designed into the brief but not started. It sits above the per-people plans, so it survives their rewrite.
 
 **Still open:**
+- **The Company of Zeroes hits its supply cap on the Moot** (parked 2026-12-14). Main's Company sits at the cap past the 10% target in some Moot games (seeds 117 and 209 of the `moot` sets), so it stops training. Its Cook Tents come too late for squads that eat three or four places at once, and the builder's gold for a tent can be spent elsewhere while it walks there. What was tried, by SPRT against main (Normal, then Hard):
+  - a tent lead of `max(12, producers × 8)` places, the committed-gold reserve, and no phantom works, together: Hard −46;
+  - without the committed reserve: Hard −28.6 (−104 in the games where it fired);
+  - no phantom works alone: −64 where it fired;
+  - the tent lead alone: about 0 Elo, but the cap failures stay;
+  - the tent lead with the committed reserve (`claude/company-supply-cap`, 82344c13): clears the Moot cap failures (18 of 18 at seed0 100; at seed0 200 only the Empire's idle workers fail, as on main). Normal +9.7 [−4.0, +23.5], passed; Hard −10.6 [−23.8, +2.6], inconclusive after 983 pairs and leaning down. Not landed: Hard didn't hold even.
+
+  The next try should find what costs Hard: the reserve holds gold a Hard Company spends better elsewhere, or the earlier tents slow its first push.
 - **Pairings past 15–9 on v5:**
   - Thornwild–Free Companies 5–19;
   - Rimebound–Wellwrought 18–4;
