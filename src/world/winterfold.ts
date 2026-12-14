@@ -37,7 +37,9 @@ const WINTERFOLD: DuelSpec = {
     // a knoll over the south gate road
     { c: [140, 188], rx: 9, rz: 8, ramps: [[132, 194]] },
   ],
-  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196] }],
+  // the outley, down the south lane past its vein (the north lane has its stone): the spine and the plateau left the
+  // hall three ley stones within reach, and the Council's share follows them (docs/BALANCE.md)
+  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outley: [146, 238] }],
   classic: {
     mines: [
       [72, 226, 40000, 8], // natural, below the east ramp
