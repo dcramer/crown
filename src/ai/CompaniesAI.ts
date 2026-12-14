@@ -125,8 +125,10 @@ export class CompaniesPlan extends Plan {
     if (rising >= (free < 8 ? 3 : 2)) return false;
     if (this.razed > rising) return true;
     const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
-    // (eight places a producer: two squads each; with one Muster Post that is no more than the core's own lead)
-    const lead = Math.max(6, producers * 8);
+    // (eight places a producer: two squads each; and never under twelve: a tent stands about 70 s after it is
+    // asked for, the Pikeneers walking home from their stakes, and the first Muster Post and the HQ eat that much
+    // in the time: at eight, a Company on the Moot sat at its cap a minute and a half with the gold in hand)
+    const lead = Math.max(12, producers * 8);
     return free + rising * (d.food ?? 0) < (urgent ? lead / 2 : lead);
   }
 
