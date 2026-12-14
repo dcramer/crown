@@ -32,6 +32,8 @@ const ZERO: Cost = { gold: 0, oil: 0 };
 export class Economy {
   /** Held back this think for something planned: a tier, a champion, the next opening building. */
   reserve: Cost = { ...ZERO };
+  /** The part of the reserve owed to sites a builder is walking to lay: never halved, or the builder arrives broke. */
+  private committed: Cost = { ...ZERO };
   /** Saving for supply this think: production gets no share of the savings. */
   supplyShort = false;
   /** Income has dried up and the treasury is empty: the army fights with what it has. */
@@ -102,12 +104,18 @@ export class Economy {
     if (!first || this.p.faction === 'well') this.ai.plan.economy();
   }
 
-  /** Can we afford this and keep what's held back? `half`: only half of it (one producer keeps training while we save). */
+  /**
+   * Can we afford this and keep what's held back? `half`: only half of it (one producer keeps training while we save),
+   * but all of what a builder is walking to lay (a Company's tent builder came home to 358 gold, the squads having
+   * spent half its 625, and gave up: 90 s at the supply cap).
+   */
   canSpend(c: Cost, half = false) {
     const p = this.p,
-      k = half ? 0.5 : 1;
+      k = half ? 0.5 : 1,
+      r = this.reserve,
+      w = this.committed;
     // (a cost with no aether in it is never held up by aether saved for something else)
-    return p.gold - this.reserve.gold * k >= c.gold && (!c.oil || p.oil - this.reserve.oil * k >= c.oil);
+    return p.gold - w.gold - (r.gold - w.gold) * k >= c.gold && (!c.oil || p.oil - w.oil - (r.oil - w.oil) * k >= c.oil);
   }
 
   // ---------------------------------------------------------------------------
@@ -363,6 +371,7 @@ export class Economy {
   private planReserve(hall: Building) {
     this.supplyShort = false;
     this.reserve = { ...ZERO };
+    this.committed = { ...ZERO };
     const tier = this.tierWanted(hall);
     if (tier && free(hall) && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
       const c = this.bdef(tier).cost;
@@ -383,9 +392,11 @@ export class Economy {
       if (seen?.has(id) || p.buildings.some((b) => !b.dead && b.tx === o.tx && b.tz === o.tz)) continue;
       (seen ??= new Set()).add(id);
       const c = this.bdef(o.key).cost;
-      this.reserve.gold += c.gold;
-      this.reserve.oil += c.oil;
+      this.committed.gold += c.gold;
+      this.committed.oil += c.oil;
     }
+    this.reserve.gold += this.committed.gold;
+    this.reserve.oil += this.committed.oil;
   }
 
   private tierAt(k: BuildingKey) {
