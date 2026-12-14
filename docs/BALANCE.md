@@ -645,6 +645,13 @@ People numbers only, on the Vale with no homage features, each round measured by
    - `mapcheck` finds no seat lean on any of the four, so the misses are between peoples. The Council swings most by map: 29% on the Winterfold, 67% on the March. Pace is fine on all four: median 20.0–23.5 real minutes, 2–9 timeouts a window.
    - Next (§4): each map with every feature off beside the map as made, on the same seeds, to split the features' lean from the shape's.
 
+22. **The Drowned March: one Black Seep a side, not two** (933be2df, made by the maps session; measured on a3fd2e2f with the same one-line change, pooled over both windows, about 1,280 games each way).
+   - Why: the feature A/B put the Council's lean on the seeps. With them off, the Council fell from 65% to 49%. `mapcheck` counted 5 ley stones within 140 tiles of each hall; the Council needs 3. The home moat's seep was the one too near home.
+   - Result: Council 65.2 → 54.1%, Rimeswarm 40.7 → 48.1%, Night Elms 38.0 → 42.3%, Gnash 54.4 → 56.8%, Empire 57.1 → 58.3% ✗, Company 43.1 → 40.6% ✗. Distance from 50: 55 → 38. Cells past the line went from 8 to 3: crown–coin 37–3, horn–well 63–33, wild–well 12–51.
+   - The other lever measured beside it: one Seep plus an outpost village by the moat bridge (40,168), which `mapcheck` showed the Company lacked (villages within 80 tiles: 1.7 against the Vale's 3.4). The Company came back to 52.5%, but the Night Elms fell to 21.9% in window 100, losing 6–26 to the Company and to the Council. The Night Elms never claim villages (they free them), so a village by every hall pays everyone else. Not landed.
+   - Pace: median 24.1–24.2 real minutes, 3–5 timeouts a window.
+   - Next: a Wellwright ruin at the outpost spot instead, which the Company can stake and the Night Elms take like anyone.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
