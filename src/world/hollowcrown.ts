@@ -41,6 +41,9 @@ const HOLLOWCROWN: DuelSpec = {
     // the hill: one plateau at the middle (its own mirror), ramps toward each hall's two roads
     { c: [C, C], rx: HILL, rz: HILL, ramps: [round(35, 112), round(35, 158)] },
   ],
+  // richer lanes: the drawn layouts left 137,000 gold in a 140-tile walk where the open duels have 165-170,000, and a
+  // new vein out in these woods fed the Night Elms as much as the gold
+  laneGold: [60000, 70000],
   run: ROAD,
   classic: {
     mines: [

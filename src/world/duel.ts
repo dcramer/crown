@@ -74,6 +74,8 @@ export interface DuelSpec {
   classic: { mines: [number, number, number, number][]; villages: P[]; leys: P[]; lairs: P[] };
   /** How many of each a drawn layout picks on a half (default a duel's: 1 natural, 2 lanes, 3 lairs, 4 villages, 2 leys, 3 ruins). */
   picks?: Partial<Record<'natural' | 'lanes' | 'lairs' | 'villages' | 'leys' | 'ruins', number>>;
+  /** A drawn layout's lane veins' gold, least and most (default 45,000-55,000): richer for a map lean in gold in reach. */
+  laneGold?: [number, number];
   /** Where a drawn layout may put the expansions. */
   zones: {
     natural: P[];
@@ -454,7 +456,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     let naturals = 0;
     for (const z of shuffled(spec.zones.natural)) if (naturals < P.natural && vein(jitter(z, 4), gold(35000, 45000), 8)) naturals++;
     let lanes = 0;
-    for (const z of shuffled(spec.zones.lanes)) if (lanes < P.lanes && vein(jitter(z, 6), gold(45000, 55000), 8)) lanes++;
+    for (const z of shuffled(spec.zones.lanes)) if (lanes < P.lanes && vein(jitter(z, 6), gold(...(spec.laneGold ?? [45000, 55000])), 8)) lanes++;
     for (const l of lairZones) if (vein(jitter(l.vein, 3), gold(55000, 70000), 7)) break;
   }
 
