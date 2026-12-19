@@ -716,6 +716,16 @@ People numbers only, on the Vale with no homage features, each round measured by
      - More gold in reach helps the Gnash on Hollowcrown, so item 25's cross-map line (less gold in reach, more Gnash) was a confound, not a lever.
      - It also places item 25's woods vein (89165d75): the Night Elms' rise there came from the new tree-lined site, since gold alone sank them.
 
+27. **Hollowcrown's hill, and where Hollowcrown stops** (beside the stone e206aadf on the same seeds; pooled over both windows, about 1,320–1,380 games each). The map is turned half round, so a hill change reaches both seats alike.
+
+   | Change | Distance from 50 | Gnash | Night Elms |
+   |---|---|---|---|
+   | Third ramp a side, facing each hall (93ec5cf2) | 28 → 38 | 58.7 → 65.6% ✗ | 50.4 → 46.5 |
+   | The hill flattened, a probe (8a87b292) | 28 → 34 | 58.7 → 62.8% ✗ | 50.4 → 45.4 |
+
+   - Opening the hill helps the Gnash: its cliff and two ramps hold them back, and the lean left isn't the hill's. Neither landed.
+   - After the gold (item 26) and the hill, Hollowcrown stops at e206aadf: distance 28, the Gnash at 58.7%, 0.7 past the line and not significantly. That's good enough for a secondary map; the Gnash lean left there is unexplained.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
