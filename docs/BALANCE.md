@@ -651,6 +651,13 @@ People numbers only, on the Vale with no homage features, each round measured by
    - The other lever measured beside it: one Seep plus an outpost village by the moat bridge (40,168), which `mapcheck` showed the Company lacked (villages within 80 tiles: 1.7 against the Vale's 3.4). The Company came back to 52.5%, but the Night Elms fell to 21.9% in window 100, losing 6–26 to the Company and to the Council. The Night Elms never claim villages (they free them), so a village by every hall pays everyone else. Not landed.
    - Pace: median 24.1–24.2 real minutes, 3–5 timeouts a window.
    - Next: a Wellwright ruin at the outpost spot instead, which the Company can stake and the Night Elms take like anyone.
+   - That ruin, an Old Watchfire by each moat bridge (769c665e), measured beside 933be2df on the same seeds: distance 38 → 35. The Company went 40.6 → 42.5% with no more income at 10 minutes, the Empire 58.3 → 61.2% ✗, and the cells past the line went from 3 to 6. Parked. The Empire's lean is the tide's: in the as-made A/B it was 48.0% with the tide off, 57.1% on.
+
+23. **The Winterfold: a second ley stone a side, down the south lane** (3661b283, made by the maps session; measured as 53b945eb beside its base f12b7448 on the same seeds, pooled over both windows, about 1,300 games each way).
+   - Why: the Council swung most by map, and its share followed the ley stones within 140 tiles of the hall (`mapcheck`'s leys<140) on all five 1v1 maps. The Winterfold had 3 a seat, the Council's floor; the March, where the Council led, had 5.
+   - Result: Council 28.8 → 43.0%, Night Elms 66.3 → 55.9%, Rimeswarm 60.5 → 52.1%, Company 42.5 → 49.9%, Empire 52.5 → 57.7%, Gnash 47.4 → 41.6% (just out, not significantly). Distance from 50: 61 → 31. Cells past the line went from 11 to 4: crown–horn 64–32, crown–coin 62–34, horn–coin 14–50, wild–coin 61–35.
+   - `mapcheck`: leys<140 3 → 4 a seat, clean. Pace: median 20.8–21.1 real minutes, 1 timeout a window.
+   - Next: the same lever on the Cinderwaste (leys<140 3.4 a seat, the Council at 39%).
 
 ## AI changes that shift every pairing
 
