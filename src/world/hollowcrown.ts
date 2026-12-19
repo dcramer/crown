@@ -3,7 +3,7 @@
  *
  * A hill to hold, the high-ground map of docs/MAPS.md (south-west start vs north-east start):
  * - a great hill fills the middle, its top hollowed like a crown: the richest veins and a lair up there, a cliff
- *   all round, and four ramps up (two on each side);
+ *   all round, and six ramps up (three on each side);
  * - the low road runs right round its foot, and a warg pack runs laps of it (src/core/Wargs.ts);
  * - no river: the halves meet all round the hill, and woods fill the corners between the halls and the road;
  * - its lairs graded Quiet, Restless and Hungry by how far out they lie (src/core/Dens.ts);
@@ -38,8 +38,9 @@ const HOLLOWCROWN: DuelSpec = {
   seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outley: [130, 240] }],
   plateaus: [
     { c: [38, 214], rx: 25, rz: 21, ramps: [[63, 211], [41, 192]] },
-    // the hill: one plateau at the middle (its own mirror), ramps toward each hall's two roads
-    { c: [C, C], rx: HILL, rz: HILL, ramps: [round(35, 112), round(35, 158)] },
+    // the hill: one plateau at the middle (its own mirror), ramps toward each hall's two roads, and a third between
+    // them facing the hall (two a side left the hill a keep: its holder lost nothing up there)
+    { c: [C, C], rx: HILL, rz: HILL, ramps: [round(35, 112), round(35, 135), round(35, 158)] },
   ],
   run: ROAD,
   classic: {
@@ -88,6 +89,7 @@ const HOLLOWCROWN: DuelSpec = {
     // and up each ramp onto the hill
     [round(52, 112), round(30, 112)],
     [round(52, 158), round(30, 158)],
+    [round(52, 135), round(30, 135)],
   ],
   woods: [
     [16, 232, 14],

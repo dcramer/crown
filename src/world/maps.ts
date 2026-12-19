@@ -137,7 +137,7 @@ export const MAPS: readonly MapInfo[] = [
   {
     id: 'crown',
     name: 'Hollowcrown',
-    blurb: 'One against one round a great hill: the richest veins on its top, four ramps up, and a warg pack running the low road round its foot.',
+    blurb: 'One against one round a great hill: the richest veins on its top, six ramps up, and a warg pack running the low road round its foot.',
     min: 2,
     max: 2,
     theme: 'forest',
