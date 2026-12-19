@@ -665,6 +665,39 @@ People numbers only, on the Vale with no homage features, each round measured by
    - **The Drowned March, the middle ford a sandbar the tide never covers** (a1f7af8c, beside 933be2df on the same seeds): the Empire went 58.3 → 64.9% ✗, the distance stayed 38, cells past the line 3 → 5. Parked. One ford always open helps the Empire: the tide's lean isn't the drowning of the middle.
    - **The Cinderwaste, a second ley stone a side** (f2d0aef2, beside its base 3661b283 on the same seeds): the Council 39.7 → 49.7%, but the Night Elms 41.7 → 34.4% ✗ (wild–well 42–54 → 12–52) and the Company stays at 60–61%. Distance 40 → 35, cells past the line 7 → 9. Held. The Cinderwaste has trees within 30 tiles of the hall 150 (`mapcheck` woods30), against 870–920 on the other four maps: the Night Elms gather from trees.
 
+25. **A flatter Council ley curve, and Hollowcrown's second ley stone** (on 1a550530; pooled over both windows, about 1,250–1,400 games each).
+   - **The flatten:** only the Council's first three Cisterns pay half again (×3 in a storm), and any past those pay as anyone's well (30d492af, a one-line rate in `leyPay`; not on main). Why: the Council's share had followed leys<140 across the maps, so steep a curve that one stone more moved it 10–25 points (items 22–24). Measured beside 1a550530 on all five maps, the Council's share went:
+
+     | Map | Before | After |
+     |---|---|---|
+     | Vale | 51.5 | 45.7 |
+     | Winterfold | 43.0 | 39.5 (out) |
+     | March | 54.1 | 50.3 |
+     | Cinderwaste | 39.7 | 37.3 |
+     | Hollowcrown | 35.9 | 34.6 |
+
+     The Vale's distance from 50 went 7 → 12 and the Winterfold's 31 → 37. Not landed: the Council builds wells past its third on every map, not only where four or five stones lie near home, so the cut fell everywhere. Since item 22 the March sits in band without it.
+   - **Hollowcrown, a second ley stone a side** (6041cf5c, made by the maps session, on the same seeds as the map as made):
+
+     | People | As made | With the stone |
+     |---|---|---|
+     | Council | 35.9 ✗ | 54.5 |
+     | Gnash | 66.3 ✗ | 58.7 |
+     | Night Elms | 60.3 | 50.4 |
+     | Company | 41.8 | 45.5 |
+     | Empire | 50.0 | 47.4 |
+     | Rimeswarm | 47.2 | 42.9 |
+
+     The distance from 50 went 52 → 28, and the cells past the line 7 → 6: horn–well 61–35, horn–rime 63–32, wild–well 26–62, wild–coin 62–33, well–coin 65–31, rime–coin 24–54. With the flatten on top the Council read 49.4 and the distance 23. The stone stands without it.
+   - **The stone plus a 50,000-gold vein a side in the lane** (89165d75; gold<140 137k → 175k): the Night Elms rose to 63.5% ✗, the Council fell to 42.4 and the Gnash to 53.5. Distance 39. Not landed.
+   - The Gnash's lean left on Hollowcrown is the shape's, not the ley stones'. Gnash share follows gold within 140 tiles of the hall:
+
+     | Map | gold<140 | Gnash |
+     |---|---|---|
+     | Hollowcrown | 137k | 66 |
+     | March | 131k | 57 |
+     | Cinderwaste, Vale, Winterfold | ~165–170k | 54, 50 and 42 |
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
