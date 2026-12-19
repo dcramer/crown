@@ -104,7 +104,12 @@ const CINDERWASTE: DuelSpec = {
     [[40, 170], [26, 120], [40, 70], [70, 40]],
   ],
   woods: [
-    [16, 232, 10],
+    // the home wood, behind the hall on the west and south edges and clear of the plateau's ramps and the Company's
+    // stake links: the plain's -0.27 left 150 trees in 30 tiles of a hall, where the other duels have 870-920, and
+    // the Night Elms gather from trees
+    [8, 212, 16],
+    [18, 234, 16],
+    [38, 246, 16],
     [60, 244, 6],
     [12, 190, 7],
     [100, 240, 6],
