@@ -659,6 +659,12 @@ People numbers only, on the Vale with no homage features, each round measured by
    - `mapcheck`: leys<140 3 → 4 a seat, clean. Pace: median 20.8–21.1 real minutes, 1 timeout a window.
    - Next: the same lever on the Cinderwaste (leys<140 3.4 a seat, the Council at 39%).
 
+24. **The Vale as made, Hollowcrown after the Hireling Posts, and two map levers that didn't land** (on 1a550530 unless named; pooled over both windows, about 1,300–1,400 games each).
+   - **The Sundered Vale as made** (Mending Springs da2f5c80 and the Fold Doors habit aaaf6443, no feature off): Rimeswarm 50.7%, Council 51.5, Night Elms 51.1, Gnash 49.8, Company 48.8, Empire 48.0; distance from 50: 7. No cell past the line (the widest are wild–well 38–58, wild–coin 58–38, horn–coin 39–57). Median 20.9–21.1 real minutes, 2–3 timeouts a window. It meets 42–58, and the neutral bar's 45–55 too.
+   - **Hollowcrown with the Hireling Posts AI** (3bfa184a): Gnash 66.3% ✗, Night Elms 60.3%, Empire 50.0, Rimeswarm 47.2, Company 41.8%, Council 35.9% ✗; distance 52 (39 at item 21, before the Posts and item 20's Conscript). Seven cells past the line, the Gnash's horn–well 47–9 the widest. `mapcheck`: leys<140 is 3 a seat, the Council's floor, as the Winterfold's was before item 23.
+   - **The Drowned March, the middle ford a sandbar the tide never covers** (a1f7af8c, beside 933be2df on the same seeds): the Empire went 58.3 → 64.9% ✗, the distance stayed 38, cells past the line 3 → 5. Parked. One ford always open helps the Empire: the tide's lean isn't the drowning of the middle.
+   - **The Cinderwaste, a second ley stone a side** (f2d0aef2, beside its base 3661b283 on the same seeds): the Council 39.7 → 49.7%, but the Night Elms 41.7 → 34.4% ✗ (wild–well 42–54 → 12–52) and the Company stays at 60–61%. Distance 40 → 35, cells past the line 7 → 9. Held. The Cinderwaste has trees within 30 tiles of the hall 150 (`mapcheck` woods30), against 870–920 on the other four maps: the Night Elms gather from trees.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
