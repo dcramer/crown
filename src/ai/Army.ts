@@ -1671,20 +1671,28 @@ export class Army {
   }
 
   /** Hard: soldiers in a fight switch to the most wounded foe in reach. */
+  /** Blows already aimed at a foe this think (focusFire): reused, cleared each time. */
+  private aimed = new Map<Unit, number>();
   private focusFire() {
-    const g = this.g;
+    const g = this.g,
+      aimed = this.aimed;
+    aimed.clear();
+    // (a blow's mean: rollDamage's 0.5–1 roll, no counter)
+    const blow = (u: Unit, e: Unit) => 0.75 * (Math.max(u.def.basic - g.armorOf(e), 0) + u.def.piercing);
     for (const u of this.member.keys()) {
       if (u.dead || u.hidden || u.domain !== 'land' || !(u.def.basic + u.def.piercing)) continue;
       if (u.order.type !== 'attack' && u.order.type !== 'attackMove') continue;
       const reach = (u.def.range + 2) * TILE;
       // (only a foe it can strike where it stands: the weakest a few tiles off, behind the foe's line, drew it past
       // whoever was in its reach; an explicit attack never looks round)
+      // (and not one already aimed at to its death: every archer in reach on the same one-blow Rimeling wasted
+      // nine shots in ten, and at Hard the Rimeswarm won 70% on the Vale, the Empire 33%)
       let best: Unit | null = null,
         bestF = 1.01;
       for (const e of g.spatial.near(u.pos.x, u.pos.z, reach)) {
         // (a Herald is never anyone's chosen target: it looks like one of their own)
         if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL) continue;
-        if (!g.canHit(u, e) || !u.inRange(e)) continue;
+        if (!g.canHit(u, e) || !u.inRange(e) || (aimed.get(e) ?? 0) >= e.hp) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {
           bestF = f;
@@ -1693,9 +1701,12 @@ export class Army {
       }
       const cur = u.order.type === 'attack' ? u.order.target : null;
       const held = cur instanceof Unit && !cur.dead && u.inRange(cur);
-      if (best && best !== cur && (!held || bestF < cur.hp / cur.maxHp - 0.25)) u.command({ type: 'attack', target: best });
+      const covered = held && (aimed.get(cur) ?? 0) >= cur.hp;
+      let at: Unit | null = held ? cur : null;
+      if (best && best !== cur && (!held || covered || bestF < cur.hp / cur.maxHp - 0.25)) u.command({ type: 'attack', target: (at = best) });
       // a focus that ran out of reach is followed as an attack-move, taking on whatever it meets
       else if (!best && cur instanceof Unit && !cur.dead && cur.distTo(u.pos.x, u.pos.z) > reach) u.command({ type: 'attackMove', x: cur.pos.x, z: cur.pos.z });
+      if (at) aimed.set(at, (aimed.get(at) ?? 0) + blow(u, at));
     }
   }
 
