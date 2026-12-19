@@ -65,9 +65,11 @@ export interface DuelSpec {
    * layout): one for a duel, more for a team map. Sides are numbered these first, then their mirrors in order.
    * `village`, where given, is a home village in every layout too: the third link of a Company stake chain
    * (docs/MAP-HOMAGES.md §2c), within 24 tiles of the home vein or ley stone. `outley`, where given, is a second ley
-   * stone in every layout, out along a lane: for a map whose shape leaves the hall few within reach.
+   * stone in every layout, out along a lane: for a map whose shape leaves the hall few within reach. `outvein`, where
+   * given, is a lane vein in every drawn layout besides the lanes it draws: for a map whose drawn layouts leave the
+   * hall lean in gold within reach (the classic layout's veins are placed by hand).
    */
-  seats: { start: P; vein: P; ley: P; village?: P; outley?: P }[];
+  seats: { start: P; vein: P; ley: P; village?: P; outley?: P; outvein?: P }[];
   /** High ground: centre, radii, ramps up. */
   plateaus: { c: P; rx: number; rz: number; ramps: P[] }[];
   /** The classic layout (0): veins [x, z, gold, clearing], villages, contested ley stones, lairs. */
@@ -451,6 +453,7 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     };
     // richness in steps of 5,000: a natural is modest, lanes middling, the guarded vein rich
     const gold = (lo: number, hi: number) => lo + Math.floor(pick() * ((hi - lo) / 5000 + 1)) * 5000;
+    for (const { outvein } of spec.seats) if (outvein) vein(outvein, 50000, 8);
     let naturals = 0;
     for (const z of shuffled(spec.zones.natural)) if (naturals < P.natural && vein(jitter(z, 4), gold(35000, 45000), 8)) naturals++;
     let lanes = 0;

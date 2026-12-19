@@ -34,8 +34,9 @@ const HOLLOWCROWN: DuelSpec = {
     [150, 220, 5],
   ],
   // a second ley stone a side down the south lane, past the south vein and well off the warg run: the Council's share
-  // tracks the ley stones in a 140-tile walk, and Hollowcrown had 3
-  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outley: [130, 240] }],
+  // tracks the ley stones in a 140-tile walk, and Hollowcrown had 3; and a lane vein up the west road past the west
+  // vein, as the drawn layouts left 137,000 gold in a 140-tile walk where the open duels have 165-170,000
+  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outley: [130, 240], outvein: [24, 120] }],
   plateaus: [
     { c: [38, 214], rx: 25, rz: 21, ramps: [[63, 211], [41, 192]] },
     // the hill: one plateau at the middle (its own mirror), ramps toward each hall's two roads
