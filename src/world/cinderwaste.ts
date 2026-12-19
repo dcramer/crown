@@ -42,7 +42,9 @@ const CINDERWASTE: DuelSpec = {
     [60, 96, 4],
     [176, 176, 4],
   ],
-  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196] }],
+  // a second ley stone a side up the west edge, past the west plain's vein and off both roads into the Scar: the
+  // Council's share tracks the ley stones in a 140-tile walk, and the plain's drawn stones gave 3.4
+  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outley: [14, 136] }],
   picks: { leys: 3 },
   plateaus: [
     { c: [38, 214], rx: 24, rz: 20, ramps: [[61, 211], [41, 193]] },
