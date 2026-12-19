@@ -38,8 +38,7 @@ const HOLLOWCROWN: DuelSpec = {
   seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196], outley: [130, 240] }],
   plateaus: [
     { c: [38, 214], rx: 25, rz: 21, ramps: [[63, 211], [41, 192]] },
-    // the hill: one plateau at the middle (its own mirror), ramps toward each hall's two roads
-    { c: [C, C], rx: HILL, rz: HILL, ramps: [round(35, 112), round(35, 158)] },
+    // PROBE, not for landing: the hill flattened, to ask balance tooling whether the Gnash's lean is the hill's
   ],
   run: ROAD,
   classic: {
