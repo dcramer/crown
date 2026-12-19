@@ -16,7 +16,7 @@ const pct = (x) => (x === null || x === undefined ? '–' : `${Math.round(x * 10
 function previous(history, id, now) {
   for (let i = history.length - 1; i >= 0; i--) {
     const h = history[i];
-    if (h.hash === now.hash || h.gate !== now.gate || (h.seating ?? 'alternating') !== (now.seating ?? 'alternating') || h.settings.seed0 !== now.settings.seed0 || h.settings.max !== now.settings.max) continue;
+    if (h.hash === now.hash || h.gate !== now.gate || (h.seating ?? 'alternating') !== (now.seating ?? 'alternating') || h.settings.seed0 !== now.settings.seed0 || h.settings.max !== now.settings.max || (h.settings.d ?? 'normal') !== (now.settings.d ?? 'normal')) continue;
     const st = h.setups.find((s) => s.id === id);
     if (st) return { run: h, setup: st };
   }

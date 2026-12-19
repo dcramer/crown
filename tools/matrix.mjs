@@ -20,7 +20,7 @@
  *   node tools/matrix.mjs [--fa all|crown,horn,…] [--pairs crown-horn,wild-rime] [--maps vale,winter,ring:2v2,ring:ffa4|all]
  *                         [--seed0 100] [--max 84] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
  *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet] [--record file.jsonl]
- *                         [--hall-games 16 | --no-hall-check]
+ *                         [--hall-games 16 | --no-hall-check] [--d normal|hard|easy]
  *   node tools/matrix.mjs --gate [--update-baseline]      the CI regression gate (see below)
  *
  * Maps: an id plays its seats one against one (pairs). `id:2v2`, `id:3v3`, `id:4v4` play teams of one people
@@ -98,8 +98,12 @@ const S = {
   maxGames: Number(fixed ?? flag('--max-games', 48)),
   // a game at the time limit counts for the side clearly ahead on worth (src/simCore.ts `leader`)
   points: gate || has('--points'),
+  // the AIs' difficulty, both seats (Hard keeps its income bonus: docs/BALANCE.md)
+  d: flag('--d', 'normal'),
 };
 if (fixed) S.batch = Number(fixed);
+// the docs table and the gate are Normal's
+if (S.d !== 'normal' && (gate || has('--write-docs'))) throw new Error('--d is for a study run: the gate and --write-docs are at Normal');
 const fa = flag('--fa', 'all') === 'all' ? FACTIONS : flag('--fa').split(',');
 const pairs = flag('--pairs', null)?.split(',').map((p) => p.split('-')) ?? fa.flatMap((a, i) => fa.slice(i + 1).map((b) => [a, b]));
 const jobs = Math.max(1, Number(flag('--jobs', process.env.CI ? availableParallelism() : defaultJobs(availableParallelism()))));
@@ -181,16 +185,16 @@ function specOf(cell, i) {
   const off = cell.setup.off ? { off: cell.setup.off } : {};
   const pairSeed = (S.seed0 + (i >> 1)) >>> 0;
   const base = { index: i, seed: (S.seed0 + i) >>> 0, maxMin: Math.max(5, S.max), map: cell.setup.map, idle: true, ...off };
-  if (cell.setup.kind === 'mixed') return { ...base, sides: mixedSides(cell.setup.alliances, [cell.a, cell.b], FIELD, i).sides, difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
+  if (cell.setup.kind === 'mixed') return { ...base, sides: mixedSides(cell.setup.alliances, [cell.a, cell.b], FIELD, i).sides, difficulties: Array(cell.setup.seats).fill(S.d), alliances: cell.setup.alliances };
   if (cell.setup.kind === 'ffa') {
     // each side (a seat, or a team's seats) a people, rotating with the game
     const side = (k) => cell.setup.alliances?.[k] ?? k;
-    return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + side(k)) % fa.length]), difficulties: Array(cell.setup.seats).fill('normal'), ...(cell.setup.alliances ? { alliances: cell.setup.alliances } : {}) };
+    return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + side(k)) % fa.length]), difficulties: Array(cell.setup.seats).fill(S.d), ...(cell.setup.alliances ? { alliances: cell.setup.alliances } : {}) };
   }
   // the hall check: seed k twice, as drawn and with the halls swapped
-  if (cell.mirror) return { ...sim.pairSpec(i, [cell.a, cell.a], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: pairSeed, ...(i & 1 ? { swap: true } : {}) };
-  if (!cell.setup.alliances) return { ...sim.pairSpec(i, [cell.a, cell.b], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: pairSeed };
-  return { ...base, seed: pairSeed, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
+  if (cell.mirror) return { ...sim.pairSpec(i, [cell.a, cell.a], S.d, null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: pairSeed, ...(i & 1 ? { swap: true } : {}) };
+  if (!cell.setup.alliances) return { ...sim.pairSpec(i, [cell.a, cell.b], S.d, null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: pairSeed };
+  return { ...base, seed: pairSeed, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill(S.d), alliances: cell.setup.alliances };
 }
 
 const pairsFor = (setup, k) => (gate && !flag('--pairs', null) ? matching(k + (rotate === null ? 0 : Number(rotate) % setups().length), FACTIONS) : pairs);
