@@ -698,6 +698,24 @@ People numbers only, on the Vale with no homage features, each round measured by
      | March | 131k | 57 |
      | Cinderwaste, Vale, Winterfold | ~165–170k | 54, 50 and 42 |
 
+26. **The Vale at Hard against Hard, and Hollowcrown's gold** (pooled over both windows, about 1,270–1,370 games each).
+   - **Hard against Hard on the Vale as made** (`matrix --d hard`, 4b476dfe):
+
+     | People | Hard | Normal (item 24) |
+     |---|---|---|
+     | Rimeswarm | 69.5 ✗ | 50.7 |
+     | Night Elms | 57.2 | 51.1 |
+     | Gnash | 49.1 | 49.8 |
+     | Council | 46.6 | 51.5 |
+     | Company | 44.9 | 48.8 |
+     | Empire | 33.1 ✗ | 48.0 |
+
+     Distance from 50: 53, against 7 at Normal. Nine cells are past the line, the widest crown–wild 10–46, crown–rime 14–50 and well–rime 20–60. Seats are even (seat 0 51%), 0 timeouts, and the median is 19.0 real minutes, with only 40% of games in 20–35.
+   - **Its play or its income?** Hard differs from Normal in its play (`LEVELS.hard` in src/ai/People.ts, and the earlier tiers in `Economy.tierAt`) and in ×1.35 income. Hard's play at ×1 income (scratch bb3fb341, not on main): Rimeswarm 64.5% ✗, Company 54.2, Council 51.6, Night Elms 47.3, Gnash 42.2, Empire 39.9%; distance 41. Income at 5 minutes was back to Normal's 3,500–4,200. Most of the lean is the play's, about 41 of the 53: the Rimeswarm and the Empire are out with or without the bonus. It's the AI's to split (think, focus fire, the wounded pulled back, retreat, two raids, faster expansion and tiers), not a people number.
+   - **Hollowcrown's lane gold** (on the stone e206aadf, on the same seeds): richer drawn lane veins (45bd555f, `laneGold` 60–70k, gold<140 137k → 154k) took the distance 28 → 40, the Gnash 58.7 → 63.6% ✗ and the Night Elms 50.4 → 41.1%. At 70–80k (a one-line probe) the distance was 38 and the Gnash 63.3% ✗. Not landed.
+     - More gold in reach helps the Gnash on Hollowcrown, so item 25's cross-map line (less gold in reach, more Gnash) was a confound, not a lever.
+     - It also places item 25's woods vein (89165d75): the Night Elms' rise there came from the new tree-lined site, since gold alone sank them.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
