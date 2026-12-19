@@ -5,9 +5,9 @@
  * - a channel down the crease splits round the Moot Isle at the heart (the rich veins, a lair on each shore);
  * - each hall stands on its own island inside a moat, with a bridge north and a ford south;
  * - beyond the moat each half is two islands, north and south, joined by a ford;
- * - the fords drown at high water (src/core/Shifts.ts `tide`): for fifty seconds in every four minutes the only way
- *   across is bridge to bridge over the Moot Isle (moat, north island, isle, and the same on the far side). The
- *   eel lives in every ford;
+ * - the fords drown at high water (src/core/Shifts.ts `tide`): for fifty seconds in every four minutes the ways
+ *   across are bridge to bridge over the Moot Isle (moat, north island, isle, and the same on the far side) and the
+ *   sandbar over the crease by the isle, which never drowns. The eel lives in every ford;
  * - Black Seeps in the shallows: ley sites any people may raise a well on, drawn as tar pools.
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
@@ -34,7 +34,9 @@ const DROWNED_MARCH: DuelSpec = {
     { at: [106, 226], kind: 'tide' }, // the moat ford, south
     { at: [98, 156], kind: 'tide' }, // north island to south island
     { at: [64, 66], kind: 'tide' }, // across the crease, to the far half's south island
-    { at: [90, 93], kind: 'tide' }, // and nearer the middle (the walk between the halls was a fifth longer than the Vale's)
+    // and nearer the middle (the walk between the halls was a fifth longer than the Vale's): a sandbar the tide never
+    // covers, so high water doesn't seal a side in (the tide was worth nine points of the Empire's share)
+    { at: [90, 93], kind: 'ford' },
     { at: [18, 20], kind: 'tide' }, // out by the far corner
     { at: [100, 116], kind: 'bridge' }, // onto the Moot Isle from the north island: at high water, the only way over
     { at: [128, 155], kind: 'tide' }, // onto the Moot Isle from the south island
