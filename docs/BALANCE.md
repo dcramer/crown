@@ -726,6 +726,19 @@ People numbers only, on the Vale with no homage features, each round measured by
    - Opening the hill helps the Gnash: its cliff and two ramps hold them back, and the lean left isn't the hill's. Neither landed.
    - After the gold (item 26) and the hill, Hollowcrown stops at e206aadf: distance 28, the Gnash at 58.7%, 0.7 past the line and not significantly. That's good enough for a secondary map; the Gnash lean left there is unexplained.
 
+28. **Hard's Rimeswarm lean on the Vale, and Rimeling numbers** (probes on a4a7815d; Normal and Hard on the same seeds, pooled over both windows, about 1,250–1,400 games each). docs/AI.md puts Hard's lean (item 26) on the Rimeswarm's own focus fire. These probes asked whether a Rimeling number could take it out while Normal stays in band.
+
+   | Rimeling (main: radius 0.21, basic 3, cooldown 0.8) | Normal distance | Normal Rimeswarm | Hard distance | Hard Rimeswarm | Hard Empire |
+   |---|---|---|---|---|---|
+   | main | 7 | 50.7 | 53 | 69.5% ✗ | 33.1% ✗ |
+   | radius 0.26 | 14 | 54.4 | 55 | 69.4% ✗ | 33.2% ✗ |
+   | radius 0.30 | 16 | 58.1% | 52 | 68.3% ✗ | 33.1% ✗ |
+   | basic 2 (a fifth less per blow) | 18 | 57.0 | 51 | 67.8% ✗ | 32.8% ✗ |
+   | cooldown 0.9 (a ninth less a second) | 12 | 54.1 | 55 | 71.7% ✗ | 33.0% ✗ |
+
+   - No Rimeling number moves Hard. Every one pushes Normal's Rimeswarm up, away from the band. A bigger radius is longer melee reach too (`Unit.inRange`), so it's a buff. A weaker blow rising at Normal is the AI's mix answering the stats rather than the blow itself. Hard's Empire sits at 33% under all of them, so that half of the lean isn't the Rimeswarm's.
+   - Nothing landed. Hard's lean goes back to the AI: a per-people Hard rule, Hard's Rimeswarm focusing as Normal's does (routed to ai-design). Normal on the Vale stays at distance 7.
+
 ## AI changes that shift every pairing
 
 - **The AI was rebuilt** (docs/AI.md): a shared core and a plan per people. Every table above it was measured on the old AI. The rebuild's own 15-pair table, and what is still open, are in docs/AI.md under Results.
