@@ -102,6 +102,12 @@ const CINDERWASTE: DuelSpec = {
     [[40, 170], [26, 120], [40, 70], [70, 40]],
   ],
   woods: [
+    // woods round both of the natural vein's zones, where a second site goes: the plain's -0.27 left 31 trees within
+    // 20 tiles of it where the other duels have 280-290, and the Night Elms spread their economy through the trees
+    [82, 236, 18],
+    [84, 214, 12],
+    [66, 170, 18],
+    [50, 176, 12],
     [16, 232, 10],
     [60, 244, 6],
     [12, 190, 7],
